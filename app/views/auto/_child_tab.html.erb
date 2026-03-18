@@ -1,0 +1,18 @@
+<div id="tab-<%= association.name %>" data-tabs-target="panel" class="hidden">
+  <% new_path = nested_new_path_for(resource, association) %>
+  <div class="flex items-center justify-between mb-3">
+    <span class="font-bold text-lg"><%= association.klass.model_name.human.pluralize %></span>
+    <% if authenticated? && new_path %>
+      <%= link_to new_path, class: "btn btn-primary btn-sm rounded-2xl" do %>
+        <%= render "auto/icons/plus" %>
+        New <%= association.klass.model_name.human.downcase %>
+      <% end %>
+    <% end %>
+  </div>
+  <% collection_partial = collection_partial_for(association) %>
+  <% if lookup_context.exists?(collection_partial, [], true) %>
+    <%= render partial: collection_partial, collection: resource.public_send(association.name) %>
+  <% else %>
+    <%= render "table", model: association.klass, records: resource.public_send(association.name), attribute_names: child_attribute_names_for(association), parent: resource %>
+  <% end %>
+</div>

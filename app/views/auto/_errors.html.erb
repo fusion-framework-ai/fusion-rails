@@ -1,0 +1,13 @@
+<% if resource.errors.any? %>
+  <div role="alert" class="alert alert-error mt-3">
+    <%= render "auto/icons/alert" %>
+    <div>
+      <h2><%= pluralize(resource.errors.count, "error") %> prohibited this <%= controller_model.model_name.human.downcase %> from being saved:</h2>
+      <ul class="list-disc ml-5 mt-2">
+        <% resource.errors.each do |error| %>
+          <li><%= error.full_message %></li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+<% end %>

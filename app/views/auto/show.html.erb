@@ -1,0 +1,34 @@
+<div class="w-full">
+  <div class="flex items-center gap-4 mb-4">
+    <%= render "breadcrumbs", crumbs: show_breadcrumbs %>
+    <%= render "notice", inline: true %>
+  </div>
+
+  <div class="flex items-center justify-between mb-6">
+    <% if resource.respond_to?(:name) && resource.name.present? %>
+      <div>
+        <h2 class="text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= controller_model.model_name.human %></h2>
+        <h1 class="font-bold text-2xl"><%= resource.name %></h1>
+      </div>
+    <% else %>
+      <h1 class="font-bold text-2xl"><%= controller_model.model_name.human %></h1>
+    <% end %>
+    <div class="flex items-center gap-2">
+      <% if authenticated? %>
+        <%= link_to url_for(action: :edit, id: resource), class: "btn btn-primary btn-sm rounded-2xl" do %>
+          <%= render "auto/icons/edit" %>
+          Edit
+        <% end %>
+        <%= button_to "Delete", url_for(action: :destroy, id: resource), method: :delete, class: "btn btn-outline btn-error btn-sm rounded-2xl", data: { turbo_confirm: "Are you sure?" } %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if key_info_provided? %>
+    <%= render "details", attribute_names: show_key_attributes, cols: show_key_attributes.size %>
+  <% elsif !field_groups_provided? %>
+    <%= render "details", cols: 2 %>
+  <% end %>
+
+  <%= render "tabs" if tabs_required? %>
+</div>

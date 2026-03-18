@@ -1,0 +1,125 @@
+/* Light theme - Slate + Blue */
+@plugin "./vendor/daisyui-theme" {
+  name: "light";
+  default: true;
+  prefersdark: false;
+  color-scheme: "light";
+  /* Slate gray palette */
+  --color-base-100: oklch(.995 .003 88);        /* warm cream, subtle */
+  --color-base-200: oklch(.980 .004 88);        /* warm tint */
+  --color-base-300: oklch(.958 .005 88);        /* warm tint */
+  --color-base-content: oklch(.208 .042 265.755);  /* slate-900 */
+  /* Black primary */
+  --color-primary: oklch(.145 .014 265.755);  /* slate-950 */
+  --color-primary-content: oklch(100% 0 0);
+  --color-secondary: oklch(.707 .165 254.624);  /* blue-400 */
+  --color-secondary-content: oklch(100% 0 0);
+  /* Cyan accent */
+  --color-accent: oklch(.715 .143 215.221);  /* cyan-500 */
+  --color-accent-content: oklch(100% 0 0);
+  --color-neutral: oklch(.279 .041 260.031);  /* slate-800 */
+  --color-neutral-content: oklch(100% 0 0);
+  /* Semantic colors */
+  --color-info: oklch(.685 .169 237.323);  /* sky-500 */
+  --color-info-content: oklch(100% 0 0);
+  --color-success: oklch(.696 .17 162.48);  /* emerald-500 */
+  --color-success-content: oklch(100% 0 0);
+  --color-warning: oklch(.769 .188 70.08);  /* amber-500 */
+  --color-warning-content: oklch(.208 .042 265.755);  /* slate-900 */
+  --color-error: oklch(.637 .237 25.331);  /* red-500 */
+  --color-error-content: oklch(100% 0 0);
+  /* Design tokens */
+  --radius-selector: 0.375rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.375rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Dark theme - Slate + Blue */
+@plugin "./vendor/daisyui-theme" {
+  name: "dark";
+  default: false;
+  prefersdark: true;
+  color-scheme: "dark";
+  /* Slate gray palette (inverted) */
+  --color-base-100: oklch(.208 .042 265.755);  /* slate-900 */
+  --color-base-200: oklch(.279 .041 260.031);  /* slate-800 */
+  --color-base-300: oklch(.372 .044 257.287);  /* slate-700 */
+  --color-base-content: oklch(.984 .003 247.858);  /* slate-50 */
+  /* Blue primary */
+  --color-primary: oklch(.546 .245 262.881);  /* blue-600 */
+  --color-primary-content: oklch(100% 0 0);
+  --color-secondary: oklch(.707 .165 254.624);  /* blue-400 */
+  --color-secondary-content: oklch(100% 0 0);
+  /* Cyan accent */
+  --color-accent: oklch(.715 .143 215.221);  /* cyan-500 */
+  --color-accent-content: oklch(100% 0 0);
+  --color-neutral: oklch(.129 .042 264.695);  /* slate-950 */
+  --color-neutral-content: oklch(.984 .003 247.858);  /* slate-50 */
+  /* Semantic colors */
+  --color-info: oklch(.685 .169 237.323);  /* sky-500 */
+  --color-info-content: oklch(100% 0 0);
+  --color-success: oklch(.696 .17 162.48);  /* emerald-500 */
+  --color-success-content: oklch(100% 0 0);
+  --color-warning: oklch(.769 .188 70.08);  /* amber-500 */
+  --color-warning-content: oklch(.208 .042 265.755);  /* slate-900 */
+  --color-error: oklch(.637 .237 25.331);  /* red-500 */
+  --color-error-content: oklch(100% 0 0);
+  /* Design tokens */
+  --radius-selector: 0.375rem;
+  --radius-field: 0.375rem;
+  --radius-box: 0.375rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Terminal theme - GitHub-dark + warm orange */
+@plugin "./vendor/daisyui-theme" {
+  name: "terminal";
+  default: false;
+  prefersdark: false;
+  color-scheme: "dark";
+  /* GitHub-dark palette */
+  --color-base-100: oklch(.160 .015 262);   /* #0D1117 */
+  --color-base-200: oklch(.195 .014 262);   /* #161B22 */
+  --color-base-300: oklch(.220 .013 258);   /* #1C2128 */
+  --color-base-content: oklch(.847 .012 250); /* #C9D1D9 */
+  /* Warm orange primary */
+  --color-primary: oklch(.637 .138 42);      /* #D97757 */
+  --color-primary-content: oklch(.971 .007 250); /* #F0F6FC */
+  --color-secondary: oklch(.693 .154 254);   /* #58A6FF */
+  --color-secondary-content: oklch(.971 .007 250);
+  /* Green accent */
+  --color-accent: oklch(.700 .178 148);      /* #3FB950 */
+  --color-accent-content: oklch(.971 .007 250);
+  --color-neutral: oklch(.230 .012 258);     /* #21262D */
+  --color-neutral-content: oklch(.847 .012 250);
+  /* Semantic colors */
+  --color-info: oklch(.693 .154 254);        /* reuse secondary blue */
+  --color-info-content: oklch(.971 .007 250);
+  --color-success: oklch(.700 .178 148);     /* reuse accent green */
+  --color-success-content: oklch(.971 .007 250);
+  --color-warning: oklch(.717 .157 80);      /* #D29922 */
+  --color-warning-content: oklch(.160 .015 262);
+  --color-error: oklch(.620 .227 25);        /* #F85149 */
+  --color-error-content: oklch(.971 .007 250);
+  /* Design tokens - flat and sharp */
+  --radius-selector: 0;
+  --radius-field: 0;
+  --radius-box: 0;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+/* Use the data attribute for dark mode */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *, [data-theme=terminal], [data-theme=terminal] *));

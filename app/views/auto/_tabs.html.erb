@@ -1,0 +1,31 @@
+<div class="mt-8" data-controller="tabs">
+  <div class="border-b border-base-300 mb-4">
+    <div class="flex flex-wrap gap-1 -mb-px">
+      <% if key_info_provided? || field_groups_provided? %>
+        <%= render "tab_button", label: "Details" %>
+      <% end %>
+      <% has_many_associations.each do |association| %>
+        <%= render "tab_button", label: association.klass.model_name.human.pluralize, badge: resource.public_send(association.name).size %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if key_info_provided? || field_groups_provided? %>
+    <div id="tab-details" data-tabs-target="panel" class="hidden pt-8">
+      <% if field_groups_provided? %>
+        <div class="space-y-8">
+          <% field_groups.each do |group_name, group_attrs| %>
+            <%= render "details", attribute_names: group_attrs, heading: group_name.to_s.titleize, cols: 2 %>
+          <% end %>
+          <%= render "details", attribute_names: ungrouped_attributes, cols: 2 if ungrouped_attributes.any? %>
+        </div>
+      <% else %>
+        <%= render "details", cols: 2 %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% has_many_associations.each do |association| %>
+    <%= render "child_tab", association: association %>
+  <% end %>
+</div>

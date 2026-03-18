@@ -1,0 +1,46 @@
+# frozen_string_literal: true
+
+class AutoControllerGenerator < Rails::Generators::Base
+  source_root File.expand_path("templates", __dir__)
+
+  def copy_layouts
+    copy_file "layouts/auto.html.erb", "app/views/layouts/auto.html.erb"
+    copy_file "layouts/_sidebar.html.erb", "app/views/layouts/_sidebar.html.erb"
+    copy_file "layouts/_navbar.html.erb", "app/views/layouts/_navbar.html.erb"
+    copy_file "layouts/navbar/_logo.html.erb", "app/views/layouts/navbar/_logo.html.erb"
+    copy_file "layouts/navbar/_user.html.erb", "app/views/layouts/navbar/_user.html.erb"
+  end
+
+  def copy_tailwind_files
+    copy_file "tailwind/themes.css", "app/assets/tailwind/themes.css"
+    copy_file "tailwind/application.css", "app/assets/tailwind/application.css" unless File.exist?(File.join(destination_root, "app/assets/tailwind/application.css"))
+    copy_file "tailwind/fusion-auto-controller.html", "app/views/layouts/fusion-auto-controller.safelist.html"
+    directory "tailwind/vendor", "app/assets/tailwind/vendor"
+  end
+
+  def copy_application_helper
+    dest = "app/helpers/application_helper.rb"
+    if File.exist?(File.join(destination_root, dest))
+      content = File.read(File.join(destination_root, dest))
+      # Skip if the file has meaningful content beyond an empty module
+      if content.match?(/def\s+\w+/)
+        say_status :skip, dest, :yellow
+        return
+      end
+    end
+    copy_file "helpers/application_helper.rb", dest
+  end
+
+  def inject_has_auto_controller
+    inject_into_class "app/models/application_record.rb", "ApplicationRecord", "  include HasAutoController\n" unless File.read(File.join(destination_root, "app/models/application_record.rb")).include?("HasAutoController")
+  end
+
+  def inject_draw_routes
+    routes_file = File.join(destination_root, "config/routes.rb")
+    return if File.read(routes_file).include?("AutoController.draw_routes")
+
+    inject_into_file "config/routes.rb", after: "Rails.application.routes.draw do\n" do
+      "  AutoController.draw_routes(self)\n\n"
+    end
+  end
+end

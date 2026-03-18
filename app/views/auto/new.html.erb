@@ -1,0 +1,8 @@
+<div class="w-full">
+  <div class="flex items-center justify-between mb-4">
+    <%= render "breadcrumbs", crumbs: new_breadcrumbs %>
+    <div></div>
+  </div>
+  <h1 class="font-bold text-2xl mb-6">New <%= controller_model.model_name.human.titleize %></h1>
+  <%= render "form", resource: resource %>
+</div>

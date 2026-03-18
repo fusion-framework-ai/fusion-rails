@@ -1,0 +1,81 @@
+module Auto
+  class ModelIntrospection
+    attr_reader :model
+
+    def initialize(model)
+      @model = model
+    end
+
+    def visible_columns(attribute_names)
+      attribute_names.reject { |a| polymorphic_type_columns.include?(a) }
+    end
+
+    def form_attributes(permitted_attributes)
+      permitted_attributes.reject { |a| polymorphic_columns.include?(a) }.map do |attribute_name|
+        [attribute_name, belongs_to_associations[attribute_name]]
+      end
+    end
+
+    def column_header(attribute_name)
+      if (association = belongs_to_for(attribute_name))
+        association.klass.model_name.human
+      elsif (polymorphic = polymorphic_for(attribute_name))
+        polymorphic.name.to_s.humanize
+      else
+        model.human_attribute_name(attribute_name)
+      end
+    end
+
+    def self.display_method(klass)
+      %i[name title label].detect { |m| klass.method_defined?(m) || klass.column_names.include?(m.to_s) } || :id
+    end
+
+    def child_columns(association, parent_model, attribute_names: nil)
+      attribute_names ||= association.klass.column_names.map(&:to_sym) - [:id, :created_at, :updated_at]
+
+      back_ref_cols = association.klass.reflect_on_all_associations(:belongs_to).select { |bt|
+        if bt.polymorphic?
+          association.options[:as] && bt.name == association.options[:as]
+        else
+          bt.klass == parent_model
+        end
+      }.flat_map { |bt| bt.polymorphic? ? [bt.foreign_key.to_sym, :"#{bt.name}_type"] : [bt.foreign_key.to_sym] }.to_set
+
+      attribute_names.reject { |a| back_ref_cols.include?(a) }
+    end
+
+    def belongs_to_for(attribute_name)
+      belongs_to_associations[attribute_name]
+    end
+
+    def polymorphic_for(attribute_name)
+      polymorphic_associations[attribute_name]
+    end
+
+    private
+
+    def belongs_to_associations
+      @belongs_to_associations ||= model.reflect_on_all_associations(:belongs_to)
+                                        .reject(&:polymorphic?)
+                                        .index_by { |a| a.foreign_key.to_sym }
+    end
+
+    def polymorphic_associations
+      @polymorphic_associations ||= model.reflect_on_all_associations(:belongs_to)
+                                         .select(&:polymorphic?)
+                                         .index_by { |a| a.foreign_key.to_sym }
+    end
+
+    def polymorphic_type_columns
+      @polymorphic_type_columns ||= polymorphic_associations.values
+                                                             .map { |a| :"#{a.name}_type" }
+                                                             .to_set
+    end
+
+    def polymorphic_columns
+      @polymorphic_columns ||= polymorphic_associations.values
+                                                        .flat_map { |a| [:"#{a.name}_type", a.foreign_key.to_sym] }
+                                                        .to_set
+    end
+  end
+end

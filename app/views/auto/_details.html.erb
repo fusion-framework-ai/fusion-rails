@@ -1,0 +1,13 @@
+<% attribute_names = table_columns_for(controller_model, local_assigns.fetch(:attribute_names, permitted_attributes)) %>
+<% cols = local_assigns.fetch(:cols, 1) %>
+<% heading = local_assigns.fetch(:heading, nil) %>
+<% if heading %>
+  <h3 class="text-sm font-semibold text-base-content/70 uppercase tracking-wide mb-2 pl-5"><%= heading %></h3>
+<% end %>
+<div class="panel">
+  <div class="grid grid-cols-1 sm:grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-x-6 gap-y-8" style="--cols: <%= cols %>">
+    <% attribute_names.each do |attribute_name| %>
+      <%= detail_field(resource, attribute_name) %>
+    <% end %>
+  </div>
+</div>

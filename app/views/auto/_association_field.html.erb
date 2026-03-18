@@ -1,0 +1,30 @@
+<% display_method = display_method_for(association.klass) %>
+<% new_url = inline_new_url_for(association.klass) %>
+<div <%= "data-controller=nested-new data-nested-new-url-value=#{new_url}" if new_url %>>
+  <fieldset class="fieldset">
+    <legend class="text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= controller_model.human_attribute_name(association.name) %></legend>
+    <div class="flex items-center gap-2">
+      <%= form.collection_select association.foreign_key, association.klass.all, :id, display_method, { prompt: "Select #{association.klass.model_name.human.downcase}" }, class: "select w-full", data: { nested_new_target: "select" } %>
+      <% if new_url %>
+        <button type="button" data-action="nested-new#open" class="btn btn-sm btn-circle btn-outline shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+        </button>
+      <% end %>
+    </div>
+  </fieldset>
+  <% if new_url %>
+    <dialog data-nested-new-target="dialog" data-action="close->nested-new#dialogClosed" class="modal">
+      <div class="modal-box">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-bold text-lg">New <%= association.klass.model_name.human.downcase %></h3>
+          <button type="button" data-action="nested-new#close" class="btn btn-sm btn-circle btn-ghost" aria-label="Close">✕</button>
+        </div>
+        <turbo-frame id="inline_new_<%= association.name %>" data-nested-new-target="frame" data-action="turbo:frame-load->nested-new#handleFrameLoad">
+        </turbo-frame>
+      </div>
+      <div class="modal-backdrop" data-action="click->nested-new#close"></div>
+    </dialog>
+  <% end %>
+</div>

@@ -1,0 +1,18 @@
+<header class="navbar bg-base-100/80 backdrop-blur-sm border-b border-base-content/12 sticky top-0 z-50 px-4">
+  <div class="navbar-start">
+    <button data-action="sidebar#toggle" type="button" class="btn btn-ghost sm:hidden" aria-label="Open sidebar">
+      <svg class="w-5 h-5" aria-hidden="true" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+        <path clip-rule="evenodd" fill-rule="evenodd" d="M2 4.75A.75.75 0 012.75 4h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 4.75zm0 10.5a.75.75 0 01.75-.75h7.5a.75.75 0 010 1.5h-7.5a.75.75 0 01-.75-.75zM2 10a.75.75 0 01.75-.75h14.5a.75.75 0 010 1.5H2.75A.75.75 0 012 10z"></path>
+      </svg>
+    </button>
+    
+    
+    <%= link_to root_path, class: "btn btn-ghost text-xl" do %>
+      <%= render "layouts/navbar/logo" %>
+    <% end %>
+  </div>
+
+  <div class="navbar-end">
+    <%= render partial: "layouts/navbar/user" %>    
+  </div>
+</header>

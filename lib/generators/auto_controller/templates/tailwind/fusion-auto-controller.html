@@ -1,0 +1,351 @@
+<!--
+  Tailwind CSS safelist for fusion-auto-controller gem.
+  Contains the gem's view, helper, and JS sources so Tailwind detects all utility classes.
+  Regenerate by running: bin/rails generate auto_controller
+-->
+
+<% display_method = display_method_for(association.klass) %>
+<% new_url = inline_new_url_for(association.klass) %>
+<div <%= "data-controller=nested-new data-nested-new-url-value=#{new_url}" if new_url %>>
+  <fieldset class="fieldset">
+    <legend class="text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= controller_model.human_attribute_name(association.name) %></legend>
+    <div class="flex items-center gap-2">
+      <%= form.collection_select association.foreign_key, association.klass.all, :id, display_method, { prompt: "Select #{association.klass.model_name.human.downcase}" }, class: "select w-full", data: { nested_new_target: "select" } %>
+      <% if new_url %>
+        <button type="button" data-action="nested-new#open" class="btn btn-sm btn-circle btn-outline shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path/>
+          </svg>
+        </button>
+      <% end %>
+    </div>
+  </fieldset>
+  <% if new_url %>
+    <dialog data-nested-new-target="dialog" data-action="close->nested-new#dialogClosed" class="modal">
+      <div class="modal-box">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-bold text-lg">New <%= association.klass.model_name.human.downcase %></h3>
+          <button type="button" data-action="nested-new#close" class="btn btn-sm btn-circle btn-ghost" aria-label="Close">✕</button>
+        </div>
+        <turbo-frame id="inline_new_<%= association.name %>" data-nested-new-target="frame" data-action="turbo:frame-load->nested-new#handleFrameLoad">
+        </turbo-frame>
+      </div>
+      <div class="modal-backdrop" data-action="click->nested-new#close"></div>
+    </dialog>
+  <% end %>
+</div>
+<%= link_to url, class: "btn btn-ghost btn-sm rounded-2xl" do %>
+  <%= render "auto/icons/back" %>
+  Back
+<% end %>
+<div class="breadcrumbs text-sm">
+  <ul>
+    <% crumbs.each do |label, url| %>
+      <li>
+        <% if url %>
+          <%= link_to label, url %>
+        <% else %>
+          <%= label %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</div>
+<div id="tab-<%= association.name %>" data-tabs-target="panel" class="hidden">
+  <% new_path = nested_new_path_for(resource, association) %>
+  <div class="flex items-center justify-between mb-3">
+    <span class="font-bold text-lg"><%= association.klass.model_name.human.pluralize %></span>
+    <% if authenticated? && new_path %>
+      <%= link_to new_path, class: "btn btn-primary btn-sm rounded-2xl" do %>
+        <%= render "auto/icons/plus" %>
+        New <%= association.klass.model_name.human.downcase %>
+      <% end %>
+    <% end %>
+  </div>
+  <% collection_partial = collection_partial_for(association) %>
+  <% if lookup_context.exists?(collection_partial, [], true) %>
+    <%= render partial: collection_partial, collection: resource.public_send(association.name) %>
+  <% else %>
+    <%= render "table", model: association.klass, records: resource.public_send(association.name), attribute_names: child_attribute_names_for(association), parent: resource %>
+  <% end %>
+</div>
+<% attribute_names = table_columns_for(controller_model, local_assigns.fetch(:attribute_names, permitted_attributes)) %>
+<% cols = local_assigns.fetch(:cols, 1) %>
+<% heading = local_assigns.fetch(:heading, nil) %>
+<% if heading %>
+  <h3 class="text-sm font-semibold text-base-content/70 uppercase tracking-wide mb-2 pl-5"><%= heading %></h3>
+<% end %>
+<div class="panel">
+  <div class="grid grid-cols-1 sm:grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-x-6 gap-y-8" style="--cols: <%= cols %>">
+    <% attribute_names.each do |attribute_name| %>
+      <%= detail_field(resource, attribute_name) %>
+    <% end %>
+  </div>
+</div>
+<% if resource.errors.any? %>
+  <div role="alert" class="alert alert-error mt-3">
+    <%= render "auto/icons/alert" %>
+    <div>
+      <h2><%= pluralize(resource.errors.count, "error") %> prohibited this <%= controller_model.model_name.human.downcase %> from being saved:</h2>
+      <ul class="list-disc ml-5 mt-2">
+        <% resource.errors.each do |error| %>
+          <li><%= error.full_message %></li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+<% end %>
+<% heading = local_assigns.fetch(:heading, nil) %>
+<% if heading %>
+  <h3 class="text-sm font-semibold text-base-content/70 uppercase tracking-wide mb-2 pl-5"><%= heading %></h3>
+<% end %>
+<div class="panel">
+  <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+    <% form_attributes_for(controller_model, attribute_names).each do |attribute_name, association| %>
+      <div>
+        <% if association %>
+          <%= render "association_field", form: form, association: association %>
+        <% else %>
+          <%= auto_field(form, attribute_name) %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+</div>
+<%= form_with model: resource, url: (resource.persisted? ? url_for(action: :update, id: resource) : url_for(action: :create)) do |form| %>
+  <%= hidden_field_tag :inline, 1 if params[:inline].present? %>
+  <%= render "errors", resource: resource %>
+
+  <% if field_groups_provided? %>
+    <div class="space-y-8">
+      <% field_groups.each do |group_name, group_attrs| %>
+        <%= render "form_panel", form: form, attribute_names: group_attrs & permitted_attributes, heading: group_name.to_s.titleize %>
+      <% end %>
+      <%= render "form_panel", form: form, attribute_names: ungrouped_attributes if ungrouped_attributes.any? %>
+    </div>
+  <% else %>
+    <%= render "form_panel", form: form, attribute_names: permitted_attributes %>
+  <% end %>
+
+  <div class="flex justify-end gap-2 mt-4">
+    <% if params[:inline].present? %>
+      <button type="button" data-action="nested-new#close" class="btn btn-ghost rounded-2xl">Cancel</button>
+    <% else %>
+      <%= link_to "Cancel", cancel_url, class: "btn btn-ghost rounded-2xl" %>
+    <% end %>
+    <button type="submit" class="btn btn-primary rounded-2xl">
+      <%= render "auto/icons/check" %>
+      <%= resource.persisted? ? "Update" : "Create" %> <%= controller_model.model_name.human %>
+    </button>
+  </div>
+<% end %>
+<% if notice = flash[:notice] %>
+  <% if local_assigns[:inline] %>
+    <div role="alert" class="alert alert-success rounded-2xl py-1 px-3 text-sm" id="notice" data-controller="toast">
+      <%= render "auto/icons/success" %>
+      <span><%= notice %></span>
+    </div>
+  <% else %>
+    <div role="alert" class="alert alert-success mb-5 rounded-2xl" id="notice" data-controller="toast">
+      <%= render "auto/icons/success" %>
+      <span><%= notice %></span>
+    </div>
+  <% end %>
+<% end %>
+<button data-tabs-target="btn" data-action="tabs#switch"
+        class="px-4 py-2 text-sm font-medium border-b-2 border-transparent text-base-content/60 hover:text-base-content">
+  <%= label %><% if defined?(badge) && badge %> <span class="badge badge-sm bg-base-300 text-base-content border-0 ml-1"><%= badge %></span><% end %>
+</button>
+<% records ||= [] %>
+<% parent ||= nil %>
+<% column_names = table_columns_for(model, attribute_names || []) %>
+
+<div class="card bg-base-100 border border-base-content/12 rounded-box overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="table table-zebra">
+      <thead>
+        <tr>
+          <% column_names.each do |attribute_name| %>
+            <th class="text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= column_header_for(model, attribute_name) %></th>
+          <% end %>
+        </tr>
+      </thead>
+      <tbody>
+        <% records.each do |record| %>
+          <% record_path = record_path_for(record, parent: parent) %>
+          <tr class="<%= 'hover:bg-base-200 cursor-pointer' if record_path %>" <%= "onclick=Turbo.visit('#{record_path}')".html_safe if record_path %>>
+            <% column_names.each_with_index do |attribute_name, index| %>
+              <%= table_cell(record, attribute_name, first_column: index == 0) %>
+            <% end %>
+          </tr>
+        <% end %>
+        <% if records.empty? %>
+          <tr>
+            <td colspan="<%= column_names.size %>" class="text-center text-base-content/50 italic py-6">
+              No <%= model.model_name.human.pluralize.downcase %> yet.
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="mt-8" data-controller="tabs">
+  <div class="border-b border-base-300 mb-4">
+    <div class="flex flex-wrap gap-1 -mb-px">
+      <% if key_info_provided? || field_groups_provided? %>
+        <%= render "tab_button", label: "Details" %>
+      <% end %>
+      <% has_many_associations.each do |association| %>
+        <%= render "tab_button", label: association.klass.model_name.human.pluralize, badge: resource.public_send(association.name).size %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if key_info_provided? || field_groups_provided? %>
+    <div id="tab-details" data-tabs-target="panel" class="hidden pt-8">
+      <% if field_groups_provided? %>
+        <div class="space-y-8">
+          <% field_groups.each do |group_name, group_attrs| %>
+            <%= render "details", attribute_names: group_attrs, heading: group_name.to_s.titleize, cols: 2 %>
+          <% end %>
+          <%= render "details", attribute_names: ungrouped_attributes, cols: 2 if ungrouped_attributes.any? %>
+        </div>
+      <% else %>
+        <%= render "details", cols: 2 %>
+      <% end %>
+    </div>
+  <% end %>
+
+  <% has_many_associations.each do |association| %>
+    <%= render "child_tab", association: association %>
+  <% end %>
+</div>
+<div class="w-full">
+  <div class="flex items-center justify-between mb-4">
+    <%= render "breadcrumbs", crumbs: edit_breadcrumbs %>
+    <% if authenticated? %>
+      <%= button_to "Delete", url_for(action: :destroy, id: resource), method: :delete, class: "btn btn-outline btn-error btn-sm rounded-2xl", data: { turbo_confirm: "Are you sure?" } %>
+    <% end %>
+  </div>
+  <% if resource.respond_to?(:name) && resource.name.present? %>
+    <h2 class="text-sm font-semibold text-base-content/60 uppercase tracking-wide">Edit <%= controller_model.model_name.human %></h2>
+    <h1 class="font-bold text-2xl mb-6"><%= resource.name %></h1>
+  <% else %>
+    <h1 class="font-bold text-2xl mb-6">Edit <%= controller_model.model_name.human.downcase %></h1>
+  <% end %>
+  <%= render "form", resource: resource %>
+</div>
+<div class="w-full">
+  <div class="flex items-center gap-4 mb-4">
+    <%= render "breadcrumbs", crumbs: index_breadcrumbs %>
+    <%= render "notice", inline: true %>
+  </div>
+
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="font-bold text-2xl"><%= controller_model.model_name.human.pluralize %> <span class="badge badge-sm bg-base-300 text-base-content border-0 ml-1"><%= resources.size %></span></h1>
+    <% if authenticated? %>
+      <%= link_to url_for(action: :new), class: "btn btn-primary btn-sm rounded-2xl" do %>
+        <%= render "auto/icons/plus" %>
+        New <%= controller_model.model_name.human %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <%= render "table", model: controller_model, records: resources, attribute_names: table_attributes %>
+</div>
+<% display_method = %i[name title label].detect do |m| 
+     controller_model.method_defined?(m) || controller_model.column_names.include?(m.to_s)
+   end || :id %>
+<%= turbo_frame_tag request.headers["Turbo-Frame"] do %>
+  <div data-created-id="<%= resource.id %>" data-created-display="<%= resource.public_send(display_method) %>"></div>
+<% end %>
+<%= turbo_frame_tag request.headers["Turbo-Frame"] do %>
+  <%= render "form", resource: resource %>
+<% end %>
+<div class="w-full">
+  <div class="flex items-center justify-between mb-4">
+    <%= render "breadcrumbs", crumbs: new_breadcrumbs %>
+    <div></div>
+  </div>
+  <h1 class="font-bold text-2xl mb-6">New <%= controller_model.model_name.human.titleize %></h1>
+  <%= render "form", resource: resource %>
+</div>
+<div class="w-full">
+  <div class="flex items-center gap-4 mb-4">
+    <%= render "breadcrumbs", crumbs: show_breadcrumbs %>
+    <%= render "notice", inline: true %>
+  </div>
+
+  <div class="flex items-center justify-between mb-6">
+    <% if resource.respond_to?(:name) && resource.name.present? %>
+      <div>
+        <h2 class="text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= controller_model.model_name.human %></h2>
+        <h1 class="font-bold text-2xl"><%= resource.name %></h1>
+      </div>
+    <% else %>
+      <h1 class="font-bold text-2xl"><%= controller_model.model_name.human %></h1>
+    <% end %>
+    <div class="flex items-center gap-2">
+      <% if authenticated? %>
+        <%= link_to url_for(action: :edit, id: resource), class: "btn btn-primary btn-sm rounded-2xl" do %>
+          <%= render "auto/icons/edit" %>
+          Edit
+        <% end %>
+        <%= button_to "Delete", url_for(action: :destroy, id: resource), method: :delete, class: "btn btn-outline btn-error btn-sm rounded-2xl", data: { turbo_confirm: "Are you sure?" } %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if key_info_provided? %>
+    <%= render "details", attribute_names: show_key_attributes, cols: show_key_attributes.size %>
+  <% elsif !field_groups_provided? %>
+    <%= render "details", cols: 2 %>
+  <% end %>
+
+  <%= render "tabs" if tabs_required? %>
+</div>
+<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg>
+<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" /></svg>
+<svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path />
+  <path />
+</svg>
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" /></svg>
+<svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path clip-rule="evenodd" fill-rule="evenodd" />
+</svg>
+<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg>
+
+app/helpers/heroicons_helper.rb:  def heroicon(name, css_class: "w-5 h-5")
+app/helpers/heroicons_helper.rb:    tag.svg(svg_paths, class: css_class, fill: "none", stroke: "currentColor", "stroke-width": "1.5", viewBox: "0 0 24 24", xmlns: "http://www.w3.org/2000/svg", "aria-hidden": "true")
+app/models/auto/detail_field.rb:      content_tag(:h2, introspection.column_header(attribute_name), class: "text-xs font-normal text-base-content/60 uppercase tracking-wide")
+app/models/auto/detail_field.rb:        content_tag(:p, link_to(display, related, class: "link"), class: "mt-1 text-sm font-semibold")
+app/models/auto/detail_field.rb:        content_tag(:p, "None", class: "mt-1 text-sm text-base-content/50 italic")
+app/models/auto/detail_field.rb:        content_tag(:p, class: "mt-1") do
+app/models/auto/detail_field.rb:          content_tag(:span, raw_value.to_s.titleize, class: "badge badge-sm badge-info rounded-full")
+app/models/auto/detail_field.rb:        content_tag(:div, raw_value, class: "mt-1 text-sm whitespace-pre-wrap")
+app/models/auto/detail_field.rb:        content_tag(:p, raw_value, class: "mt-1 text-sm font-semibold")
+app/models/auto/detail_field.rb:        content_tag(:p, "—", class: "mt-1 text-sm text-base-content/50")
+app/models/auto/fieldset.rb:      content_tag(:fieldset, class: "fieldset") do
+app/models/auto/fieldset.rb:      content_tag(:legend, model.human_attribute_name(attribute), class: "text-xs font-normal text-base-content/60 uppercase tracking-wide")
+app/models/auto/fieldset.rb:        form.select attribute, options, { include_blank: include_blank }, class: "select w-full"
+app/models/auto/fieldset.rb:        when :text     then form.text_area attribute, rows: 8, class: "textarea w-full"
+app/models/auto/fieldset.rb:        when :boolean  then form.check_box attribute, class: "checkbox checkbox-primary"
+app/models/auto/fieldset.rb:        when :integer, :float, :decimal then form.number_field attribute, class: "input w-full"
+app/models/auto/fieldset.rb:        when :date     then form.date_field attribute, class: "input w-full"
+app/models/auto/fieldset.rb:        when :datetime then form.datetime_local_field attribute, class: "input w-full"
+app/models/auto/fieldset.rb:        else form.text_field attribute, class: "input w-full"
+app/models/auto/table_cell.rb:        content_tag(:th, value.present? ? value : "—", class: "font-medium")
+app/models/auto/table_cell.rb:        content_tag(:td, content_tag(:span, value.to_s.titleize, class: "badge badge-sm badge-info rounded-full"))
+app/models/auto/table_cell.rb:        content_tag(:td, link_to(display, path, class: "link", onclick: "event.stopPropagation()"))
+app/models/auto/table_cell.rb:      content_tag(:td, "—", class: "text-base-content/50")
+
+app/javascript/controllers/sidebar_controller.js:    this.sidebarTarget.classList.toggle("-translate-x-full")
+app/javascript/controllers/sidebar_controller.js:      this.sidebarTarget.classList.add("-translate-x-full")
+app/javascript/controllers/tabs_controller.js:        btn.classList.add("border-base-content", "text-base-content")
+app/javascript/controllers/tabs_controller.js:        btn.classList.remove("border-transparent", "text-base-content/60")
+app/javascript/controllers/tabs_controller.js:        btn.classList.remove("border-base-content", "text-base-content")
+app/javascript/controllers/tabs_controller.js:        btn.classList.add("border-transparent", "text-base-content/60")
+app/javascript/controllers/tabs_controller.js:      panel.classList.toggle("hidden", i !== index)

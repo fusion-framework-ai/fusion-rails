@@ -1,0 +1,13 @@
+<div class="breadcrumbs text-sm">
+  <ul>
+    <% crumbs.each do |label, url| %>
+      <li>
+        <% if url %>
+          <%= link_to label, url %>
+        <% else %>
+          <%= label %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</div>

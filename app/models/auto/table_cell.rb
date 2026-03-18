@@ -1,0 +1,63 @@
+module Auto
+  class TableCell
+    attr_reader :view, :record, :attribute_name, :introspection
+
+    delegate :content_tag, :link_to, :truncate, :polymorphic_path, to: :view
+
+    def initialize(view, record, attribute_name, first_column: false)
+      @view = view
+      @record = record
+      @attribute_name = attribute_name
+      @first_column = first_column
+      @introspection = ModelIntrospection.new(record.class)
+    end
+
+    def render
+      if first_column?
+        content_tag(:th, value.present? ? value : "—", class: "font-medium")
+      elsif (association = introspection.belongs_to_for(attribute_name))
+        association_cell(association)
+      elsif (polymorphic = introspection.polymorphic_for(attribute_name))
+        polymorphic_cell(polymorphic)
+      elsif value.present? && record.class.defined_enums.key?(attribute_name.to_s)
+        content_tag(:td, content_tag(:span, value.to_s.titleize, class: "badge badge-sm badge-info rounded-full"))
+      elsif value.present?
+        content_tag(:td, truncate(value.to_s, length: 100))
+      else
+        empty_cell
+      end
+    end
+
+    private
+
+    def first_column? = @first_column
+
+    def value
+      @value ||= record.public_send(attribute_name)
+    end
+
+    def association_cell(association)
+      related = record.public_send(association.name)
+      if related
+        content_tag(:td, related.public_send(ModelIntrospection.display_method(association.klass)))
+      else
+        empty_cell
+      end
+    end
+
+    def polymorphic_cell(polymorphic)
+      related = record.public_send(polymorphic.name)
+      if related
+        display = related.public_send(ModelIntrospection.display_method(related.class))
+        path = polymorphic_path(related)
+        content_tag(:td, link_to(display, path, class: "link", onclick: "event.stopPropagation()"))
+      else
+        empty_cell
+      end
+    end
+
+    def empty_cell
+      content_tag(:td, "—", class: "text-base-content/50")
+    end
+  end
+end

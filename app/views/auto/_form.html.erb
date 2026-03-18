@@ -1,0 +1,27 @@
+<%= form_with model: resource, url: (resource.persisted? ? url_for(action: :update, id: resource) : url_for(action: :create)) do |form| %>
+  <%= hidden_field_tag :inline, 1 if params[:inline].present? %>
+  <%= render "errors", resource: resource %>
+
+  <% if field_groups_provided? %>
+    <div class="space-y-8">
+      <% field_groups.each do |group_name, group_attrs| %>
+        <%= render "form_panel", form: form, attribute_names: group_attrs & permitted_attributes, heading: group_name.to_s.titleize %>
+      <% end %>
+      <%= render "form_panel", form: form, attribute_names: ungrouped_attributes if ungrouped_attributes.any? %>
+    </div>
+  <% else %>
+    <%= render "form_panel", form: form, attribute_names: permitted_attributes %>
+  <% end %>
+
+  <div class="flex justify-end gap-2 mt-4">
+    <% if params[:inline].present? %>
+      <button type="button" data-action="nested-new#close" class="btn btn-ghost rounded-2xl">Cancel</button>
+    <% else %>
+      <%= link_to "Cancel", cancel_url, class: "btn btn-ghost rounded-2xl" %>
+    <% end %>
+    <button type="submit" class="btn btn-primary rounded-2xl">
+      <%= render "auto/icons/check" %>
+      <%= resource.persisted? ? "Update" : "Create" %> <%= controller_model.model_name.human %>
+    </button>
+  </div>
+<% end %>

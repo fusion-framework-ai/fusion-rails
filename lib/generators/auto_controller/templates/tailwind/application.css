@@ -1,0 +1,28 @@
+@import "tailwindcss";
+@import "./themes.css";
+
+@plugin "./vendor/daisyui" {
+  themes: corporate, business;
+}
+
+/* Rounded form controls */
+.input, .select, .textarea {
+  border-radius: var(--radius-2xl);
+}
+
+.panel {
+  @apply bg-base-100 rounded-box pt-6 px-5 pb-5 shadow-[0_2px_8px_0_rgba(0,0,0,0.04)];
+}
+
+/* Links: dark slate tone with thin underline, thicker on hover */
+.link {
+  color: var(--color-base-content);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--color-base-content);
+  transition: text-decoration-thickness 0.2s ease;
+}
+.link:hover {
+  text-decoration-thickness: 2.5px;
+}
