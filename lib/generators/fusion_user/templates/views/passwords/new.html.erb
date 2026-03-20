@@ -1,0 +1,22 @@
+<div class="grid h-screen place-items-center bg-base-200">
+  <div class="w-full max-w-sm bg-base-100 rounded-box shadow-[0_2px_8px_0_rgba(0,0,0,0.04)] p-8">
+    <% if alert = flash[:alert] %>
+      <p class="text-error font-light italic text-sm mb-4" id="alert"><%= alert %></p>
+    <% end %>
+
+    <h1 class="text-2xl font-bold text-base-content mb-6">Reset password</h1>
+
+    <%= form_with url: passwords_path, class: "space-y-4" do |form| %>
+      <div class="fieldset">
+        <%= form.label :email_address, "Email", class: "block mb-1 text-sm font-medium text-base-content/70" %>
+        <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", value: params[:email_address], class: "input input-bordered w-full" %>
+      </div>
+
+      <div class="flex justify-between items-center text-sm pt-4">
+        <%= link_to "Back to sign in", new_session_path, class: "link link-primary" %>
+      </div>
+
+      <%= form.submit "Send reset link", class: "btn btn-primary w-full rounded-2xl mt-2 cursor-pointer" %>
+    <% end %>
+  </div>
+</div>

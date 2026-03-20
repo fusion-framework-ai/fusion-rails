@@ -1,0 +1,23 @@
+<div class="grid h-screen place-items-center bg-base-200">
+  <div class="w-full max-w-sm bg-base-100 rounded-box shadow-[0_2px_8px_0_rgba(0,0,0,0.04)] p-8">
+    <% if alert = flash[:alert] %>
+      <p class="text-error font-light italic text-sm mb-4" id="alert"><%= alert %></p>
+    <% end %>
+
+    <h1 class="text-2xl font-bold text-base-content mb-6">Reset password</h1>
+
+    <%= form_with url: password_path(params[:token]), method: :put, class: "space-y-4" do |form| %>
+      <div class="fieldset">
+        <%= form.label :password, "New password", class: "block mb-1 text-sm font-medium text-base-content/70" %>
+        <%= form.password_field :password, required: true, autocomplete: "new-password", maxlength: 72, class: "input input-bordered w-full" %>
+      </div>
+
+      <div class="fieldset">
+        <%= form.label :password_confirmation, "Confirm password", class: "block mb-1 text-sm font-medium text-base-content/70" %>
+        <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password", maxlength: 72, class: "input input-bordered w-full" %>
+      </div>
+
+      <%= form.submit "Reset password", class: "btn btn-primary w-full rounded-2xl mt-2 cursor-pointer" %>
+    <% end %>
+  </div>
+</div>
