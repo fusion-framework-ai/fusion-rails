@@ -13,7 +13,18 @@ class AutoControllerGenerator < Rails::Generators::Base
 
   def copy_tailwind_files
     copy_file "tailwind/themes.css", "app/assets/tailwind/themes.css"
-    copy_file "tailwind/application.css", "app/assets/tailwind/application.css" unless File.exist?(File.join(destination_root, "app/assets/tailwind/application.css"))
+    app_css = File.join(destination_root, "app/assets/tailwind/application.css")
+    if File.exist?(app_css)
+      content = File.read(app_css)
+      unless content.include?("./themes.css")
+        template_content = File.read(File.join(self.class.source_root, "tailwind/application.css"))
+        # Everything after the first @import "tailwindcss"; line
+        fusion_additions = template_content.sub(%r{\A@import "tailwindcss";\n}, "")
+        inject_into_file "app/assets/tailwind/application.css", fusion_additions, after: %(@import "tailwindcss";\n)
+      end
+    else
+      copy_file "tailwind/application.css", "app/assets/tailwind/application.css"
+    end
     copy_file "tailwind/fusion-auto-controller.html", "app/views/layouts/fusion-auto-controller.safelist.html"
     directory "tailwind/vendor", "app/assets/tailwind/vendor"
   end
@@ -32,7 +43,7 @@ class AutoControllerGenerator < Rails::Generators::Base
   end
 
   def inject_has_auto_controller
-    inject_into_class "app/models/application_record.rb", "ApplicationRecord", "  include HasAutoController\n" unless File.read(File.join(destination_root, "app/models/application_record.rb")).include?("HasAutoController")
+    inject_into_class "app/models/application_record.rb", "ApplicationRecord", "  include AutoControllable\n" unless File.read(File.join(destination_root, "app/models/application_record.rb")).include?("AutoControllable")
   end
 
   def inject_draw_routes

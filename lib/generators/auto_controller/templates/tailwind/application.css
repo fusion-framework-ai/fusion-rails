@@ -26,3 +26,8 @@
 .link:hover {
   text-decoration-thickness: 2.5px;
 }
+
+/* Slightly taller table rows */
+.table :is(th, td) {
+  padding-block: 1rem;
+}
