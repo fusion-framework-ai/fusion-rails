@@ -9,7 +9,7 @@ module Auto
       @record = record
       @attribute_name = attribute_name
       @first_column = first_column
-      @introspection = ModelIntrospection.new(record.class)
+      @introspection = ModelIntrospection.for(record.class)
     end
 
     def render

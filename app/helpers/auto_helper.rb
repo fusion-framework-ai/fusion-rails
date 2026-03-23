@@ -42,15 +42,15 @@ module AutoHelper
   end
 
   def form_attributes_for(model, permitted_attributes)
-    Auto::ModelIntrospection.new(model).form_attributes(permitted_attributes)
+    Auto::ModelIntrospection.for(model).form_attributes(permitted_attributes)
   end
 
   def table_columns_for(model, attribute_names)
-    Auto::ModelIntrospection.new(model).visible_columns(attribute_names)
+    Auto::ModelIntrospection.for(model).visible_columns(attribute_names)
   end
 
   def column_header_for(model, attribute_name)
-    Auto::ModelIntrospection.new(model).column_header(attribute_name)
+    Auto::ModelIntrospection.for(model).column_header(attribute_name)
   end
 
   def table_cell(record, attribute_name, first_column: false)
@@ -98,6 +98,16 @@ module AutoHelper
     end
   end
 
+  def search_form_url(model, parent: nil)
+    if parent
+      polymorphic_path([parent, model])
+    else
+      url_for(action: :index)
+    end
+  rescue ActionController::UrlGenerationError, NoMethodError
+    nil
+  end
+
   def record_path_for(record, parent: nil)
     args = parent ? [parent, record] : record
     polymorphic_path(args)
@@ -112,7 +122,7 @@ module AutoHelper
   def child_attribute_names_for(association)
     child_controller = resolve_child_controller(association)
     explicit_attributes = child_controller&.key_attributes.presence || child_controller&.permit.presence
-    Auto::ModelIntrospection.new(association.klass).child_columns(association, controller_model, attribute_names: explicit_attributes)
+    Auto::ModelIntrospection.for(association.klass).child_columns(association, controller_model, attribute_names: explicit_attributes)
   end
 
   def nested_new_path_for(resource, association)

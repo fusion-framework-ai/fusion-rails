@@ -1,7 +1,55 @@
 <% records ||= [] %>
 <% parent ||= nil %>
 <% column_names = table_columns_for(model, attribute_names || []) %>
+<% filter_url = search_form_url(model, parent: parent) %>
 
+<div data-controller="search" data-search-url-value="<%= filter_url %>">
+
+<% if filter_url %>
+<div class="flex flex-col md:flex-row gap-4 items-center justify-between mb-6">
+  <div class="w-full md:w-1/4">
+    <label class="input input-bordered input-sm flex items-center gap-2 rounded-full bg-base-100">
+      <%= heroicon "magnifying-glass", css_class: "w-4 h-4 opacity-70 shrink-0" %>
+      <input type="text" name="q" value="<%= params[:q] %>" class="grow" placeholder="Search <%= model.model_name.human.pluralize.downcase %>..."
+             data-action="input->search#input blur->search#blur" />
+    </label>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <% model.defined_enums.each do |enum_name, mapping| %>
+      <% current_value = params[enum_name] %>
+      <select class="select select-sm select-bordered rounded-full shrink-0" style="width: auto;"
+              onchange="window.location.href='<%= filter_url %>?' + new URLSearchParams({...Object.fromEntries(new URLSearchParams(window.location.search)), '<%= enum_name %>': this.value}).toString()">
+        <option value="" <%= 'selected' unless current_value.present? %>>All <%= enum_name.humanize.pluralize %></option>
+        <% mapping.each_key do |key| %>
+          <option value="<%= key %>" <%= 'selected' if current_value == key %>>
+            <%= key.humanize %>
+          </option>
+        <% end %>
+      </select>
+    <% end %>
+
+    <div class="join border border-base-300 rounded-lg overflow-hidden flex items-center shrink-0">
+      <button class="btn btn-ghost btn-sm btn-square join-item btn-active flex items-center justify-center shrink-0" title="Table view">
+        <%= heroicon "list-bullet", css_class: "w-4 h-4" %>
+      </button>
+      <button class="btn btn-ghost btn-sm btn-square join-item flex items-center justify-center shrink-0" title="Card view">
+        <%= heroicon "squares-2x2", css_class: "w-4 h-4" %>
+      </button>
+    </div>
+
+    <button class="btn btn-ghost btn-sm btn-square flex items-center justify-center shrink-0" title="Refresh">
+      <%= heroicon "arrow-path", css_class: "w-4 h-4" %>
+    </button>
+  </div>
+</div>
+
+<div data-search-target="spinner" class="hidden flex items-center justify-center py-20">
+  <span class="loading loading-spinner loading-lg"></span>
+</div>
+<% end %>
+
+<div data-search-target="table">
 <div class="card bg-base-100 border border-base-content/12 rounded-box overflow-hidden">
   <div class="overflow-x-auto">
     <table class="table table-zebra">
@@ -31,4 +79,7 @@
       </tbody>
     </table>
   </div>
+</div>
+</div>
+
 </div>

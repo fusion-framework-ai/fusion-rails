@@ -6,7 +6,10 @@ class AutoController < ApplicationController
   helper_method :resource, :resources, :permitted_attributes, :table_attributes, :cancel_url, :parent_record
 
   def index
-    self.resources = resource_scope.all
+    scope = resource_scope.all
+    scope = search(scope, params[:q]) if params[:q].present?
+    scope = filter_enums(scope)
+    self.resources = scope
   end
 
   def show
@@ -55,6 +58,22 @@ class AutoController < ApplicationController
   end
 
   private
+
+  def filter_enums(scope)
+    model.defined_enums.each_key do |enum_name|
+      value = params[enum_name]
+      scope = scope.where(enum_name => value) if value.present?
+    end
+    scope
+  end
+
+  def search(scope, query)
+    searchable = model.columns.select { |c| c.type.in?(%i[string text]) }.map(&:name)
+    return scope if searchable.empty?
+
+    conditions = searchable.map { |col| "LOWER(#{model.table_name}.#{col}) LIKE :q" }.join(" OR ")
+    scope.where(conditions, q: "%#{query.downcase}%")
+  end
 
   def resource_params
     params.require(model.model_name.param_key).permit(permitted_attributes)

@@ -8,7 +8,7 @@ module Auto
       @view = view
       @record = record
       @attribute_name = attribute_name
-      @introspection = ModelIntrospection.new(record.class)
+      @introspection = ModelIntrospection.for(record.class)
     end
 
     def render

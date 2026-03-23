@@ -2,6 +2,13 @@ module Auto
   class ModelIntrospection
     attr_reader :model
 
+    # Thread-safe, class-level cache of introspection instances per model.
+    # Model metadata (columns, associations) is static, so one instance per model is sufficient.
+    def self.for(model)
+      @cache ||= Concurrent::Map.new
+      @cache.compute_if_absent(model) { new(model) }
+    end
+
     def initialize(model)
       @model = model
     end

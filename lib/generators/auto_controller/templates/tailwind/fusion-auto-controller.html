@@ -318,6 +318,8 @@
 </svg>
 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg>
 
+<!-- Safelist classes for _table.html.erb search bar -->
+<div class="flex flex-col md:flex-row gap-4 items-center justify-between mb-6 w-full md:w-1/3 md:w-1/4 shrink-0 md:shrink relative absolute inset-y-0 left-3 pointer-events-none opacity-70 input input-sm input-bordered rounded-full pl-9 border-base-300 bg-base-100 placeholder:text-sm flex-wrap sm:flex-nowrap select select-sm select-bordered w-36 min-w-[140px] join rounded-lg overflow-hidden btn btn-ghost btn-square join-item btn-active justify-center border-x-0 border-y-0 border-l border-r-0 hover:bg-base-content/10 bg-base-content/10 text-base-content/70"></div>
 app/helpers/heroicons_helper.rb:  def heroicon(name, css_class: "w-5 h-5")
 app/helpers/heroicons_helper.rb:    tag.svg(svg_paths, class: css_class, fill: "none", stroke: "currentColor", "stroke-width": "1.5", viewBox: "0 0 24 24", xmlns: "http://www.w3.org/2000/svg", "aria-hidden": "true")
 app/models/auto/detail_field.rb:      content_tag(:h2, introspection.column_header(attribute_name), class: "text-xs font-normal text-base-content/60 uppercase tracking-wide")
