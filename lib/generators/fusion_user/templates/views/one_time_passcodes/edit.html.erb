@@ -1,0 +1,43 @@
+<div class="grid h-screen place-items-center bg-base-200">
+  <div class="w-full max-w-sm bg-base-100 rounded-box shadow-[0_2px_8px_0_rgba(0,0,0,0.04)] p-8">
+    <% @one_time_passcode&.errors&.each do |error| %>
+      <p class="text-error font-light italic text-sm mb-4" id="alert"><%= error.full_message %></p>
+    <% end %>
+
+    <% if alert = flash[:alert] %>
+      <p class="text-error font-light italic text-sm mb-4" id="alert"><%= alert %></p>
+    <% end %>
+
+    <% if notice = flash[:notice] %>
+      <p class="text-success font-light italic text-sm mb-4" id="notice"><%= notice %></p>
+    <% end %>
+
+    <h1 class="text-2xl font-bold text-base-content mb-6">We emailed you a code</h1>
+    <p class="text-sm text-base-content/70 mb-4">We sent a 6-digit code to your email. It expires in 5 minutes.</p>
+
+    <%= form_with model: @one_time_passcode, url: one_time_passcode_path(params[:id]), method: :patch, class: "space-y-4", data: { turbo: false, controller: "passcode" } do |form| %>
+      <div class="fieldset">
+        <%= form.label :user_provided_code, "Code", class: "block mb-1 text-sm font-medium text-base-content/70" %>
+        <div data-action="paste->passcode#onPaste"
+             class="flex gap-2 justify-between">
+          <% 6.times do %>
+            <input type="text"
+                   inputmode="numeric"
+                   pattern="[0-9]"
+                   maxlength="1"
+                   data-passcode-target="digit"
+                   data-action="input->passcode#onInput keydown->passcode#onKeydown"
+                   class="input input-bordered text-center text-2xl font-bold w-12 py-8">
+          <% end %>
+          <%= form.hidden_field :user_provided_code, data: { "passcode-target": "code" } %>
+        </div>
+      </div>
+
+      <%= form.submit "Verify code", class: "btn btn-primary w-full rounded-2xl mt-2 cursor-pointer opacity-50 cursor-not-allowed transition-opacity duration-300", disabled: true, data: { "passcode-target": "submit" } %>
+
+      <div class="text-sm pt-4">
+        <%= link_to "Back to sign in", new_session_path, class: "link link-primary" %>
+      </div>
+    <% end %>
+  </div>
+</div>

@@ -1,15 +1,23 @@
 Description:
-  Installs a UsersController for registration and DaisyUI-styled views
-  for sessions, passwords, and user sign-up.
+  Installs controllers, models, mailers, and DaisyUI-styled views for
+  sessions, passwords, user sign-up, and passwordless one-time passcode login.
 
 Prerequisites:
   Run `rails generate authentication` first to set up the base auth
   scaffolding (Session/Password controllers, User model, etc.).
 
 What gets created/overwritten:
-  - app/controllers/users_controller.rb  (registration controller)
-  - app/views/sessions/new.html.erb      (sign-in page)
-  - app/views/passwords/new.html.erb     (forgot password page)
-  - app/views/passwords/edit.html.erb    (reset password page)
-  - app/views/users/new.html.erb         (registration page)
-  - config/routes.rb                     (injects `resource :user`)
+  - app/controllers/users_controller.rb                      (registration controller)
+  - app/controllers/one_time_passcodes_controller.rb         (OTP login controller)
+  - app/models/one_time_passcode.rb                          (OTP model)
+  - app/mailers/one_time_passcode_mailer.rb                  (OTP email mailer)
+  - app/views/layouts/auth.html.erb                          (auth layout)
+  - app/views/sessions/new.html.erb                          (sign-in page with OTP option)
+  - app/views/passwords/new.html.erb                         (forgot password page)
+  - app/views/passwords/edit.html.erb                        (reset password page)
+  - app/views/users/new.html.erb                             (registration page)
+  - app/views/one_time_passcodes/edit.html.erb               (OTP code entry page)
+  - app/views/one_time_passcode_mailer/send_code.html.erb    (OTP email HTML)
+  - app/views/one_time_passcode_mailer/send_code.text.erb    (OTP email text)
+  - db/migrate/TIMESTAMP_create_one_time_passcodes.rb        (OTP migration)
+  - config/routes.rb                                         (injects resource routes)
