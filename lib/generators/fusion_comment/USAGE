@@ -1,0 +1,15 @@
+Description:
+  Installs a Comment model, Commentable concern, view partial, and migration
+  for polymorphic commenting on any model.
+
+What gets created:
+  - app/models/comment.rb                          (Comment ActiveRecord model)
+  - app/models/concerns/commentable.rb             (Commentable concern)
+  - app/views/comments/_comment.html.erb           (comment partial)
+  - db/migrate/TIMESTAMP_create_comments.rb        (creates comments table)
+
+To add comments to a model, include the concern:
+
+  class Post < ApplicationRecord
+    include Commentable
+  end

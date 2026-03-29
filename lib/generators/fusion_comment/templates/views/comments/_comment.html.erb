@@ -1,0 +1,10 @@
+<div class="flex gap-3 py-3 <%= "border-t border-base-200" unless comment_counter == 0 %>">
+  <%= avatar_for(comment.user, size: 40) %>
+  <div class="flex-1 min-w-0">
+    <div class="flex items-center gap-2">
+      <span class="text-sm font-semibold"><%= comment.user.email_address %></span>
+      <span class="text-xs text-base-content/50"><%= time_ago_in_words(comment.created_at) %> ago</span>
+    </div>
+    <p class="mt-2 text-sm text-base-content/80 whitespace-pre-wrap bg-blue-200 inline-block py-2 px-3 rounded-xl rounded-tl-none"><%= comment.body %></p>
+  </div>
+</div>
