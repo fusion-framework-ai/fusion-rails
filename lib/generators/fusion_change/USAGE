@@ -1,0 +1,9 @@
+Description:
+  Installs a Change model, ChangeTrackable concern, and migration for
+  polymorphic change tracking on all models via ApplicationRecord.
+
+What gets created/modified:
+  - app/models/change.rb                          (Change ActiveRecord model)
+  - app/models/concerns/change_trackable.rb       (ChangeTrackable concern)
+  - app/models/application_record.rb              (injects `include ChangeTrackable`)
+  - db/migrate/TIMESTAMP_create_changes.rb        (creates changes table)

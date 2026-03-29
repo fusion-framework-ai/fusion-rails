@@ -1,0 +1,12 @@
+class CreateChanges < ActiveRecord::Migration[<%= ActiveRecord::Migration.current_version %>]
+  def change
+    create_table :changes do |t|
+      t.references :record, polymorphic: true, null: false
+      t.references :user, null: true, foreign_key: true
+      t.string :action, null: false
+      t.jsonb :record_changes, null: false, default: {}
+
+      t.timestamps
+    end
+  end
+end
