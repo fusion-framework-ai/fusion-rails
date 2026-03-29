@@ -6,5 +6,11 @@ module FusionMoney
       ActiveRecord::ConnectionAdapters::TableDefinition.prepend(FusionMoney::MoneyColumn)
       ActiveRecord::ConnectionAdapters::Table.prepend(FusionMoney::MoneyColumn)
     end
+
+    generators do
+      require 'rails/generators/generated_attribute'
+      require 'fusion_money/generated_attribute'
+      Rails::Generators::GeneratedAttribute.singleton_class.prepend(FusionMoney::GeneratedAttribute)
+    end
   end
 end

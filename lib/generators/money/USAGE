@@ -2,7 +2,7 @@ Description:
     Sets up Money support in your Rails application.
 
     Creates a Money initializer for configuring the default currency
-    and adds `include HasMoney` to ApplicationRecord.
+    and adds `include Monetary` to ApplicationRecord.
 
 Example:
     bin/rails generate money
@@ -11,4 +11,4 @@ Example:
         config/initializers/money.rb
 
     And inject into app/models/application_record.rb:
-        include HasMoney
+        include Monetary

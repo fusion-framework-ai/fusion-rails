@@ -8,7 +8,7 @@ class MoneyGenerator < Rails::Generators::Base
   end
 
   def configure_application_record
-    inject_into_class 'app/models/application_record.rb', 'ApplicationRecord', "  include HasMoney\n", verbose: false
+    inject_into_class 'app/models/application_record.rb', 'ApplicationRecord', "  include Monetary\n", verbose: false
   end
 
   private

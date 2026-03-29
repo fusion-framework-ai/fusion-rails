@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-module HasMoney
+module Monetary
   extend ActiveSupport::Concern
 
   class_methods do

@@ -18,15 +18,7 @@ class Money::ParserTest < ActiveSupport::TestCase
     assert_equal Money.new(50_000, 'CHF'), Money::Parser.parse('CHF 50,000')
     assert_equal Money.new(1_234.56, 'USD'), Money::Parser.parse('$1,234.56')
     assert_equal Money.new(100, 'GBP'), Money::Parser.parse(Money.new(100, 'GBP'))
-  end
-
-  test 'returns nil amount for blank input' do
-    money = Money::Parser.parse('')
-    assert_nil money.amount
-  end
-
-  test 'returns nil amount for nil input' do
-    money = Money::Parser.parse(nil)
-    assert_nil money.amount
+    assert_nil Money::Parser.parse('')
+    assert_nil Money::Parser.parse(nil)
   end
 end

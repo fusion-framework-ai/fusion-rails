@@ -15,7 +15,7 @@ class Money::Parser
 
   def parse
     return @value if @value.is_a?(Money)
-    return Money.new(nil) if @value.blank?
+    return nil if @value.blank?
 
     @str = @value.to_s.strip
     @currency = extract_symbol || extract_code || Money.default_currency

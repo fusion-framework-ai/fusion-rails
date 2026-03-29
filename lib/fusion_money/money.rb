@@ -4,6 +4,8 @@ require 'active_support/core_ext/class/attribute'
 require 'bigdecimal'
 
 class Money
+  class CurrencyMismatchError < StandardError; end
+
   include Comparable
 
   CURRENCY_SYMBOLS = {
@@ -26,7 +28,28 @@ class Money
     Parser.parse(value)
   end
 
+  def +(other)
+    Money::Sum.new(currency => amount) + other
+  end
+
+  def -(other)
+    Money::Sum.new(currency => amount) - other
+  end
+
+  def *(other)
+    raise TypeError, "#{other.class} can't be coerced into Numeric" unless other.is_a?(Numeric)
+
+    Money.new(amount * other, currency)
+  end
+
   def <=>(other)
+    if other.is_a?(Money::Sum)
+      begin
+        other = other.to_money
+      rescue Money::CurrencyMismatchError
+        return nil
+      end
+    end
     return nil unless other.is_a?(Money) && currency == other.currency
 
     amount <=> other.amount

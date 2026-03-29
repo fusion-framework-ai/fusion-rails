@@ -5,19 +5,21 @@ require 'test_helper'
 class MoneyTest < ActiveSupport::TestCase
   test 'initializes with amount and currency' do
     money = Money.new(100, 'USD')
+
     assert_equal BigDecimal('100'), money.amount
     assert_equal 'USD', money.currency
   end
 
   test 'defaults to default_currency' do
     money = Money.new(100)
+
     assert_equal Money.default_currency, money.currency
   end
 
   test 'comparable with same currency' do
-    assert Money.new(200, 'USD') > Money.new(100, 'USD')
-    assert Money.new(100, 'USD') < Money.new(200, 'USD')
-    assert Money.new(100, 'USD') == Money.new(100, 'USD') # rubocop:disable Lint/BinaryOperatorWithIdenticalOperands
+    assert_operator Money.new(200, 'USD'), :>, Money.new(100, 'USD')
+    assert_operator Money.new(100, 'USD'), :<, Money.new(200, 'USD')
+    assert_equal Money.new(100, 'USD'), Money.new(100, 'USD')
   end
 
   test 'not comparable with different currencies' do
@@ -50,14 +52,62 @@ class MoneyTest < ActiveSupport::TestCase
   test 'eql? and hash' do
     a = Money.new(100, 'USD')
     b = Money.new(100, 'USD')
+
     assert a.eql?(b)
     assert_equal a.hash, b.hash
 
     set = Set.new([a, b])
+
     assert_equal 1, set.size
   end
 
   test 'inspect' do
     assert_equal '#<Money $100>', Money.new(100, 'USD').inspect
+  end
+
+  test '+ returns Money::Sum' do
+    result = Money.new(10, 'USD') + Money.new(5, 'USD')
+
+    assert_instance_of Money::Sum, result
+    assert_equal Money.new(15, 'USD'), result
+  end
+  
+  test "+ nil returns the original" do
+    result = Money.new(10, 'USD') + nil
+    assert_equal Money.new(10, 'USD'), result
+  end
+
+  test '- returns Money::Sum' do
+    result = Money.new(10, 'USD') - Money.new(5, 'USD')
+
+    assert_instance_of Money::Sum, result
+  end
+
+  test '* returns Money scaled by scalar' do
+    result = Money.new(10, 'USD') * 3
+
+    assert_equal Money.new(30, 'USD'), result
+    assert_instance_of Money, result
+  end
+
+  test '* raises TypeError for non-numeric' do
+    assert_raises(TypeError) { Money.new(10, 'USD') * 'foo' }
+  end
+
+  test '+ with mixed currencies returns Sum convertible via to_money' do
+    result = Money.new(10, 'USD') + Money.new(10, 'GBP')
+
+    assert_instance_of Money::Sum, result
+    converted = result.to_money(target_currency: 'USD', rates: { 'GBP' => '1.25' })
+
+    assert_equal Money.new(22.5, 'USD'), converted
+  end
+
+  test '+ raises TypeError for non-Money' do
+    assert_raises(TypeError) { Money.new(10, 'USD') + 5 }
+  end
+
+  test '- raises TypeError for non-Money' do
+    assert_raises(TypeError) { Money.new(10, 'USD') - 5 }
   end
 end

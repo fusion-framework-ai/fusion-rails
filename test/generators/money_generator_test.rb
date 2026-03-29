@@ -22,12 +22,14 @@ class MoneyGeneratorTest < Rails::Generators::TestCase
 
   test 'creates initializer' do
     run_generator
+
     assert_file 'config/initializers/money.rb'
   end
 
   test 'injects include into application_record' do
     run_generator
-    assert_file 'app/models/application_record.rb', /include HasMoney/
+
+    assert_file 'app/models/application_record.rb', /include Monetary/
   end
 
   test 'is idempotent' do
@@ -35,6 +37,7 @@ class MoneyGeneratorTest < Rails::Generators::TestCase
     run_generator
 
     content = File.read(File.join(destination_root, 'app/models/application_record.rb'))
-    assert_equal 1, content.scan('include HasMoney').count
+
+    assert_equal 1, content.scan('include Monetary').count
   end
 end
