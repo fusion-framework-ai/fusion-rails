@@ -19,7 +19,10 @@
           <%= render "auto/icons/edit" %>
           Edit
         <% end %>
-        <%= button_to "Delete", url_for(action: :destroy, id: resource), method: :delete, class: "btn btn-outline btn-error btn-sm rounded-2xl", data: { turbo_confirm: "Are you sure?" } %>
+        <%= button_to url_for(action: :destroy, id: resource), method: :delete, class: "btn btn-outline btn-error btn-sm rounded-2xl", data: { turbo_confirm: "Are you sure?" } do %>
+          <%= render "auto/icons/trash" %>
+          Delete
+        <% end %>
       <% end %>
     </div>
   </div>

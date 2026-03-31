@@ -29,6 +29,11 @@ class AutoControllerGenerator < Rails::Generators::Base
     directory "tailwind/vendor", "app/assets/tailwind/vendor"
   end
 
+  def copy_images
+    copy_file "images/logo.svg", "app/assets/images/logo.svg"
+    copy_file "images/logo.png", "app/assets/images/logo.png"
+  end
+
   def copy_application_helper
     dest = "app/helpers/application_helper.rb"
     if File.exist?(File.join(destination_root, dest))
