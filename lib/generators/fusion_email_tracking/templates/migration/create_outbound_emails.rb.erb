@@ -1,0 +1,16 @@
+class CreateOutboundEmails < ActiveRecord::Migration[<%= ActiveRecord::Migration.current_version %>]
+  def change
+    create_table :outbound_emails do |t|
+      t.string :to,   array: true, default: []
+      t.string :from, array: true, default: []
+      t.string :mailer_class
+      t.string :mailer_action
+      t.string :subject
+      t.text :html_body
+      t.text :text_body
+      t.datetime :sent_at
+
+      t.timestamps
+    end
+  end
+end
