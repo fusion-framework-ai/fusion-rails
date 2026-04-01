@@ -28,8 +28,59 @@ class FusionUserGenerator < Rails::Generators::Base
     end
   end
 
+  def inject_user_model_validations
+    user_model = "app/models/user.rb"
+    content = File.read(File.join(destination_root, user_model))
+
+    unless content.include?("validates :password, length:")
+      inject_into_file user_model, after: "has_secure_password\n" do
+        "  validates :password, length: { minimum: 12 }, allow_nil: true\n"
+      end
+    end
+
+    unless content.include?("case_sensitive: false")
+      gsub_file user_model,
+        /validates :email_address,.*uniqueness: true/,
+        "validates :email_address, format: { with: URI::MailTo::EMAIL_REGEXP }, uniqueness: { case_sensitive: false }"
+    end
+  end
+
   def copy_one_time_passcode_mailer
     copy_file "mailers/one_time_passcode_mailer.rb", "app/mailers/one_time_passcode_mailer.rb"
+  end
+
+  def copy_mailer_layout
+    copy_file "views/layouts/mailer.html.erb", "app/views/layouts/mailer.html.erb"
+  end
+
+  def copy_logo_rake_task
+    copy_file "tasks/logo.rake", "lib/tasks/logo.rake"
+  end
+
+  def copy_google_logo
+    copy_file "images/google_g_logo.svg", "app/assets/images/google_g_logo.svg"
+  end
+
+  def copy_one_time_passcode_mailer_preview
+    copy_file "test/mailers/previews/one_time_passcode_mailer_preview.rb",
+              "test/mailers/previews/one_time_passcode_mailer_preview.rb"
+  end
+
+  def inject_logo_attachment_into_application_mailer
+    inject_into_file "app/mailers/application_mailer.rb", after: "layout \"mailer\"\n" do
+      "\n  before_action :attach_logo\n"
+    end
+
+    inject_into_file "app/mailers/application_mailer.rb", before: /^end/ do
+      <<~RUBY
+
+          private
+
+            def attach_logo
+              attachments.inline["logo.png"] = File.read(Rails.root.join("app/assets/images/logo.png"))
+            end
+      RUBY
+    end
   end
 
   def copy_views
@@ -51,6 +102,42 @@ class FusionUserGenerator < Rails::Generators::Base
     copy_file "javascript/controllers/passcode_controller.js", "app/javascript/controllers/passcode_controller.js"
   end
 
+  def copy_login_form_stimulus_controller
+    copy_file "javascript/controllers/login_form_controller.js", "app/javascript/controllers/login_form_controller.js"
+  end
+
+  def copy_password_visibility_stimulus_controller
+    copy_file "javascript/controllers/password_visibility_controller.js", "app/javascript/controllers/password_visibility_controller.js"
+  end
+
+  def inject_css_animations
+    css_file = "app/assets/tailwind/application.css"
+    return unless File.exist?(File.join(destination_root, css_file))
+    return if File.read(File.join(destination_root, css_file)).include?("animate-shake-x")
+
+    append_to_file css_file do
+      <<~CSS
+
+        @keyframes shakeX {
+          from, to                    { transform: translate3d(0, 0, 0); }
+          10%, 30%, 50%, 70%, 90%     { transform: translate3d(-6px, 0, 0); }
+          20%, 40%, 60%, 80%          { transform: translate3d(6px, 0, 0); }
+        }
+        .animate-shake-x {
+          animation: shakeX 0.35s ease-in-out both;
+        }
+
+        @keyframes fadeInDown {
+          from { opacity: 0; transform: translateY(-16px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-down {
+          animation: fadeInDown 0.35s ease-out both;
+        }
+      CSS
+    end
+  end
+
   def copy_one_time_passcode_tests
     copy_file "test/models/one_time_passcode_test.rb", "test/models/one_time_passcode_test.rb"
     copy_file "test/controllers/one_time_passcodes_controller_test.rb", "test/controllers/one_time_passcodes_controller_test.rb"
@@ -67,6 +154,19 @@ class FusionUserGenerator < Rails::Generators::Base
       after: "class PasswordsController < ApplicationController\n" do
       "  layout \"auth\"\n"
     end
+  end
+
+  def inject_sessions_controller_open_panel
+    inject_into_file "app/controllers/sessions_controller.rb",
+      after: "def new\n" do
+      "    @open_panel = params[:panel]\n"
+    end
+  end
+
+  def inject_sessions_controller_create_failure
+    gsub_file "app/controllers/sessions_controller.rb",
+      /redirect_to new_session_path.*alert.*Try another email[^"]*"/,
+      "flash.now[:alert] = \"Try another email or password.\"\n      @open_panel = \"password\"\n      render :new, status: :unprocessable_entity"
   end
 
   def inject_user_route
