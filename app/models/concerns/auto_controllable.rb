@@ -24,7 +24,7 @@ module AutoControllable
       has_auto_controller(**options, sidebar: false, _skip_route_registration: true)
     end
 
-    def has_auto_controller(model: self, scope: nil, permit: nil, key_attributes: [], field_groups: nil, allow_unauthenticated: [], after_save_redirect_to: :show, sidebar: true, controller_name: nil, layout: nil, path: nil, _skip_route_registration: false)
+    def has_auto_controller(model: self, scope: nil, permit: nil, key_attributes: [], field_groups: nil, ignore_has_many: [], allow_unauthenticated: [], after_save_redirect_to: :show, sidebar: true, controller_name: nil, layout: nil, path: nil, _skip_route_registration: false)
       controller_name ||= "#{model.name.pluralize}Controller"
 
       controller_class = Class.new(AutoController) do
@@ -34,6 +34,7 @@ module AutoControllable
         self.after_save_redirect_to = after_save_redirect_to
         self.key_attributes = key_attributes
         self.field_groups = field_groups
+        self.ignore_has_many = ignore_has_many
         layout(layout) if layout
       end
 

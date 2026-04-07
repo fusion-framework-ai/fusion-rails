@@ -30,7 +30,8 @@ module AutoHelper
   end
 
   def has_many_associations
-    controller_model.reflect_on_all_associations(:has_many)
+    ignored = controller.class.ignore_has_many.map(&:to_sym)
+    controller_model.reflect_on_all_associations(:has_many).reject { |a| ignored.include?(a.name) }
   end
 
   def tabs_required?
@@ -55,6 +56,14 @@ module AutoHelper
 
   def table_cell(record, attribute_name, first_column: false)
     Auto::TableCell.new(self, record, attribute_name, first_column: first_column).render
+  end
+
+  def card_cell(record, attribute_name)
+    Auto::CardCell.new(self, record, attribute_name).render
+  end
+
+  def card(title, url: nil, &block)
+    render partial: "auto/card", locals: { title: title, url: url, body: block ? capture(&block) : nil }
   end
 
   def detail_field(record, attribute_name)
@@ -96,6 +105,20 @@ module AutoHelper
     else
       "#{record.class.model_name.human} #{record.id}"
     end
+  end
+
+  def pages_to_show(current_page, total_pages)
+    return (1..total_pages).to_a if total_pages <= 7
+
+    window_start = [ current_page - 2, 2 ].max
+    window_end = [ current_page + 2, total_pages - 1 ].min
+
+    pages = [ 1 ]
+    pages << :ellipsis if window_start > 2
+    (window_start..window_end).each { |p| pages << p }
+    pages << :ellipsis if window_end < total_pages - 1
+    pages << total_pages
+    pages
   end
 
   def search_form_url(model, parent: nil)

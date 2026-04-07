@@ -13,6 +13,8 @@ class AutoController
       class_attribute :field_groups, instance_writer: false, default: nil
       class_attribute :sidebar_icon, instance_writer: false
       class_attribute :sidebar_group, instance_writer: false
+      class_attribute :per_page, instance_writer: false, default: 20
+      class_attribute :ignore_has_many, instance_writer: false, default: []
     end
 
     class_methods do

@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "./themes.css";
 
+/* Classes used by fusion-auto-controller gem views (not scanned by Tailwind automatically) */
+@source inline("grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 col-span-full line-clamp-2 transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:bg-yellow-50");
+
 @plugin "./vendor/daisyui" {
   themes: corporate, business;
 }

@@ -5,7 +5,7 @@
   </div>
 
   <div class="flex items-center justify-between mb-6">
-    <h1 class="font-bold text-2xl"><%= controller_model.model_name.human.pluralize %> <span class="badge badge-sm bg-base-300 text-base-content border-0 ml-1"><%= resources.count %></span></h1>
+    <h1 class="font-bold text-2xl"><%= controller_model.model_name.human.pluralize %> <span class="badge badge-sm bg-base-300 text-base-content border-0 ml-1"><%= pagination[:total_count] %></span></h1>
     <% if authenticated? %>
       <%= link_to url_for(action: :new), class: "btn btn-primary btn-sm rounded-2xl" do %>
         <%= render "auto/icons/plus" %>
@@ -14,5 +14,5 @@
     <% end %>
   </div>
 
-  <%= render "table", model: controller_model, records: resources, attribute_names: table_attributes %>
+  <%= render "collection", model: controller_model, records: resources, attribute_names: table_attributes, pagination: pagination %>
 </div>

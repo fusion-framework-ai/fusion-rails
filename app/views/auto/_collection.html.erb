@@ -1,0 +1,22 @@
+<% parent ||= nil %>
+<% pagination ||= nil %>
+<% column_names = table_columns_for(model, attribute_names || []) %>
+<% filter_url = search_form_url(model, parent: parent) %>
+
+<div data-controller="search" data-search-url-value="<%= filter_url %>">
+
+<% if filter_url %>
+  <%= render "search_bar", filter_url: filter_url, model: model %>
+<% end %>
+
+<div data-search-target="table">
+  <%= render "table", model: model, records: records, column_names: column_names, parent: parent %>
+</div>
+
+<div data-search-target="cards" class="hidden">
+  <%= render "cards", model: model, records: records, column_names: column_names, parent: parent %>
+</div>
+
+<%= render "pagination", pagination: pagination %>
+
+</div>

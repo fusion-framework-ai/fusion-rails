@@ -3,13 +3,20 @@ class AutoController < ApplicationController
 
   layout "auto"
 
-  helper_method :resource, :resources, :permitted_attributes, :table_attributes, :cancel_url, :parent_record
+  helper_method :resource, :resources, :permitted_attributes, :table_attributes, :cancel_url, :parent_record, :pagination
 
   def index
     scope = resource_scope.all
     scope = search(scope, params[:q]) if params[:q].present?
     scope = filter_enums(scope)
-    self.resources = scope
+
+    total_count = scope.count
+    page_size = self.class.per_page
+    total_pages = (total_count.to_f / page_size).ceil
+    current_page = [ [ params[:page].to_i, 1 ].max, [ total_pages, 1 ].max ].min
+
+    self.resources = scope.limit(page_size).offset((current_page - 1) * page_size)
+    @pagination = { current_page: current_page, total_pages: total_pages, per_page: page_size, total_count: total_count }
   end
 
   def show
@@ -59,6 +66,10 @@ class AutoController < ApplicationController
 
   private
 
+  def pagination
+    @pagination
+  end
+
   def filter_enums(scope)
     model.defined_enums.each_key do |enum_name|
       value = params[enum_name]
@@ -68,7 +79,7 @@ class AutoController < ApplicationController
   end
 
   def search(scope, query)
-    searchable = model.columns.select { |c| c.type.in?(%i[string text]) }.map(&:name)
+    searchable = model.columns.select { |c| c.type.in?(%i[string text]) && !c.array? }.map(&:name)
     return scope if searchable.empty?
 
     conditions = searchable.map { |col| "LOWER(#{model.table_name}.#{col}) LIKE :q" }.join(" OR ")

@@ -1,0 +1,7 @@
+<div class="card bg-base-100 border border-base-content/12 rounded-box transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:bg-yellow-50<%= ' cursor-pointer' if url %>"
+     <% if url %>data-controller="row-link" data-row-link-url-value="<%= url %>" data-action="click->row-link#visit"<% end %>>
+  <div class="card-body p-4 gap-3">
+    <h3 class="card-title text-base font-semibold w-full" data-controller="fit-text"><%= title %></h3>
+    <%= body %>
+  </div>
+</div>

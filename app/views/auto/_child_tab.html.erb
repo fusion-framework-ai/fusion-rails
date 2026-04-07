@@ -13,6 +13,6 @@
   <% if lookup_context.exists?(collection_partial, [], true) %>
     <%= render partial: collection_partial, collection: resource.public_send(association.name) %>
   <% else %>
-    <%= render "table", model: association.klass, records: resource.public_send(association.name), attribute_names: child_attribute_names_for(association), parent: resource %>
+    <%= render "collection", model: association.klass, records: resource.public_send(association.name), attribute_names: child_attribute_names_for(association), parent: resource %>
   <% end %>
 </div>
