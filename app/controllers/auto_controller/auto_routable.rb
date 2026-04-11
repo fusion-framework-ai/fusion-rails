@@ -18,6 +18,7 @@ class AutoController
 
       def draw_routes(router)
         Rails.autoloaders.main.eager_load_dir(Rails.root.join("app/models"))
+        Rails.autoloaders.main.eager_load_dir(Rails.root.join("app/controllers"))
 
         routes = root_routes
         nested = nested_routes

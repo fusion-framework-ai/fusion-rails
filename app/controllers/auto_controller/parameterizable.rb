@@ -7,7 +7,7 @@ class AutoController
 
       class_attribute :model, instance_writer: false
       class_attribute :scope, instance_writer: false
-      class_attribute :permit, instance_writer: false, default: []
+      class_attribute :permit, instance_writer: false, default: nil
       class_attribute :after_save_redirect_to, instance_writer: false, default: :show
       class_attribute :key_attributes, instance_writer: false, default: []
       class_attribute :field_groups, instance_writer: false, default: nil
