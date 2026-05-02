@@ -9,10 +9,19 @@
       <% end %>
     <% end %>
   </div>
-  <% collection_partial = collection_partial_for(association) %>
-  <% if lookup_context.exists?(collection_partial, [], true) %>
-    <%= render partial: collection_partial, collection: resource.public_send(association.name) %>
+  <% nested_index_path = nested_index_path_for(resource, association) %>
+  <% if nested_index_path %>
+    <%= turbo_frame_tag "tab-content-#{association.name}", src: nested_index_path, loading: "lazy" do %>
+      <div class="flex items-center justify-center py-20">
+        <span class="loading loading-spinner loading-lg"></span>
+      </div>
+    <% end %>
   <% else %>
-    <%= render "collection", model: association.klass, records: resource.public_send(association.name), attribute_names: child_attribute_names_for(association), parent: resource %>
+    <% collection_partial = collection_partial_for(association) %>
+    <% if lookup_context.exists?(collection_partial, [], true) %>
+      <%= render partial: collection_partial, collection: resource.public_send(association.name) %>
+    <% else %>
+      <%= render "collection", model: association.klass, records: resource.public_send(association.name), attribute_names: child_attribute_names_for(association), parent: resource %>
+    <% end %>
   <% end %>
 </div>

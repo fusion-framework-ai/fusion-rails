@@ -107,21 +107,7 @@ module AutoHelper
     end
   end
 
-  def pages_to_show(current_page, total_pages)
-    return (1..total_pages).to_a if total_pages <= 7
-
-    window_start = [ current_page - 2, 2 ].max
-    window_end = [ current_page + 2, total_pages - 1 ].min
-
-    pages = [ 1 ]
-    pages << :ellipsis if window_start > 2
-    (window_start..window_end).each { |p| pages << p }
-    pages << :ellipsis if window_end < total_pages - 1
-    pages << total_pages
-    pages
-  end
-
-  def search_form_url(model, parent: nil)
+def search_form_url(model, parent: nil)
     if parent
       polymorphic_path([parent, model])
     else
@@ -150,6 +136,12 @@ module AutoHelper
 
   def nested_new_path_for(resource, association)
     polymorphic_url([:new, resource, association.klass.model_name.singular.to_sym])
+  rescue ActionController::UrlGenerationError, NoMethodError
+    nil
+  end
+
+  def nested_index_path_for(resource, association)
+    polymorphic_path([resource, association.klass])
   rescue ActionController::UrlGenerationError, NoMethodError
     nil
   end

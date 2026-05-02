@@ -1,17 +1,18 @@
-<% return unless pagination && pagination[:total_pages] > 1 %>
+<% return unless pagination && (pagination[:has_prev] || pagination[:has_next]) %>
 <% current_page = pagination[:current_page] %>
-<% total_pages = pagination[:total_pages] %>
 
 <div class="flex justify-center mt-4">
   <div class="join">
-    <% pages_to_show(current_page, total_pages).each do |page| %>
-      <% if page == :ellipsis %>
-        <button class="join-item btn btn-sm btn-disabled">...</button>
-      <% else %>
-        <%= link_to page.to_s,
-              url_for(request.query_parameters.merge("page" => page)),
-              class: "join-item btn btn-sm#{" btn-active" if page == current_page}" %>
-      <% end %>
+    <% if pagination[:has_prev] %>
+      <%= link_to "Previous", url_for(request.query_parameters.merge("page" => current_page - 1)), class: "join-item btn btn-sm" %>
+    <% else %>
+      <button class="join-item btn btn-sm btn-disabled">Previous</button>
+    <% end %>
+    <button class="join-item btn btn-sm btn-disabled">Page <%= current_page %></button>
+    <% if pagination[:has_next] %>
+      <%= link_to "Next", url_for(request.query_parameters.merge("page" => current_page + 1)), class: "join-item btn btn-sm" %>
+    <% else %>
+      <button class="join-item btn btn-sm btn-disabled">Next</button>
     <% end %>
   </div>
 </div>

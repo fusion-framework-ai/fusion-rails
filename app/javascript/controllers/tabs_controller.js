@@ -38,5 +38,11 @@ export default class extends Controller {
     this.panelTargets.forEach((panel, i) => {
       panel.classList.toggle("hidden", i !== index)
     })
+    const activePanel = this.panelTargets[index]
+    if (activePanel) {
+      activePanel.querySelectorAll('turbo-frame[loading="lazy"]').forEach(frame => {
+        frame.loading = "eager"
+      })
+    }
   }
 }

@@ -47,7 +47,12 @@ export default class extends Controller {
 
     const qs = params.toString()
     const url = this.urlValue + (qs ? `?${qs}` : "")
-    requestAnimationFrame(() => Turbo.visit(url))
+    const frame = this.element.closest("turbo-frame")
+    if (frame) {
+      frame.src = url
+    } else {
+      requestAnimationFrame(() => Turbo.visit(url))
+    }
   }
 
   #activateTable() {

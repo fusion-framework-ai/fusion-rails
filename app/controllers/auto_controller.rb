@@ -1,7 +1,7 @@
 class AutoController < ApplicationController
   include AutoRoutable, Parameterizable, Resourced
 
-  layout "auto"
+  layout -> { turbo_frame_request? ? false : "auto" }
 
   helper_method :resource, :resources, :permitted_attributes, :table_attributes, :cancel_url, :parent_record, :pagination
 
@@ -10,13 +10,13 @@ class AutoController < ApplicationController
     scope = search(scope, params[:q]) if params[:q].present?
     scope = filter_enums(scope)
 
-    total_count = scope.count
     page_size = self.class.per_page
-    total_pages = (total_count.to_f / page_size).ceil
-    current_page = [ [ params[:page].to_i, 1 ].max, [ total_pages, 1 ].max ].min
+    current_page = [ params[:page].to_i, 1 ].max
 
-    self.resources = scope.limit(page_size).offset((current_page - 1) * page_size)
-    @pagination = { current_page: current_page, total_pages: total_pages, per_page: page_size, total_count: total_count }
+    records = scope.limit(page_size + 1).offset((current_page - 1) * page_size).to_a
+    has_next = records.size > page_size
+    self.resources = has_next ? records.first(page_size) : records
+    @pagination = { current_page: current_page, per_page: page_size, has_prev: current_page > 1, has_next: has_next }
   end
 
   def show
