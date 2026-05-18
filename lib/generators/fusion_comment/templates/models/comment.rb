@@ -5,10 +5,11 @@ class Comment < ApplicationRecord
   before_validation :assign_user
 
   has_auto_controller scope: -> { Current.user },
-    after_save_redirect_to: :parent, sidebar: false
+    after_save_redirect_to: :parent, sidebar: false, searchable: true
 
-  has_nested_auto_controllers for_parents: [ Organization, Person ],
-    permit: [ :body ]  
+  # Uncomment and edit once the parent models exist, e.g.:
+  # has_nested_auto_controllers for_parents: [ Organization, Person ],
+  #   permit: [ :body ]
 
   private
 

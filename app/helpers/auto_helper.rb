@@ -146,6 +146,10 @@ def search_form_url(model, parent: nil)
     nil
   end
 
+  def collection_frame_id_for(model)
+    "auto-collection-#{model.model_name.route_key}"
+  end
+
   def collection_partial_for(association)
     "#{association.klass.model_name.collection}/#{association.klass.model_name.singular}"
   end

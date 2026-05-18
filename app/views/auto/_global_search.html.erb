@@ -1,0 +1,20 @@
+<% if AutoController.searchable_resources.any? %>
+  <div class="relative w-[30rem]" data-controller="fusion-global-search">
+    <label class="input input-bordered flex items-center gap-2 rounded-full bg-base-100 w-full">
+      <%= heroicon "magnifying-glass", css_class: "w-4 h-4 opacity-70 shrink-0" %>
+      <input type="text"
+             placeholder="Search…"
+             autocomplete="off"
+             class="grow"
+             data-fusion-global-search-target="input"
+             data-action="input->fusion-global-search#input keydown->fusion-global-search#keydown" />
+      <kbd class="kbd kbd-sm opacity-70 shrink-0"
+           data-fusion-global-search-target="hint">/</kbd>
+    </label>
+
+    <div class="absolute z-50 mt-2 w-full bg-base-100 rounded-lg border border-base-300 shadow-lg max-h-[32rem] overflow-auto hidden"
+         data-fusion-global-search-target="dropdown">
+      <%= turbo_frame_tag "fusion_global_search_results" %>
+    </div>
+  </div>
+<% end %>

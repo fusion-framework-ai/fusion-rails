@@ -1,0 +1,32 @@
+<%= turbo_frame_tag "fusion_global_search_results" do %>
+  <% if query.strip.length >= Auto::Search::MIN_QUERY_LENGTH %>
+    <% if groups.empty? %>
+      <div class="p-4 text-sm opacity-60">
+        No results for "<%= query %>"
+      </div>
+    <% else %>
+      <% groups.each do |group| %>
+        <div class="py-1">
+          <div class="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide opacity-50">
+            <%= group.label %>
+            <span class="opacity-60 normal-case font-normal">(<%= group.records.size %>)</span>
+          </div>
+          <% group.records.each do |record| %>
+            <%= link_to polymorphic_path(record),
+                data: { fusion_global_search_target: "item" },
+                class: "flex items-center gap-2 px-3 py-1.5 hover:bg-base-200 text-sm aria-selected:bg-base-200",
+                role: "option" do %>
+              <span class="truncate"><%= breadcrumb_label(record) %></span>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+      <%= link_to fusion_global_search_path(q: query),
+          data: { fusion_global_search_target: "item", turbo_frame: "_top" },
+          class: "block border-t border-base-300 px-3 py-2 text-sm text-primary hover:bg-base-200 aria-selected:bg-base-200",
+          role: "option" do %>
+        See all results for "<%= query %>" →
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

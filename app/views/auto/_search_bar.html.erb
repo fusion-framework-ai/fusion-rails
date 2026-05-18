@@ -10,8 +10,8 @@
   <div class="flex items-center gap-2">
     <% model.defined_enums.each do |enum_name, mapping| %>
       <% current_value = params[enum_name] %>
-      <select class="select select-sm select-bordered rounded-full shrink-0" style="width: auto;"
-              onchange="window.location.href='<%= filter_url %>?' + new URLSearchParams({...Object.fromEntries(new URLSearchParams(window.location.search)), '<%= enum_name %>': this.value}).toString()">
+      <select name="<%= enum_name %>" class="select select-sm select-bordered rounded-full shrink-0" style="width: auto;"
+              data-action="change->search#change">
         <option value="" <%= 'selected' unless current_value.present? %>>All <%= enum_name.humanize.pluralize %></option>
         <% mapping.each_key do |key| %>
           <option value="<%= key %>" <%= 'selected' if current_value == key %>>

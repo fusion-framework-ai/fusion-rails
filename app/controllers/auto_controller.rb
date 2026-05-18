@@ -1,9 +1,31 @@
 class AutoController < ApplicationController
   include AutoRoutable, Parameterizable, Resourced
 
-  layout -> { turbo_frame_request? ? false : "auto" }
+  layout -> { request.headers["Turbo-Frame"].present? ? false : "auto" }
 
   helper_method :resource, :resources, :permitted_attributes, :table_attributes, :cancel_url, :parent_record, :pagination
+
+  def self.search_in_scope(model, scope, query)
+    searchable = model.columns.select { |c| c.type.in?(%i[string text]) && !c.array? }.map(&:name)
+    return scope if searchable.empty?
+
+    conditions = searchable.map { |col| "LOWER(#{model.table_name}.#{col}) LIKE :q" }.join(" OR ")
+    scope.where(conditions, q: "%#{query.downcase}%")
+  end
+
+  def self.searchable_resources
+    root_routes.filter_map do |route|
+      controller_class = route_to_controller_class(route)
+      next unless controller_class&.searchable
+
+      { name: route[:name], controller: controller_class, model: controller_class.model }
+    end
+  end
+
+  def self.route_to_controller_class(route)
+    name = route[:controller].presence || route[:name].to_s
+    "#{name.camelize}Controller".safe_constantize
+  end
 
   def index
     scope = resource_scope.all
@@ -16,7 +38,7 @@ class AutoController < ApplicationController
     records = scope.limit(page_size + 1).offset((current_page - 1) * page_size).to_a
     has_next = records.size > page_size
     self.resources = has_next ? records.first(page_size) : records
-    @pagination = { current_page: current_page, per_page: page_size, has_prev: current_page > 1, has_next: has_next }
+    @pagination = { current_page: current_page, per_page: page_size, has_prev: current_page > 1, has_next: has_next, total_count: scope.count }
   end
 
   def show
@@ -79,11 +101,7 @@ class AutoController < ApplicationController
   end
 
   def search(scope, query)
-    searchable = model.columns.select { |c| c.type.in?(%i[string text]) && !c.array? }.map(&:name)
-    return scope if searchable.empty?
-
-    conditions = searchable.map { |col| "LOWER(#{model.table_name}.#{col}) LIKE :q" }.join(" OR ")
-    scope.where(conditions, q: "%#{query.downcase}%")
+    self.class.search_in_scope(model, scope, query)
   end
 
   def resource_params

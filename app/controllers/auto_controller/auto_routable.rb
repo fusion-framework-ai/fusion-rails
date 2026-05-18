@@ -24,6 +24,8 @@ class AutoController
         nested = nested_routes
 
         router.instance_exec do
+          get "/fusion_global_search", to: "auto/search#index", as: :fusion_global_search
+
           routes.each do |route|
             children = nested[route[:name]]
             opts = route.slice(:controller, :path)

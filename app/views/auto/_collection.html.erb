@@ -2,6 +2,7 @@
 <% pagination ||= nil %>
 <% column_names = table_columns_for(model, attribute_names || []) %>
 <% filter_url = search_form_url(model, parent: parent) %>
+<% custom_partial = lookup_context.exists?(model.model_name.element, [ model.model_name.collection ], true) %>
 
 <div data-controller="search" data-search-url-value="<%= filter_url %>">
 
@@ -9,13 +10,23 @@
   <%= render "search_bar", filter_url: filter_url, model: model %>
 <% end %>
 
-<div data-search-target="table">
-  <%= render "table", model: model, records: records, column_names: column_names, parent: parent %>
-</div>
+<% if custom_partial %>
+  <div data-search-target="table">
+    <% if records.any? %>
+      <%= render partial: "/#{model.model_name.collection}/#{model.model_name.element}", collection: records, as: model.model_name.element.to_sym %>
+    <% else %>
+      <p class="text-center text-base-content/50 italic py-6">No <%= model.model_name.human.pluralize.downcase %> yet.</p>
+    <% end %>
+  </div>
+<% else %>
+  <div data-search-target="table">
+    <%= render "table", model: model, records: records, column_names: column_names, parent: parent %>
+  </div>
 
-<div data-search-target="cards" class="hidden">
-  <%= render "cards", model: model, records: records, column_names: column_names, parent: parent %>
-</div>
+  <div data-search-target="cards" class="hidden">
+    <%= render "cards", model: model, records: records, column_names: column_names, parent: parent %>
+  </div>
+<% end %>
 
 <%= render "pagination", pagination: pagination %>
 

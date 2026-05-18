@@ -362,3 +362,324 @@ app/javascript/controllers/tabs_controller.js:        btn.classList.remove("bord
 app/javascript/controllers/tabs_controller.js:        btn.classList.remove("border-base-content", "text-base-content")
 app/javascript/controllers/tabs_controller.js:        btn.classList.add("border-transparent", "text-base-content/60")
 app/javascript/controllers/tabs_controller.js:      panel.classList.toggle("hidden", i !== index)
+<% if AutoController.searchable_resources.any? %>
+  <div class="relative w-[28rem] lg:w-[36rem] xl:w-[44rem]" data-controller="fusion-global-search">
+    <div class="relative">
+      <%= heroicon "magnifying-glass", css_class: "absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 opacity-60 pointer-events-none" %>
+      <input type="text"
+             placeholder="Search…"
+             autocomplete="off"
+             class="input input-bordered w-full h-11 pl-12 pr-12 rounded-full text-base"
+             data-fusion-global-search-target="input"
+             data-action="input->fusion-global-search#input keydown->fusion-global-search#keydown" />
+      <kbd class="kbd absolute right-3 top-1/2 -translate-y-1/2 opacity-60 pointer-events-none"
+           data-fusion-global-search-target="hint">/</kbd>
+    </div>
+
+    <div class="absolute z-50 mt-2 w-full bg-base-100 rounded-lg border border-base-300 shadow-lg max-h-[32rem] overflow-auto hidden"
+         data-fusion-global-search-target="dropdown">
+      <%= turbo_frame_tag "fusion_global_search_results" %>
+    </div>
+  </div>
+<% end %>
+<% content_for :title, @query.present? ? "Search: #{@query}" : "Search" %>
+
+<div class="max-w-4xl mx-auto">
+  <header class="mb-6">
+    <h1 class="text-2xl font-semibold">
+      <% if @query.blank? %>
+        Search
+      <% else %>
+        Results for "<%= @query %>"
+      <% end %>
+    </h1>
+    <p class="mt-1 text-sm opacity-60">
+      <%= pluralize(@groups.size, "group") %>
+    </p>
+  </header>
+
+  <% if @query.blank? %>
+    <div class="rounded-lg border border-base-300 bg-base-100 p-6 text-sm opacity-60">
+      Start typing in the search bar above to find records across the app.
+    </div>
+  <% elsif @groups.empty? %>
+    <div class="rounded-lg border border-base-300 bg-base-100 p-6 text-sm opacity-60">
+      No results for "<%= @query %>".
+    </div>
+  <% else %>
+    <div class="space-y-6">
+      <% @groups.each do |group| %>
+        <section class="rounded-lg border border-base-300 bg-base-100 overflow-hidden">
+          <header class="px-4 py-3 border-b border-base-300 bg-base-200/50">
+            <h2 class="font-semibold text-sm inline">
+              <%= group.label %>
+            </h2>
+            <span class="text-xs opacity-50">(<%= group.records.size %>)</span>
+          </header>
+          <ul>
+            <% group.records.each do |record| %>
+              <li class="border-b border-base-300 last:border-b-0">
+                <%= link_to polymorphic_path(record), class: "block px-4 py-2 hover:bg-base-200 text-sm" do %>
+                  <%= breadcrumb_label(record) %>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+<%= turbo_frame_tag "fusion_global_search_results" do %>
+  <% if query.strip.length < Auto::Search::MIN_QUERY_LENGTH %>
+  <% elsif groups.empty? %>
+    <div class="p-4 text-sm opacity-60">
+      No results for "<%= query %>"
+    </div>
+  <% else %>
+    <% groups.each do |group| %>
+      <div class="py-1">
+        <div class="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide opacity-50">
+          <%= group.label %>
+          <span class="opacity-60 normal-case font-normal">(<%= group.records.size %>)</span>
+        </div>
+        <% group.records.each do |record| %>
+          <%= link_to polymorphic_path(record),
+              data: { fusion_global_search_target: "item" },
+              class: "flex items-center gap-2 px-3 py-1.5 hover:bg-base-200 text-sm aria-selected:bg-base-200",
+              role: "option" do %>
+            <span class="truncate"><%= breadcrumb_label(record) %></span>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+    <%= link_to fusion_global_search_path(q: query),
+        data: { fusion_global_search_target: "item", turbo_frame: "_top" },
+        class: "block border-t border-base-300 px-3 py-2 text-sm text-primary hover:bg-base-200 aria-selected:bg-base-200",
+        role: "option" do %>
+      See all results for "<%= query %>" →
+    <% end %>
+  <% end %>
+<% end %>
+import { Controller } from "@hotwired/stimulus"
+
+export default class extends Controller {
+  static targets = ["input", "dropdown", "hint"]
+
+  connect() {
+    this.debounceTimer = null
+    this.selectedIndex = -1
+
+    this.boundDocClick = this.onDocClick.bind(this)
+    this.boundGlobalKey = this.onGlobalKey.bind(this)
+    this.boundFrameLoad = this.onFrameLoad.bind(this)
+
+    document.addEventListener("click", this.boundDocClick)
+    document.addEventListener("keydown", this.boundGlobalKey)
+    this.frame.addEventListener("turbo:frame-load", this.boundFrameLoad)
+  }
+
+  disconnect() {
+    clearTimeout(this.debounceTimer)
+    document.removeEventListener("click", this.boundDocClick)
+    document.removeEventListener("keydown", this.boundGlobalKey)
+    this.frame.removeEventListener("turbo:frame-load", this.boundFrameLoad)
+  }
+
+  input() {
+    if (this.hasHintTarget) this.hintTarget.classList.toggle("hidden", this.inputTarget.value.length > 0)
+    clearTimeout(this.debounceTimer)
+    this.debounceTimer = setTimeout(() => this.fetch(), 200)
+  }
+
+  keydown(event) {
+    switch (event.key) {
+      case "Escape":
+        this.close()
+        this.inputTarget.blur()
+        return
+      case "ArrowDown":
+        event.preventDefault()
+        this.highlight(this.selectedIndex + 1)
+        return
+      case "ArrowUp":
+        event.preventDefault()
+        this.highlight(this.selectedIndex - 1)
+        return
+      case "Enter":
+        if (this.selectedIndex >= 0) {
+          const target = this.items[this.selectedIndex]
+          if (target) {
+            event.preventDefault()
+            target.click()
+          }
+        }
+    }
+  }
+
+  fetch() {
+    const query = this.inputTarget.value.trim()
+    if (query.length < 2) {
+      this.close()
+      return
+    }
+    this.frame.src = `/fusion_global_search?q=${encodeURIComponent(query)}`
+    this.open()
+  }
+
+  open() {
+    this.dropdownTarget.classList.remove("hidden")
+  }
+
+  close() {
+    this.dropdownTarget.classList.add("hidden")
+    this.selectedIndex = -1
+  }
+
+  onFrameLoad() {
+    this.selectedIndex = -1
+    this.items.forEach((el) => el.removeAttribute("aria-selected"))
+  }
+
+  onDocClick(event) {
+    if (!this.element.contains(event.target)) this.close()
+  }
+
+  onGlobalKey(event) {
+    if (
+      event.key === "/" &&
+      document.activeElement !== this.inputTarget &&
+      !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) &&
+      !document.activeElement.isContentEditable
+    ) {
+      event.preventDefault()
+      this.inputTarget.focus()
+      this.inputTarget.select()
+    }
+  }
+
+  highlight(index) {
+    const items = this.items
+    if (items.length === 0) {
+      this.selectedIndex = -1
+      return
+    }
+    this.selectedIndex = ((index % items.length) + items.length) % items.length
+    items.forEach((el, i) => {
+      if (i === this.selectedIndex) {
+        el.setAttribute("aria-selected", "true")
+        el.scrollIntoView({ block: "nearest" })
+      } else {
+        el.removeAttribute("aria-selected")
+      }
+    })
+  }
+
+  get frame() {
+    return this.dropdownTarget.querySelector("turbo-frame")
+  }
+
+  get items() {
+    return Array.from(this.element.querySelectorAll("[data-fusion-global-search-target='item']"))
+  }
+}
+<% if AutoController.searchable_resources.any? %>
+  <div class="relative w-[40rem] lg:w-[56rem] xl:w-[64rem]" data-controller="fusion-global-search">
+    <div class="relative">
+      <%= heroicon "magnifying-glass", css_class: "absolute left-5 top-1/2 -translate-y-1/2 w-6 h-6 opacity-60 pointer-events-none" %>
+      <input type="text"
+             placeholder="Search…"
+             autocomplete="off"
+             class="input input-bordered w-full h-14 pl-14 pr-14 rounded-full text-lg"
+             data-fusion-global-search-target="input"
+             data-action="input->fusion-global-search#input keydown->fusion-global-search#keydown" />
+      <kbd class="kbd kbd-lg absolute right-3 top-1/2 -translate-y-1/2 opacity-60 pointer-events-none"
+           data-fusion-global-search-target="hint">/</kbd>
+    </div>
+
+    <div class="absolute z-50 mt-2 w-full bg-base-100 rounded-lg border border-base-300 shadow-lg max-h-[32rem] overflow-auto hidden"
+         data-fusion-global-search-target="dropdown">
+      <%= turbo_frame_tag "fusion_global_search_results" %>
+    </div>
+  </div>
+<% end %>
+<% if AutoController.searchable_resources.any? %>
+  <div class="relative w-[32rem] lg:w-[44rem] xl:w-[52rem]" data-controller="fusion-global-search">
+    <div class="relative">
+      <%= heroicon "magnifying-glass", css_class: "absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 opacity-60 pointer-events-none" %>
+      <input type="text"
+             placeholder="Search…"
+             autocomplete="off"
+             class="input input-bordered w-full h-12 pl-12 pr-12 rounded-full text-base"
+             data-fusion-global-search-target="input"
+             data-action="input->fusion-global-search#input keydown->fusion-global-search#keydown" />
+      <kbd class="kbd absolute right-3 top-1/2 -translate-y-1/2 opacity-60 pointer-events-none"
+           data-fusion-global-search-target="hint">/</kbd>
+    </div>
+
+    <div class="absolute z-50 mt-2 w-full bg-base-100 rounded-lg border border-base-300 shadow-lg max-h-[32rem] overflow-auto hidden"
+         data-fusion-global-search-target="dropdown">
+      <%= turbo_frame_tag "fusion_global_search_results" %>
+    </div>
+  </div>
+<% end %>
+<% if AutoController.searchable_resources.any? %>
+  <div class="relative w-[30rem]" data-controller="fusion-global-search">
+    <div class="relative">
+      <%= heroicon "magnifying-glass", css_class: "absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 opacity-60 pointer-events-none" %>
+      <input type="text"
+             placeholder="Search…"
+             autocomplete="off"
+             class="input input-bordered w-full pl-9 pr-9 rounded-full"
+             data-fusion-global-search-target="input"
+             data-action="input->fusion-global-search#input keydown->fusion-global-search#keydown" />
+      <kbd class="kbd kbd-sm absolute right-3 top-1/2 -translate-y-1/2 opacity-60 pointer-events-none"
+           data-fusion-global-search-target="hint">/</kbd>
+    </div>
+
+    <div class="absolute z-50 mt-2 w-full bg-base-100 rounded-lg border border-base-300 shadow-lg max-h-[32rem] overflow-auto hidden"
+         data-fusion-global-search-target="dropdown">
+      <%= turbo_frame_tag "fusion_global_search_results" %>
+    </div>
+  </div>
+<% end %>
+<% if AutoController.searchable_resources.any? %>
+  <div class="relative w-[30rem]" data-controller="fusion-global-search">
+    <label class="input input-bordered flex items-center gap-2 rounded-full bg-base-100">
+      <%= heroicon "magnifying-glass", css_class: "w-4 h-4 opacity-70 shrink-0" %>
+      <input type="text"
+             placeholder="Search…"
+             autocomplete="off"
+             class="grow"
+             data-fusion-global-search-target="input"
+             data-action="input->fusion-global-search#input keydown->fusion-global-search#keydown" />
+      <kbd class="kbd kbd-sm opacity-70 shrink-0"
+           data-fusion-global-search-target="hint">/</kbd>
+    </label>
+
+    <div class="absolute z-50 mt-2 w-full bg-base-100 rounded-lg border border-base-300 shadow-lg max-h-[32rem] overflow-auto hidden"
+         data-fusion-global-search-target="dropdown">
+      <%= turbo_frame_tag "fusion_global_search_results" %>
+    </div>
+  </div>
+<% end %>
+<% if AutoController.searchable_resources.any? %>
+  <div class="relative w-[30rem]" data-controller="fusion-global-search">
+    <label class="input input-bordered flex items-center gap-2 rounded-full bg-base-100 w-full">
+      <%= heroicon "magnifying-glass", css_class: "w-4 h-4 opacity-70 shrink-0" %>
+      <input type="text"
+             placeholder="Search…"
+             autocomplete="off"
+             class="grow"
+             data-fusion-global-search-target="input"
+             data-action="input->fusion-global-search#input keydown->fusion-global-search#keydown" />
+      <kbd class="kbd kbd-sm opacity-70 shrink-0"
+           data-fusion-global-search-target="hint">/</kbd>
+    </label>
+
+    <div class="absolute z-50 mt-2 w-full bg-base-100 rounded-lg border border-base-300 shadow-lg max-h-[32rem] overflow-auto hidden"
+         data-fusion-global-search-target="dropdown">
+      <%= turbo_frame_tag "fusion_global_search_results" %>
+    </div>
+  </div>
+<% end %>

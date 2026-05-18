@@ -32,7 +32,7 @@ class AutoController
     end
 
     def auto_pagination
-      { current_page: 1, per_page: @resources&.size || 0, has_prev: false, has_next: false }
+      { current_page: 1, per_page: @resources&.size || 0, has_prev: false, has_next: false, total_count: @resources&.size || 0 }
     end
 
     def resource

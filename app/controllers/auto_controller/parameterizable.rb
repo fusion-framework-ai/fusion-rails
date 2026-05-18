@@ -15,6 +15,7 @@ class AutoController
       class_attribute :sidebar_group, instance_writer: false
       class_attribute :per_page, instance_writer: false, default: 20
       class_attribute :ignore_has_many, instance_writer: false, default: []
+      class_attribute :searchable, instance_writer: false, default: false
     end
 
     class_methods do
