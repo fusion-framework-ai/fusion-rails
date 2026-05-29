@@ -17,7 +17,29 @@ export default class extends Controller {
   }
 
   switch(event) {
-    const index = this.btnTargets.indexOf(event.currentTarget)
+    this.activate(this.btnTargets.indexOf(event.currentTarget))
+  }
+
+  prev(event) {
+    event.preventDefault()
+    this.move(-1)
+  }
+
+  next(event) {
+    event.preventDefault()
+    this.move(1)
+  }
+
+  move(delta) {
+    const focused = this.btnTargets.indexOf(document.activeElement)
+    const from = focused === -1 ? this.currentIndex : focused
+    const count = this.btnTargets.length
+    const index = ((from + delta) % count + count) % count
+    this.activate(index)
+    this.btnTargets[index].focus()
+  }
+
+  activate(index) {
     this.select(index)
     const panelId = this.panelTargets[index]?.id?.replace("tab-", "")
     if (panelId) {
@@ -26,8 +48,12 @@ export default class extends Controller {
   }
 
   select(index) {
+    this.currentIndex = index
     this.btnTargets.forEach((btn, i) => {
-      if (i === index) {
+      const active = i === index
+      btn.tabIndex = active ? 0 : -1
+      btn.setAttribute("aria-selected", active ? "true" : "false")
+      if (active) {
         btn.classList.add("border-base-content", "text-base-content")
         btn.classList.remove("border-transparent", "text-base-content/60")
       } else {

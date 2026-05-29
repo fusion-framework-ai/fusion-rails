@@ -13,7 +13,7 @@
           </div>
           <% group.records.each do |record| %>
             <%= link_to polymorphic_path(record),
-                data: { fusion_global_search_target: "item" },
+                data: { fusion_global_search_target: "item", turbo_frame: "_top" },
                 class: "flex items-center gap-2 px-3 py-1.5 hover:bg-base-200 text-sm aria-selected:bg-base-200",
                 role: "option" do %>
               <span class="truncate"><%= breadcrumb_label(record) %></span>

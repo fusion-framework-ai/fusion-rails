@@ -1,6 +1,6 @@
 <div class="mt-8" data-controller="tabs">
   <div class="border-b border-base-300 mb-4">
-    <div class="flex flex-wrap gap-1 -mb-px">
+    <div class="flex flex-wrap gap-1 -mb-px" role="tablist">
       <% if key_info_provided? || field_groups_provided? %>
         <%= render "tab_button", label: "Details" %>
       <% end %>
