@@ -1,0 +1,19 @@
+<%# locals: pagination — hash with :current_page, :has_prev, :has_next %>
+<% return unless pagination && (pagination[:has_prev] || pagination[:has_next]) %>
+<% current_page = pagination[:current_page] %>
+
+<div class="flex justify-center mt-4">
+  <div class="join">
+    <% if pagination[:has_prev] %>
+      <%= link_to "Previous", url_for(request.query_parameters.merge("page" => current_page - 1)), class: "join-item btn btn-sm" %>
+    <% else %>
+      <button class="join-item btn btn-sm btn-disabled">Previous</button>
+    <% end %>
+    <button class="join-item btn btn-sm btn-disabled">Page <%= current_page %></button>
+    <% if pagination[:has_next] %>
+      <%= link_to "Next", url_for(request.query_parameters.merge("page" => current_page + 1)), class: "join-item btn btn-sm" %>
+    <% else %>
+      <button class="join-item btn btn-sm btn-disabled">Next</button>
+    <% end %>
+  </div>
+</div>

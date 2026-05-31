@@ -1,13 +1,7 @@
 <% if notice = flash[:notice] %>
   <% if local_assigns[:inline] %>
-    <div role="alert" class="alert alert-success rounded-2xl py-1 px-3 text-sm" id="notice" data-controller="toast">
-      <%= render "auto/icons/success" %>
-      <span><%= notice %></span>
-    </div>
+    <%= alert_box notice, type: :success, icon: "success", class: "py-1 px-3 text-sm", id: "notice", data: { controller: "toast" } %>
   <% else %>
-    <div role="alert" class="alert alert-success mb-5 rounded-2xl" id="notice" data-controller="toast">
-      <%= render "auto/icons/success" %>
-      <span><%= notice %></span>
-    </div>
+    <%= alert_box notice, type: :success, icon: "success", class: "mb-5", id: "notice", data: { controller: "toast" } %>
   <% end %>
 <% end %>

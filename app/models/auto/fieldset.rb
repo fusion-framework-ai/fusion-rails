@@ -1,7 +1,5 @@
 module Auto
   class Fieldset
-    include ActionView::Helpers::TagHelper
-
     attr_reader :form, :attribute, :model
 
     def initialize(form, attribute, model:)
@@ -10,20 +8,8 @@ module Auto
       @model = model
     end
 
-    def render
-      content_tag(:fieldset, class: "fieldset") do
-        legend + input
-      end
-    end
-
-    private
-
-    def legend
-      content_tag(:legend, model.human_attribute_name(attribute), class: "text-xs font-normal text-base-content/60 uppercase tracking-wide")
-    end
-
-    def column
-      model.columns_hash[attribute.to_s]
+    def label
+      model.human_attribute_name(attribute)
     end
 
     def input
@@ -41,6 +27,12 @@ module Auto
         else form.text_field attribute, class: "input w-full"
         end
       end
+    end
+
+    private
+
+    def column
+      model.columns_hash[attribute.to_s]
     end
   end
 end

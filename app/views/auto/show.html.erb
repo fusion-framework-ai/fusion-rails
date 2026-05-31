@@ -15,16 +15,10 @@
     <% end %>
     <div class="flex items-center gap-2">
       <% if authorized_to_edit?(resource) %>
-        <%= link_to url_for(action: :edit, id: resource), class: "btn btn-primary btn-sm rounded-2xl" do %>
-          <%= render "auto/icons/edit" %>
-          Edit
-        <% end %>
+        <%= button "Edit", url: url_for(action: :edit, id: resource), variant: :primary, size: :sm, icon: "edit" %>
       <% end %>
       <% if authorized_to_destroy?(resource) %>
-        <%= button_to url_for(action: :destroy, id: resource), method: :delete, class: "btn btn-outline btn-error btn-sm rounded-2xl", data: { turbo_confirm: "Are you sure?" } do %>
-          <%= render "auto/icons/trash" %>
-          Delete
-        <% end %>
+        <%= button "Delete", url: url_for(action: :destroy, id: resource), method: :delete, variant: [ :outline, :error ], size: :sm, icon: "trash", data: { turbo_confirm: "Are you sure?" } %>
       <% end %>
     </div>
   </div>

@@ -1,0 +1,14 @@
+<%# locals: crumbs — array of [label, url] (url may be nil for the current page) %>
+<div class="breadcrumbs text-sm">
+  <ul>
+    <% crumbs.each do |label, url| %>
+      <li>
+        <% if url %>
+          <%= link_to label, url %>
+        <% else %>
+          <%= label %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</div>

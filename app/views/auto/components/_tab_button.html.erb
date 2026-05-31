@@ -1,0 +1,6 @@
+<%# locals: label, badge (optional count) %>
+<button data-tabs-target="btn" data-action="tabs#switch keydown.left->tabs#prev keydown.right->tabs#next"
+        role="tab" tabindex="-1"
+        class="px-4 py-2 text-sm font-medium border-b-2 border-transparent text-base-content/60 hover:text-base-content">
+  <%= label %><% if badge %> <span class="badge badge-sm bg-base-300 text-base-content border-0 ml-1"><%= badge %></span><% end %>
+</button>

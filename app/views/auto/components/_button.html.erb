@@ -1,0 +1,11 @@
+<%# locals: label, url, method, variant, size, icon, type, opts, body %>
+<% variants = Array(variant).compact %>
+<% classes = class_names("btn", variants.map { |v| "btn-#{v}" }, ("btn-#{size}" unless size.nil? || size.to_s == "md"), "rounded-2xl") %>
+<% inner = capture do %><% if icon %><%= render "auto/icons/#{icon}" %><% end %><%= body || label %><% end %>
+<% if method %>
+  <%= button_to url, method: method, class: classes, **opts do %><%= inner %><% end %>
+<% elsif url %>
+  <%= link_to inner, url, class: classes, **opts %>
+<% else %>
+  <%= button_tag inner, type: (type || "button"), class: classes, **opts %>
+<% end %>

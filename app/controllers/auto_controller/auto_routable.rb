@@ -25,6 +25,7 @@ class AutoController
 
         router.instance_exec do
           get "/fusion_global_search", to: "auto/search#index", as: :fusion_global_search
+          get "/design_system", to: "auto/design_system#index", as: :design_system if Rails.env.development?
 
           routes.each do |route|
             children = nested[route[:name]]

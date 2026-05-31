@@ -1,0 +1,17 @@
+<%# locals: columns — array of header strings; body — the <tbody> rows %>
+<div class="card bg-base-100 border border-base-content/12 rounded-box overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="table table-zebra">
+      <thead>
+        <tr>
+          <% columns.each do |header| %>
+            <th class="text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= header %></th>
+          <% end %>
+        </tr>
+      </thead>
+      <tbody>
+        <%= body %>
+      </tbody>
+    </table>
+  </div>
+</div>

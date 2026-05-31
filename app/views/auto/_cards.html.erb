@@ -3,7 +3,7 @@
 
 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
   <% records.each do |record| %>
-    <%= card(card_cell(record, column_names.first) || "—", url: record_path_for(record, parent: parent)) do %>
+    <%= card(title: card_cell(record, column_names.first) || "—", url: record_path_for(record, parent: parent)) do %>
       <% column_names.drop(1).each do |attribute_name| %>
         <div>
           <div class="text-xs text-base-content/50 uppercase tracking-wide mb-0.5"><%= column_header_for(model, attribute_name) %></div>

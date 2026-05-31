@@ -80,7 +80,8 @@ module AutoHelper
   end
 
   def auto_field(form, attribute)
-    Auto::Fieldset.new(form, attribute, model: controller_model).render
+    builder = Auto::Fieldset.new(form, attribute, model: controller_model)
+    field(label: builder.label) { builder.input }
   end
 
   def form_attributes_for(model, permitted_attributes)
@@ -101,10 +102,6 @@ module AutoHelper
 
   def card_cell(record, attribute_name)
     Auto::CardCell.new(self, record, attribute_name).render
-  end
-
-  def card(title, url: nil, &block)
-    render partial: "auto/card", locals: { title: title, url: url, body: block ? capture(&block) : nil }
   end
 
   def detail_field(record, attribute_name)

@@ -1,8 +1,7 @@
 <% display_method = display_method_for(association.klass) %>
 <% new_url = inline_new_url_for(association.klass) %>
 <div <%= "data-controller=nested-new data-nested-new-url-value=#{new_url}" if new_url %>>
-  <fieldset class="fieldset">
-    <legend class="text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= controller_model.human_attribute_name(association.name) %></legend>
+  <%= field label: controller_model.human_attribute_name(association.name) do %>
     <div class="flex items-center gap-2">
       <%= form.collection_select association.foreign_key, association.klass.all, :id, display_method, { prompt: "Select #{association.klass.model_name.human.downcase}" }, class: "select w-full", data: { nested_new_target: "select" } %>
       <% if new_url %>
@@ -13,7 +12,7 @@
         </button>
       <% end %>
     </div>
-  </fieldset>
+  <% end %>
   <% if new_url %>
     <dialog data-nested-new-target="dialog" data-action="close->nested-new#dialogClosed" class="modal">
       <div class="modal-box">

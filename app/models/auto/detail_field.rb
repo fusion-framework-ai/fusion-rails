@@ -2,7 +2,7 @@ module Auto
   class DetailField
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, to: :view
+    delegate :content_tag, :link_to, :badge, to: :view
 
     def initialize(view, record, attribute_name)
       @view = view
@@ -46,9 +46,7 @@ module Auto
       column = record.class.columns_hash[attribute_name.to_s]
 
       if raw_value.present? && record.class.defined_enums.key?(attribute_name.to_s)
-        content_tag(:p, class: "mt-1") do
-          content_tag(:span, raw_value.to_s.titleize, class: "badge badge-sm badge-info rounded-full")
-        end
+        content_tag(:p, badge(raw_value.to_s.titleize, color: :info), class: "mt-1")
       elsif raw_value.present? && column&.type == :text
         content_tag(:div, raw_value, class: "mt-1 text-sm whitespace-pre-wrap")
       elsif raw_value.present?

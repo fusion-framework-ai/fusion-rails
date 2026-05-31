@@ -1,0 +1,191 @@
+<% content_for :title, "Design System" %>
+
+<div class="w-full max-w-5xl">
+  <div class="flex items-center justify-between mb-2">
+    <div>
+      <h1 class="font-bold text-2xl">Design System</h1>
+      <p class="text-sm text-base-content/60">Component reference — live preview, the code, and the options for each.</p>
+    </div>
+    <div class="flex items-center gap-2" data-controller="theme">
+      <span class="text-sm text-base-content/60">Theme:</span>
+      <% %w[light dark terminal].each do |t| %>
+        <%= button t.titleize, variant: :outline, size: :sm, data: { action: "theme#switch", theme: t } %>
+      <% end %>
+    </div>
+  </div>
+  <p class="text-xs text-base-content/50 mb-8">Call these helpers from any ERB view, e.g. <code>&lt;%= button "Save", variant: :primary %&gt;</code></p>
+
+  <div class="space-y-8">
+    <%= section "Button" do %>
+      <%= component_example('button "Save", variant: :primary, icon: "check"
+button "Cancel", url: cancel_url, variant: :ghost
+button "Delete", url: org_path(org), method: :delete, variant: [:outline, :error]',
+        options: 'variant: :primary/:secondary/:accent/:ghost/:outline (or an array, e.g. [:outline, :error]). size: :sm/:md/:lg. icon: a heroicon name. url: renders a link. method: e.g. :delete to submit a form. type: "submit". Pass a block for custom label content.') do %>
+        <div class="flex flex-wrap items-center gap-3">
+          <%= button "Default" %>
+          <%= button "Primary", variant: :primary %>
+          <%= button "Secondary", variant: :secondary %>
+          <%= button "Accent", variant: :accent %>
+          <%= button "Ghost", variant: :ghost %>
+          <%= button "Outline", variant: :outline %>
+          <%= button "Danger", variant: [ :outline, :error ] %>
+          <%= button "With icon", variant: :primary, icon: "plus" %>
+          <%= button "Small", variant: :primary, size: :sm %>
+          <%= button "Large", variant: :primary, size: :lg %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= section "Badge" do %>
+      <%= component_example('badge "Active", color: :success',
+        options: 'color: :neutral/:primary/:secondary/:accent/:info/:success/:warning/:error. size: :sm/:md/:lg.') do %>
+        <div class="flex flex-wrap items-center gap-2">
+          <% %i[neutral primary secondary accent info success warning error].each do |color| %>
+            <%= badge color.to_s.titleize, color: color %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= section "Alert" do %>
+      <%= component_example('alert_box "Saved successfully.", type: :success, icon: "success"
+alert_box type: :error, icon: "alert" do
+  # rich block content
+end',
+        options: 'type: :info/:success/:warning/:error. icon: a heroicon name. Pass a block for rich content. Extra HTML options (class:, id:, data:) pass through.') do %>
+        <div class="space-y-3">
+          <%= alert_box "Heads up — this is an informational message.", type: :info %>
+          <%= alert_box "Saved successfully.", type: :success, icon: "success" %>
+          <%= alert_box "Double-check this before continuing.", type: :warning %>
+          <%= alert_box type: :error, icon: "alert" do %>
+            <div>
+              <h2>2 errors prohibited this record from being saved:</h2>
+              <ul class="list-disc ml-5 mt-2">
+                <li>Name can't be blank</li>
+                <li>Email is invalid</li>
+              </ul>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= section "Card" do %>
+      <%= component_example('card title: "Plain card" do
+  # any block content
+end
+card title: "Clickable", url: org_path(org) do ... end',
+        options: 'title: heading text. url: makes the whole card a link. image: optional image URL. Block is the card body.') do %>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <%= card title: "Plain card" do %>
+            <div class="text-sm text-base-content/70">Any block content goes here.</div>
+          <% end %>
+          <%= card title: "Clickable card", url: "#" do %>
+            <div class="text-sm text-base-content/70">The whole card is a link.</div>
+          <% end %>
+          <%= card title: "With fields" do %>
+            <div>
+              <div class="text-xs text-base-content/50 uppercase tracking-wide mb-0.5">Status</div>
+              <div class="text-sm"><%= badge "Active", color: :info %></div>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= section "Section" do %>
+      <%= component_example('section "Members" do
+  # you own the layout inside
+end',
+        options: 'Positional title (optional). Block is the body — the caller owns the grid/layout inside. Used by the detail and form panels.') do %>
+        <p class="text-sm text-base-content/70">
+          A <code>section</code> renders this titled <code>.panel</code> wrapper.
+        </p>
+      <% end %>
+    <% end %>
+
+    <%= section "Form field" do %>
+      <%= component_example('field label: "Name" do
+  text_field_tag :name, nil, class: "input w-full"
+end',
+        options: 'label: the field label. Block is the input(s).') do %>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+          <%= field label: "Name" do %>
+            <input type="text" class="input w-full" placeholder="Acme Inc.">
+          <% end %>
+          <%= field label: "Plan" do %>
+            <select class="select w-full">
+              <option>Starter</option>
+              <option>Pro</option>
+            </select>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= section "Table" do %>
+      <%= component_example('table columns: ["Name", "Status", "Plan"] do
+  # <tr> rows for each record
+end',
+        options: 'columns: array of header strings. Block is the table body rows.') do %>
+        <%= table columns: [ "Name", "Status", "Plan" ] do %>
+          <% [ [ "Acme Inc.", "Active", "Pro" ], [ "Globex", "Trial", "Starter" ], [ "Initech", "Active", "Pro" ] ].each do |name, status, plan| %>
+            <tr>
+              <th class="font-medium"><%= name %></th>
+              <td><%= badge status, color: :info %></td>
+              <td><%= plan %></td>
+            </tr>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <%= section "Tabs" do %>
+      <%= component_example('tab_button label: "Details"
+tab_button label: "Members", badge: "12"',
+        options: 'label: the tab label. badge: optional count/text shown as a pill.') do %>
+        <div data-controller="tabs">
+          <div class="border-b border-base-300 mb-4">
+            <div class="flex flex-wrap gap-1 -mb-px" role="tablist">
+              <%= tab_button label: "Details" %>
+              <%= tab_button label: "Members", badge: "12" %>
+              <%= tab_button label: "Invoices", badge: "3" %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= section "Breadcrumbs" do %>
+      <%= component_example('breadcrumbs [["Home", root_path], ["Organizations", organizations_path], ["Acme Inc.", nil]]',
+        options: 'An array of [label, url] pairs. A nil url marks the current (non-link) crumb.') do %>
+        <%= breadcrumbs [ [ "Home", "#" ], [ "Organizations", "#" ], [ "Acme Inc.", nil ] ] %>
+      <% end %>
+    <% end %>
+
+    <%= section "Pagination" do %>
+      <%= component_example('pagination_nav(@pagination)',
+        options: 'Pass a hash or object responding to current_page, has_prev and has_next.') do %>
+        <%= pagination_nav({ current_page: 2, has_prev: true, has_next: true }) %>
+      <% end %>
+    <% end %>
+
+    <%= section "Icons" do %>
+      <% names = HeroiconsHelper.names %>
+      <%= component_example('icon "cube"                  # outline (default)
+icon "cube", variant: :solid   # filled
+icon "cube", size: :lg',
+        options: "First arg is the Heroicon name (#{names.size} available, see below). size: :xs/:sm/:md/:lg. variant: :outline/:solid.") do %>
+        <%# Inline styles so the grid/centering don't depend on Tailwind compiling the gem's classes. %>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 1.75rem;">
+          <% names.each do |name| %>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 0.5rem;">
+              <%= icon name, size: :lg %>
+              <span class="text-xs text-base-content/50 truncate" style="max-width: 100%;"><%= name %></span>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+</div>

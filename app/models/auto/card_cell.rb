@@ -2,7 +2,7 @@ module Auto
   class CardCell
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :truncate, :auto_record_path, to: :view
+    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, to: :view
 
     def initialize(view, record, attribute_name)
       @view = view
@@ -25,7 +25,7 @@ module Auto
           muted_dash
         end
       elsif value.present? && record.class.defined_enums.key?(attribute_name.to_s)
-        content_tag(:span, value.to_s.titleize, class: "badge badge-sm badge-info rounded-full")
+        badge(value.to_s.titleize, color: :info)
       elsif value.present?
         truncate(value.to_s, length: 100)
       else

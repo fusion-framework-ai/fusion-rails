@@ -1,0 +1,7 @@
+<%# locals: label, url, icon_name, active %>
+<li>
+  <%= link_to url, class: (active ? "menu-active rounded-2xl" : nil) do %>
+    <%= icon(icon_name || "document-text", size: :sm) %>
+    <%= label %>
+  <% end %>
+</li>

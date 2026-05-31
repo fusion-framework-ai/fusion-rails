@@ -15,13 +15,12 @@
 
   <div class="flex justify-end gap-2 mt-4">
     <% if params[:inline].present? %>
-      <button type="button" data-action="nested-new#close" class="btn btn-ghost rounded-2xl">Cancel</button>
+      <%= button "Cancel", variant: :ghost, type: "button", data: { action: "nested-new#close" } %>
     <% else %>
-      <%= link_to "Cancel", cancel_url, class: "btn btn-ghost rounded-2xl" %>
+      <%= button "Cancel", url: cancel_url, variant: :ghost %>
     <% end %>
-    <button type="submit" class="btn btn-primary rounded-2xl">
-      <%= render "auto/icons/check" %>
+    <%= button variant: :primary, type: "submit", icon: "check" do %>
       <%= resource.persisted? ? "Update" : "Create" %> <%= controller_model.model_name.human %>
-    </button>
+    <% end %>
   </div>
 <% end %>

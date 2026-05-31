@@ -9,13 +9,11 @@
             <li class="menu-title text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= group %></li>
           <% end %>
           <% visible_controllers.each do |sidebar_controller| %>
-            <li>
-              <%= link_to url_for(controller: "/#{sidebar_controller.controller_path}", action: :index),
-                    class: (sidebar_controller.controller_path == controller.controller_path ? "menu-active rounded-2xl" : nil) do %>
-                <%= heroicon(sidebar_controller.sidebar_icon || "document-text", css_class: "w-4 h-4") %>
-                <%= sidebar_controller.model.model_name.human.pluralize %>
-              <% end %>
-            </li>
+            <%= sidebar_item(
+                  label: sidebar_controller.model.model_name.human.pluralize,
+                  url: url_for(controller: "/#{sidebar_controller.controller_path}", action: :index),
+                  icon: sidebar_controller.sidebar_icon,
+                  active: sidebar_controller.controller_path == controller.controller_path) %>
           <% end %>
         </div>
       <% end %>
