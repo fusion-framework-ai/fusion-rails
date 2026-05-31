@@ -1,0 +1,7 @@
+en:
+  fusion_policy:
+    denied:
+      # The only key the gem ships: the catch-all fallback. Apps add their own
+      # more-specific keys (fusion_policy.denied.<model>.<action>, .<action>,
+      # .<check>) — see the README "Denial reasons" section.
+      default: "You don't have permission to do that."

@@ -1,0 +1,132 @@
+# frozen_string_literal: true
+
+require 'active_support/concern'
+
+module FusionPolicy
+  # Included into ActiveRecord::Base (via the Railtie). Provides the `policy`
+  # class macro. A model with no `policy` block stays vanilla Active Record —
+  # `for_user` is not defined and nothing is intercepted.
+  module Model
+    extend ActiveSupport::Concern
+
+    STANDARD_VERBS = %i[visible_to editable_by destroyable_by].freeze
+
+    # Explicit, magic-free field viewer. nil ⇒ unguarded ⇒ fields readable.
+    # Never reads Current.user — set it explicitly (e.g. record.viewed_by(user)).
+    attr_accessor :fusion_policy_viewer
+
+    def viewed_by(user)
+      self.fusion_policy_viewer = user
+      self
+    end
+
+    # The set of roles this record's role grants (itself + everything it inherits),
+    # per the class's `role_hierarchy` declaration. Only meaningful where declared.
+    def effective_roles
+      attribute = self.class.fusion_role_attribute
+      return [] if attribute.nil?
+
+      own = public_send(attribute)&.to_sym
+      return [] if own.nil?
+
+      self.class.fusion_role_closures.fetch(own, [own])
+    end
+
+    def has_role?(name) # rubocop:disable Naming/PredicatePrefix
+      effective_roles.include?(name.to_sym)
+    end
+
+    class_methods do
+      def policy(&block)
+        dsl = FusionPolicy::DSL.new
+        dsl.instance_eval(&block) if block
+
+        @_fusion_policy_rules       = dsl.rules
+        @_fusion_policy_field_rules = dsl.field_rules
+        @_fusion_policy_defined     = true
+
+        dsl.rules.each { |verb, rule| _fusion_define_predicate(verb, rule) }
+        # Default-deny: any standard verb left undeclared answers false.
+        (STANDARD_VERBS - dsl.rules.keys).each { |verb| _fusion_define_predicate(verb, nil) }
+        _fusion_define_for_user(dsl.rules[:visible_to])
+        _fusion_define_field_readers(dsl.field_rules)
+      end
+
+      def fusion_policy_defined? = @_fusion_policy_defined == true
+      def fusion_policy_rule(verb) = (@_fusion_policy_rules || {})[verb.to_sym]
+
+      # Declare an inheritance graph over the model's role attribute and register a
+      # fusion-policy atom per role that honours it. Higher roles satisfy lower ones:
+      #
+      #   role_hierarchy admin: %i[member], member: %i[readonly], finance: %i[member]
+      #
+      # gives admin ⊇ member ⊇ readonly and finance ⊇ member. Each declared role
+      # becomes an atom usable in a policy (`visible_to :member` also admits an admin).
+      # The role value is read from `role:` (default :role).
+      def role_hierarchy(role: :role, **inheritance)
+        inheritance = inheritance.to_h do |name, parents|
+          [name.to_sym, Array(parents).map(&:to_sym)]
+        end
+        names = (inheritance.keys + inheritance.values.flatten).uniq
+
+        closure = lambda do |name, seen = []|
+          return [] if seen.include?(name)
+
+          ([name] + (inheritance[name] || []).flat_map { |p| closure.call(p, seen + [name]) }).uniq
+        end
+
+        @_fusion_role_attribute = role
+        @_fusion_role_closures  = names.to_h { |name| [name, closure.call(name)] }.freeze
+
+        names.each do |name|
+          FusionPolicy.define_check name,
+                                    ruby: ->(user) { user.has_role?(name) },
+                                    sql: ->(user) { user.has_role?(name) ? all : none }
+        end
+      end
+
+      def fusion_role_attribute = @_fusion_role_attribute
+      def fusion_role_closures  = @_fusion_role_closures || {}
+
+      private
+
+      def _fusion_define_predicate(verb, rule)
+        define_method(:"#{verb}?") do |user|
+          FusionPolicy.evaluate_rule(self, rule, user)
+        end
+      end
+
+      def _fusion_define_for_user(rule)
+        define_singleton_method(:for_user) do |user|
+          FusionPolicy.scope_for(self, rule, user)
+        end
+
+        # Collection-access gate: true when the policy could grant this user any
+        # visibility at all. Role atoms compile to all/none and owner to where(...),
+        # so a structurally-empty (null) for_user means "no access", while a real
+        # relation means "access" (even if it currently matches no rows).
+        define_singleton_method(:viewable_by?) do |user|
+          !for_user(user).null_relation?
+        end
+      end
+
+      def _fusion_define_field_readers(field_rules)
+        return if field_rules.empty?
+
+        mod = Module.new
+        field_rules.each do |name, rule|
+          mod.define_method(name) do
+            value  = super()
+            viewer = fusion_policy_viewer
+            if viewer && !FusionPolicy.evaluate_rule(self, rule, viewer)
+              FusionPolicy::ForbiddenField.new
+            else
+              value
+            end
+          end
+        end
+        prepend mod
+      end
+    end
+  end
+end

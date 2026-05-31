@@ -1,0 +1,86 @@
+# frozen_string_literal: true
+
+module FusionPolicy
+  # A single declaration inside a policy block, e.g. `editable_by :finance, :owner`
+  # or an escape-hatch `exportable_by do ruby {} sql {} reason "" end`.
+  class Rule
+    attr_accessor :verb, :atoms, :ruby, :sql, :reason_text
+
+    def initialize(verb)
+      @verb  = verb
+      @atoms = []
+    end
+
+    def escape_hatch? = !ruby.nil? || !sql.nil?
+  end
+
+  # Collects `ruby {}`, `sql {}`, `reason ""` for an off-vocabulary rule.
+  class EscapeHatch
+    def ruby(&block)
+      block ? @ruby = block : @ruby
+    end
+
+    def sql(&block)
+      block ? @sql = block : @sql
+    end
+
+    def reason(text = nil)
+      text ? @reason_text = text : @reason_text
+    end
+
+    attr_reader :reason_text
+  end
+
+  # Collects the verbs inside a `field <name> do ... end` block (visible_to only).
+  class FieldDSL
+    attr_reader :rule
+
+    def initialize
+      @rule = Rule.new(:visible_to)
+    end
+
+    def visible_to(*atoms)
+      @rule.atoms = atoms.map(&:to_sym)
+    end
+  end
+
+  # Evaluates a `policy do ... end` block ONCE, at class-definition time, and
+  # records the declared rules. method_missing lives only here and fires only
+  # while parsing the block — never on any per-request path.
+  class DSL
+    attr_reader :rules, :field_rules
+
+    def initialize
+      @rules       = {}
+      @field_rules = {}
+    end
+
+    def field(name, &block)
+      collector = FieldDSL.new
+      collector.instance_eval(&block) if block
+      @field_rules[name.to_sym] = collector.rule
+    end
+
+    def respond_to_missing?(_name, _include_private = false) = true
+
+    def method_missing(verb, *atoms, &block)
+      @rules[verb] = build_rule(verb, atoms, block)
+    end
+
+    private
+
+    def build_rule(verb, atoms, block)
+      rule = Rule.new(verb)
+      if block
+        hatch = EscapeHatch.new
+        hatch.instance_eval(&block)
+        rule.ruby        = hatch.ruby
+        rule.sql         = hatch.sql
+        rule.reason_text = hatch.reason_text
+      else
+        rule.atoms = atoms.map(&:to_sym)
+      end
+      rule
+    end
+  end
+end

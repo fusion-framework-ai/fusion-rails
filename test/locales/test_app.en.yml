@@ -1,0 +1,8 @@
+en:
+  fusion_policy:
+    denied:
+      # Stand-in for a consuming app's own vocabulary — used to exercise the
+      # most-specific-first key resolution. NOT shipped by the gem.
+      finance: "Only the finance team can access this."
+      salary_record:
+        destroy: "Only an administrator can delete salary records."
