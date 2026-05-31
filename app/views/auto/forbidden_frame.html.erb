@@ -1,0 +1,7 @@
+<%# Rendered into the requesting Turbo Frame on denial, so Turbo replaces the
+    frame in place rather than erroring on a missing frame after a redirect. %>
+<%= turbo_frame_tag @denial_frame_id do %>
+  <div class="alert alert-error rounded-2xl" role="alert">
+    <span><%= @denial_reason %></span>
+  </div>
+<% end %>

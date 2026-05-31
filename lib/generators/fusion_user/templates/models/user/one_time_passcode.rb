@@ -1,4 +1,4 @@
-class OneTimePasscode < ApplicationRecord
+class User::OneTimePasscode < ApplicationRecord
   belongs_to :user
 
   MAX_ATTEMPTS = 5

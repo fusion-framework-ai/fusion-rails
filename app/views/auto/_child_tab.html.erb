@@ -2,7 +2,7 @@
   <% new_path = nested_new_path_for(resource, association) %>
   <div class="flex items-center justify-between mb-3">
     <span class="font-bold text-lg"><%= association.klass.model_name.human.pluralize %></span>
-    <% if authenticated? && new_path %>
+    <% if new_path && authorized_to_create?(association.klass) %>
       <%= link_to new_path, class: "btn btn-primary btn-sm rounded-2xl" do %>
         <%= render "auto/icons/plus" %>
         New <%= association.klass.model_name.human.downcase %>

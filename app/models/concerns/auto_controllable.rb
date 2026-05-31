@@ -24,7 +24,8 @@ module AutoControllable
       has_auto_controller(**options, sidebar: false, _skip_route_registration: true)
     end
 
-    def has_auto_controller(model: self, scope: nil, permit: nil, key_attributes: [], field_groups: nil, ignore_has_many: [], allow_unauthenticated: [], after_save_redirect_to: :show, sidebar: true, searchable: false, controller_name: nil, layout: nil, path: nil, _skip_route_registration: false)
+    def has_auto_controller(model: self, scope: nil, permit: nil, key_attributes: [], field_groups: nil, ignore_has_many: [], allow_unauthenticated: [], after_save_redirect_to: :show, sidebar: true, searchable: false, scoped_views: false, controller_name: nil, layout: nil, path: nil, _skip_route_registration: false)
+      custom_controller_name = controller_name.present?
       controller_name ||= "#{model.name.pluralize}Controller"
 
       controller_class = Class.new(AutoController) do
@@ -36,6 +37,7 @@ module AutoControllable
         self.field_groups = field_groups
         self.ignore_has_many = ignore_has_many
         self.searchable = searchable
+        self.scoped_views = scoped_views
         layout(layout) if layout
       end
 
@@ -49,11 +51,18 @@ module AutoControllable
       namespace.const_set(parts.last, controller_class)
 
       unless _skip_route_registration
-        resource_name = model.model_name.route_key.to_sym
-        controller_path = model.name.pluralize.underscore
-        controller_option = controller_path != resource_name.to_s ? controller_path : nil
+        if custom_controller_name
+          # A second controller for the same model: derive the route from the
+          # controller name so it doesn't collide with the model-derived route.
+          base = controller_name.delete_suffix("Controller")
+          AutoController.register_root_route(name: base.underscore.tr("/", "_").to_sym, controller: base.underscore, path: path)
+        else
+          resource_name = model.model_name.route_key.to_sym
+          controller_path = model.name.pluralize.underscore
+          controller_option = controller_path != resource_name.to_s ? controller_path : nil
 
-        AutoController.register_root_route(name: resource_name, controller: controller_option, path: path)
+          AutoController.register_root_route(name: resource_name, controller: controller_option, path: path)
+        end
       end
     end
   end

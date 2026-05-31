@@ -1,4 +1,4 @@
-class OneTimePasscodeMailer < ApplicationMailer
+class User::OneTimePasscodeMailer < ApplicationMailer
   def send_code(one_time_passcode)
     @one_time_passcode = one_time_passcode
     @user = one_time_passcode.user

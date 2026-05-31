@@ -2,11 +2,13 @@
   <div class="overflow-y-auto py-5 px-3 h-full">
     <ul class="menu menu-md w-full">
       <% AutoController.sidebar_controllers.group_by(&:sidebar_group).sort_by { |group, _| [group ? 1 : 0, group.to_s] }.each do |group, controllers| %>
+        <% visible_controllers = controllers.select { |sidebar_controller| authorized_to_view_index?(sidebar_controller.model) } %>
+        <% next if visible_controllers.empty? %>
         <div class="mb-6">
           <% if group %>
             <li class="menu-title text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= group %></li>
           <% end %>
-          <% controllers.each do |sidebar_controller| %>
+          <% visible_controllers.each do |sidebar_controller| %>
             <li>
               <%= link_to url_for(controller: "/#{sidebar_controller.controller_path}", action: :index),
                     class: (sidebar_controller.controller_path == controller.controller_path ? "menu-active rounded-2xl" : nil) do %>

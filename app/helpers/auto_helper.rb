@@ -34,8 +34,49 @@ module AutoHelper
     controller_model.reflect_on_all_associations(:has_many).reject { |a| ignored.include?(a.name) }
   end
 
+  # has_many associations whose collection the current user is allowed to view.
+  def viewable_has_many_associations
+    has_many_associations.select { |association| authorized_to_view_index?(association.klass) }
+  end
+
   def tabs_required?
-    has_many_associations.any? || key_info_provided? || field_groups_provided?
+    viewable_has_many_associations.any? || key_info_provided? || field_groups_provided?
+  end
+
+  # --- fusion-policy authorization (soft) -----------------------------------
+  # Each helper falls back to `authenticated?` for models without a policy, so
+  # policy-less screens behave exactly as before.
+
+  def fusion_policy_enforced?(model)
+    defined?(FusionPolicy) &&
+      model.respond_to?(:fusion_policy_defined?) &&
+      model.fusion_policy_defined?
+  end
+
+  def authorized_to_view_index?(model)
+    return authenticated? unless fusion_policy_enforced?(model)
+
+    model.viewable_by?(Current.user)
+  end
+
+  def authorized_to_create?(model)
+    return authenticated? unless fusion_policy_enforced?(model)
+
+    probe = model.new
+    verb  = probe.respond_to?(:creatable_by?) ? :creatable_by? : :editable_by?
+    probe.public_send(verb, Current.user)
+  end
+
+  def authorized_to_edit?(record)
+    return authenticated? unless fusion_policy_enforced?(record.class)
+
+    record.editable_by?(Current.user)
+  end
+
+  def authorized_to_destroy?(record)
+    return authenticated? unless fusion_policy_enforced?(record.class)
+
+    record.destroyable_by?(Current.user)
   end
 
   def auto_field(form, attribute)
@@ -118,8 +159,27 @@ def search_form_url(model, parent: nil)
   end
 
   def record_path_for(record, parent: nil)
-    args = parent ? [parent, record] : record
-    polymorphic_path(args)
+    # Nested collections route through their parent. A top-level collection links
+    # via the *current* controller's show action, not polymorphic_path(record) —
+    # the latter infers the route from the model, which is wrong when the
+    # controller is registered under a custom name (e.g. ManagedUsersController).
+    if parent
+      polymorphic_path([parent, record])
+    else
+      url_for(action: :show, id: record)
+    end
+  rescue ActionController::UrlGenerationError, NoMethodError
+    nil
+  end
+
+  # Path to a record's show page via its registered auto-controller route
+  # (handles custom controller names), falling back to the model's conventional
+  # polymorphic route when the model has no top-level auto-controller.
+  def auto_record_path(record)
+    klass = AutoController.controller_for_model(record.class)
+    return polymorphic_path(record) unless klass
+
+    url_for(controller: "/#{klass.controller_path}", action: :show, id: record)
   rescue ActionController::UrlGenerationError, NoMethodError
     nil
   end
@@ -154,6 +214,15 @@ def search_form_url(model, parent: nil)
     "#{association.klass.model_name.collection}/#{association.klass.model_name.singular}"
   end
 
+  def custom_item_partial_for(model)
+    prefix = if controller.class.scoped_views && model == controller_model
+      controller.controller_path
+    else
+      model.model_name.collection
+    end
+    "#{prefix}/#{model.model_name.element}"
+  end
+
   private
 
   def breadcrumb_base
@@ -165,7 +234,11 @@ def search_form_url(model, parent: nil)
   def resolve_child_controller(association)
     parent_ns = controller_model.name.pluralize
     child_name = association.klass.name.demodulize.pluralize
-    "#{parent_ns}::#{child_name}Controller".safe_constantize ||
-      "#{association.klass.name.pluralize}Controller".safe_constantize
+    candidate = "#{parent_ns}::#{child_name}Controller".safe_constantize ||
+                "#{association.klass.name.pluralize}Controller".safe_constantize
+
+    # Only an AutoController exposes key_attributes/permit. A same-named plain
+    # controller (e.g. the app's auth SessionsController) must not be treated as one.
+    candidate if candidate.is_a?(Class) && candidate < AutoController
   end
 end

@@ -2,7 +2,7 @@ module Auto
   class CardCell
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :truncate, :polymorphic_path, to: :view
+    delegate :content_tag, :link_to, :truncate, :auto_record_path, to: :view
 
     def initialize(view, record, attribute_name)
       @view = view
@@ -19,7 +19,8 @@ module Auto
         related = record.public_send(polymorphic.name)
         if related
           display = related.public_send(ModelIntrospection.display_method(related.class))
-          link_to(display, polymorphic_path(related), class: "link", onclick: "event.stopPropagation()")
+          path = auto_record_path(related)
+          path ? link_to(display, path, class: "link", onclick: "event.stopPropagation()") : display
         else
           muted_dash
         end

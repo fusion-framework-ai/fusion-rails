@@ -4,7 +4,7 @@
       <% if key_info_provided? || field_groups_provided? %>
         <%= render "tab_button", label: "Details" %>
       <% end %>
-      <% has_many_associations.each do |association| %>
+      <% viewable_has_many_associations.each do |association| %>
         <%= render "tab_button", label: association.klass.model_name.human.pluralize, badge: number_with_delimiter(resource.public_send(association.name).size) %>
       <% end %>
     </div>
@@ -25,7 +25,7 @@
     </div>
   <% end %>
 
-  <% has_many_associations.each do |association| %>
+  <% viewable_has_many_associations.each do |association| %>
     <%= render "child_tab", association: association %>
   <% end %>
 </div>

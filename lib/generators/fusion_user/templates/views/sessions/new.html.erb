@@ -63,7 +63,7 @@
     <div data-login-form-target="codePanel"
          class="hidden bg-base-100 rounded-box shadow-[0_2px_8px_0_rgba(0,0,0,0.04)] p-8 mt-4">
       <p class="text-sm text-base-content/60 mb-4">Enter your email and we'll send you a secure one-time passcode to sign in.</p>
-      <%= form_with url: one_time_passcodes_url, method: :post, class: "space-y-4" do |form| %>
+      <%= form_with url: user_one_time_passcodes_url, method: :post, class: "space-y-4" do |form| %>
         <div class="fieldset">
           <%= form.label :email_address, "Email", class: "block mb-1 text-xs font-normal text-base-content/60 uppercase tracking-wide" %>
           <%= form.email_field :email_address, required: true, autocomplete: "username", class: "input input-bordered w-full" %>

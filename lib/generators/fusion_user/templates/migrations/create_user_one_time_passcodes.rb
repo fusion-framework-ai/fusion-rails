@@ -1,8 +1,8 @@
-class CreateOneTimePasscodes < ActiveRecord::Migration[<%= ActiveRecord::Migration.current_version %>]
+class CreateUserOneTimePasscodes < ActiveRecord::Migration[<%= ActiveRecord::Migration.current_version %>]
   def change
     primary_key_type, foreign_key_type = primary_and_foreign_key_types
 
-    create_table :one_time_passcodes, id: primary_key_type do |t|
+    create_table :user_one_time_passcodes, id: primary_key_type do |t|
       t.references :user, null: false, foreign_key: true, type: foreign_key_type
       t.string :uuid, null: false
       t.string :code, null: false
@@ -12,7 +12,7 @@ class CreateOneTimePasscodes < ActiveRecord::Migration[<%= ActiveRecord::Migrati
       t.timestamps
     end
 
-    add_index :one_time_passcodes, :uuid, unique: true
+    add_index :user_one_time_passcodes, :uuid, unique: true
   end
 
   private

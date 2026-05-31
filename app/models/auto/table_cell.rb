@@ -2,7 +2,7 @@ module Auto
   class TableCell
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :truncate, :polymorphic_path, to: :view
+    delegate :content_tag, :link_to, :truncate, :auto_record_path, to: :view
 
     def initialize(view, record, attribute_name, first_column: false)
       @view = view
@@ -47,13 +47,12 @@ module Auto
 
     def polymorphic_cell(polymorphic)
       related = record.public_send(polymorphic.name)
-      if related
-        display = related.public_send(ModelIntrospection.display_method(related.class))
-        path = polymorphic_path(related)
-        content_tag(:td, link_to(display, path, class: "link", onclick: "event.stopPropagation()"))
-      else
-        empty_cell
-      end
+      return empty_cell unless related
+
+      display = related.public_send(ModelIntrospection.display_method(related.class))
+      path = auto_record_path(related)
+      cell = path ? link_to(display, path, class: "link", onclick: "event.stopPropagation()") : display
+      content_tag(:td, cell)
     end
 
     def empty_cell

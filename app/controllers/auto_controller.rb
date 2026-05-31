@@ -1,5 +1,5 @@
 class AutoController < ApplicationController
-  include AutoRoutable, Parameterizable, Resourced
+  include AutoRoutable, Parameterizable, Resourced, Authorizable
 
   layout -> { request.headers["Turbo-Frame"].present? ? false : "auto" }
 
@@ -24,11 +24,28 @@ class AutoController < ApplicationController
 
   def self.route_to_controller_class(route)
     name = route[:controller].presence || route[:name].to_s
-    "#{name.camelize}Controller".safe_constantize
+    klass = "#{name.camelize}Controller".safe_constantize
+    # Only treat genuine AutoControllers as auto-controllers. A same-named plain
+    # controller (e.g. the app's auth UsersController) must never be introspected
+    # for `searchable`/`model`/`sidebar_icon`.
+    klass if klass.is_a?(Class) && klass < AutoController
+  end
+
+  # The AutoController that manages this model, by its registered root route — so
+  # links resolve to a custom-named controller's route (e.g. User ->
+  # ManagedUsersController -> /managed-users/:id) instead of the model's
+  # conventional route. nil when the model has no top-level auto-controller.
+  def self.controller_for_model(model)
+    root_routes.each do |route|
+      klass = route_to_controller_class(route)
+      return klass if klass && klass.model == model
+    end
+    nil
   end
 
   def index
-    scope = resource_scope.all
+    authorize_index!
+    scope = policy_scoped(resource_scope).all
     scope = search(scope, params[:q]) if params[:q].present?
     scope = filter_enums(scope)
 
@@ -43,14 +60,17 @@ class AutoController < ApplicationController
 
   def show
     self.resource = resource_scope.find(params[:id])
+    authorize_resource!(:visible)
   end
 
   def new
+    authorize_creation!
     self.resource = resource_scope.new
     render :inline_new, layout: false if params[:inline].present?
   end
 
   def create
+    authorize_creation!
     self.resource = resource_scope.new(resource_params)
     if resource.save
       if params[:inline].present?
@@ -69,10 +89,12 @@ class AutoController < ApplicationController
 
   def edit
     self.resource = resource_scope.find(params[:id])
+    authorize_resource!(:editable)
   end
 
   def update
     self.resource = resource_scope.find(params[:id])
+    authorize_resource!(:editable)
     if resource.update(resource_params)
       redirect_to after_save_url, notice: "#{model.model_name.human} was successfully updated."
     else
@@ -82,6 +104,7 @@ class AutoController < ApplicationController
 
   def destroy
     self.resource = resource_scope.find(params[:id])
+    authorize_resource!(:destroyable)
     resource.destroy!
     redirect_to url_for(action: :index), notice: "#{model.model_name.human} was successfully destroyed."
   end

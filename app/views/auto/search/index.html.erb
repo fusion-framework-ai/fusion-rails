@@ -36,7 +36,7 @@
           <ul>
             <% group.records.each do |record| %>
               <li class="border-b border-base-300 last:border-b-0">
-                <%= link_to polymorphic_path(record), class: "block px-4 py-2 hover:bg-base-200 text-sm" do %>
+                <%= link_to auto_record_path(record), class: "block px-4 py-2 hover:bg-base-200 text-sm" do %>
                   <%= breadcrumb_label(record) %>
                 <% end %>
               </li>

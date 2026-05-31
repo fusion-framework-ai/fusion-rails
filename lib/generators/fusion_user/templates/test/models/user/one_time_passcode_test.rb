@@ -1,6 +1,6 @@
 require "test_helper"
 
-class OneTimePasscodeTest < ActiveSupport::TestCase
+class User::OneTimePasscodeTest < ActiveSupport::TestCase
   attr_reader :one_time_passcode
 
   setup do
@@ -19,7 +19,7 @@ class OneTimePasscodeTest < ActiveSupport::TestCase
   end
 
   test "marking complete" do
-    assert_difference "OneTimePasscode.active.count", -1 do
+    assert_difference "User::OneTimePasscode.active.count", -1 do
       one_time_passcode.mark_used!
     end
   end

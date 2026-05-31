@@ -15,16 +15,16 @@ class FusionUserGenerator < Rails::Generators::Base
   end
 
   def copy_one_time_passcodes_controller
-    copy_file "controllers/one_time_passcodes_controller.rb", "app/controllers/one_time_passcodes_controller.rb"
+    copy_file "controllers/user/one_time_passcodes_controller.rb", "app/controllers/user/one_time_passcodes_controller.rb"
   end
 
   def copy_one_time_passcode_model
-    copy_file "models/one_time_passcode.rb", "app/models/one_time_passcode.rb"
+    copy_file "models/user/one_time_passcode.rb", "app/models/user/one_time_passcode.rb"
   end
 
   def inject_one_time_passcode_association
     inject_into_file "app/models/user.rb", after: "class User < ApplicationRecord\n" do
-      "  has_many :one_time_passcodes, dependent: :destroy\n"
+      "  has_many :one_time_passcodes, class_name: \"User::OneTimePasscode\", dependent: :destroy\n"
     end
   end
 
@@ -45,8 +45,26 @@ class FusionUserGenerator < Rails::Generators::Base
     end
   end
 
+  def inject_user_role_enum
+    user_model = "app/models/user.rb"
+    return if File.read(File.join(destination_root, user_model)).include?("enum :role")
+
+    inject_into_file user_model, after: "has_secure_password\n" do
+      <<~RUBY
+          # prefix: avoids colliding with ActiveRecord's reserved `readonly?`.
+          enum :role, { admin: "admin", member: "member", readonly: "readonly" }, default: :member, prefix: true
+
+          def admin? = role_admin?
+      RUBY
+    end
+  end
+
+  def copy_role_migration
+    migration_template "migrations/add_role_to_users.rb", "db/migrate/add_role_to_users.rb"
+  end
+
   def copy_one_time_passcode_mailer
-    copy_file "mailers/one_time_passcode_mailer.rb", "app/mailers/one_time_passcode_mailer.rb"
+    copy_file "mailers/user/one_time_passcode_mailer.rb", "app/mailers/user/one_time_passcode_mailer.rb"
   end
 
   def copy_mailer_layout
@@ -62,8 +80,8 @@ class FusionUserGenerator < Rails::Generators::Base
   end
 
   def copy_one_time_passcode_mailer_preview
-    copy_file "test/mailers/previews/one_time_passcode_mailer_preview.rb",
-              "test/mailers/previews/one_time_passcode_mailer_preview.rb"
+    copy_file "test/mailers/previews/user/one_time_passcode_mailer_preview.rb",
+              "test/mailers/previews/user/one_time_passcode_mailer_preview.rb"
   end
 
   def inject_logo_attachment_into_application_mailer
@@ -89,13 +107,13 @@ class FusionUserGenerator < Rails::Generators::Base
     copy_file "views/passwords/new.html.erb", "app/views/passwords/new.html.erb"
     copy_file "views/passwords/edit.html.erb", "app/views/passwords/edit.html.erb"
     copy_file "views/users/new.html.erb", "app/views/users/new.html.erb"
-    copy_file "views/one_time_passcodes/edit.html.erb", "app/views/one_time_passcodes/edit.html.erb"
-    copy_file "views/one_time_passcode_mailer/send_code.html.erb", "app/views/one_time_passcode_mailer/send_code.html.erb"
-    copy_file "views/one_time_passcode_mailer/send_code.text.erb", "app/views/one_time_passcode_mailer/send_code.text.erb"
+    copy_file "views/user/one_time_passcodes/edit.html.erb", "app/views/user/one_time_passcodes/edit.html.erb"
+    copy_file "views/user/one_time_passcode_mailer/send_code.html.erb", "app/views/user/one_time_passcode_mailer/send_code.html.erb"
+    copy_file "views/user/one_time_passcode_mailer/send_code.text.erb", "app/views/user/one_time_passcode_mailer/send_code.text.erb"
   end
 
   def copy_one_time_passcode_migration
-    migration_template "migrations/create_one_time_passcodes.rb", "db/migrate/create_one_time_passcodes.rb"
+    migration_template "migrations/create_user_one_time_passcodes.rb", "db/migrate/create_user_one_time_passcodes.rb"
   end
 
   def copy_passcode_stimulus_controller
@@ -139,9 +157,9 @@ class FusionUserGenerator < Rails::Generators::Base
   end
 
   def copy_one_time_passcode_tests
-    copy_file "test/models/one_time_passcode_test.rb", "test/models/one_time_passcode_test.rb"
-    copy_file "test/controllers/one_time_passcodes_controller_test.rb", "test/controllers/one_time_passcodes_controller_test.rb"
-    copy_file "test/fixtures/one_time_passcodes.yml", "test/fixtures/one_time_passcodes.yml"
+    copy_file "test/models/user/one_time_passcode_test.rb", "test/models/user/one_time_passcode_test.rb"
+    copy_file "test/controllers/user/one_time_passcodes_controller_test.rb", "test/controllers/user/one_time_passcodes_controller_test.rb"
+    copy_file "test/fixtures/user/one_time_passcodes.yml", "test/fixtures/user/one_time_passcodes.yml"
   end
 
   def inject_auth_layout_into_controllers
@@ -183,7 +201,7 @@ class FusionUserGenerator < Rails::Generators::Base
     return if File.read(routes_file).include?("resources :one_time_passcodes")
 
     inject_into_file "config/routes.rb", after: "Rails.application.routes.draw do\n" do
-      "  resources :one_time_passcodes, only: [:create, :edit, :update]\n"
+      "  namespace :user do\n    resources :one_time_passcodes, only: [:create, :edit, :update]\n  end\n"
     end
   end
 end

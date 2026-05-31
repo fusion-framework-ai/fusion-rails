@@ -2,7 +2,8 @@
 <% pagination ||= nil %>
 <% column_names = table_columns_for(model, attribute_names || []) %>
 <% filter_url = search_form_url(model, parent: parent) %>
-<% custom_partial = lookup_context.exists?(model.model_name.element, [ model.model_name.collection ], true) %>
+<% item_partial = custom_item_partial_for(model) %>
+<% custom_partial = lookup_context.exists?(item_partial, [], true) %>
 
 <div data-controller="search" data-search-url-value="<%= filter_url %>">
 
@@ -13,7 +14,7 @@
 <% if custom_partial %>
   <div data-search-target="table">
     <% if records.any? %>
-      <%= render partial: "/#{model.model_name.collection}/#{model.model_name.element}", collection: records, as: model.model_name.element.to_sym %>
+      <%= render partial: "/#{item_partial}", collection: records, as: model.model_name.element.to_sym %>
     <% else %>
       <p class="text-center text-base-content/50 italic py-6">No <%= model.model_name.human.pluralize.downcase %> yet.</p>
     <% end %>

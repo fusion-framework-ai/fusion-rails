@@ -21,7 +21,7 @@
 
       <p class="text-sm text-base-content/60 mb-6">Check your inbox and enter the 6-digit code below. It expires in 5 minutes.</p>
 
-      <%= form_with model: @one_time_passcode, url: one_time_passcode_path(params[:id]), method: :patch, class: "space-y-4", data: { turbo: false, controller: "passcode" } do |form| %>
+      <%= form_with model: @one_time_passcode, url: user_one_time_passcode_path(params[:id]), method: :patch, class: "space-y-4", data: { turbo: false, controller: "passcode" } do |form| %>
         <div class="fieldset">
           <%= form.label :user_provided_code, "Code", class: "block mb-1 text-xs font-normal text-base-content/60 uppercase tracking-wide" %>
           <div data-action="paste->passcode#onPaste"
