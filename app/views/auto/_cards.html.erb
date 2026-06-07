@@ -14,7 +14,7 @@
   <% end %>
   <% if records.empty? %>
     <div class="col-span-full text-center text-base-content/50 italic py-6">
-      No <%= model.model_name.human.pluralize.downcase %> yet.
+      No <%= display_name_for(model).pluralize.downcase %> yet.
     </div>
   <% end %>
 </div>

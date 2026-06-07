@@ -3,17 +3,19 @@
 
 <%= table columns: column_names.map { |attribute_name| column_header_for(model, attribute_name) } do %>
   <% records.each do |record| %>
-    <% record_path = record_path_for(record, parent: parent) %>
-    <tr class="<%= 'hover:bg-yellow-50 cursor-pointer' if record_path %>" <% if record_path %>data-controller="row-link" data-row-link-url-value="<%= record_path %>" data-action="click->row-link#visit"<% end %>>
-      <% column_names.each_with_index do |attribute_name, index| %>
-        <%= table_cell(record, attribute_name, first_column: index == 0) %>
-      <% end %>
-    </tr>
+    <% cache record do %>
+      <% record_path = record_path_for(record, parent: parent) %>
+      <tr class="<%= 'hover:bg-yellow-50 cursor-pointer' if record_path %>" <% if record_path %>data-controller="row-link" data-row-link-url-value="<%= record_path %>" data-action="click->row-link#visit"<% end %>>
+        <% column_names.each_with_index do |attribute_name, index| %>
+          <%= table_cell(record, attribute_name, first_column: index == 0) %>
+        <% end %>
+      </tr>
+    <% end %>
   <% end %>
   <% if records.empty? %>
     <tr>
       <td colspan="<%= column_names.size %>" class="text-center text-base-content/50 italic py-6">
-        No <%= model.model_name.human.pluralize.downcase %> yet.
+        No <%= display_name_for(model).pluralize.downcase %> yet.
       </td>
     </tr>
   <% end %>

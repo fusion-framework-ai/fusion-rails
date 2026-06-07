@@ -10,7 +10,7 @@
           <% end %>
           <% visible_controllers.each do |sidebar_controller| %>
             <%= sidebar_item(
-                  label: sidebar_controller.model.model_name.human.pluralize,
+                  label: sidebar_controller.display_name&.pluralize || sidebar_controller.model.model_name.human.pluralize,
                   url: url_for(controller: "/#{sidebar_controller.controller_path}", action: :index),
                   icon: sidebar_controller.sidebar_icon,
                   active: sidebar_controller.controller_path == controller.controller_path) %>

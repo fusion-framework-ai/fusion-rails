@@ -18,7 +18,7 @@ module Auto
         Group.new(
           name: resource[:name],
           model: resource[:model],
-          label: resource[:model].model_name.human.pluralize,
+          label: resource[:controller].display_name&.pluralize || resource[:model].model_name.human.pluralize,
           icon: resource[:controller].sidebar_icon,
           records: records
         )

@@ -14,7 +14,10 @@ class AutoController
       class_attribute :sidebar_icon, instance_writer: false
       class_attribute :sidebar_group, instance_writer: false
       class_attribute :per_page, instance_writer: false, default: 20
+      class_attribute :display_name, instance_writer: false, default: nil
       class_attribute :ignore_has_many, instance_writer: false, default: []
+      helper_method :resource_name, :resource_name_plural
+      class_attribute :ignore_belongs_to, instance_writer: false, default: []
       class_attribute :searchable, instance_writer: false, default: false
       class_attribute :scoped_views, instance_writer: false, default: false
     end
@@ -69,8 +72,9 @@ class AutoController
       if permit
         permit
       else
-        attrs = model.column_names.map(&:to_sym) - [ :id, :created_at, :updated_at ]
-        belongs_to_keys = model.reflect_on_all_associations(:belongs_to).map { |a| a.foreign_key.to_sym }
+        excluded_fks = ignored_belongs_to_keys
+        attrs = model.column_names.map(&:to_sym) - [ :id, :created_at, :updated_at ] - excluded_fks
+        belongs_to_keys = model.reflect_on_all_associations(:belongs_to).map { |a| a.foreign_key.to_sym } - excluded_fks
 
         model.reflect_on_all_aggregations.each do |aggregation|
           mapped_columns = aggregation.mapping.map { |col, _| col.to_sym }
@@ -80,6 +84,22 @@ class AutoController
 
         attrs | belongs_to_keys
       end
+    end
+
+    def ignored_belongs_to_keys
+      return [] if ignore_belongs_to.blank?
+      ignored = ignore_belongs_to.map(&:to_sym)
+      model.reflect_on_all_associations(:belongs_to)
+           .select { |a| ignored.include?(a.name.to_sym) }
+           .map { |a| a.foreign_key.to_sym }
+    end
+
+    def resource_name
+      self.class.display_name || model.model_name.human
+    end
+
+    def resource_name_plural
+      self.class.display_name&.pluralize || model.model_name.human.pluralize
     end
 
     def table_attributes

@@ -2,7 +2,7 @@
   <div class="w-full md:w-1/4">
     <label class="input input-bordered input-sm flex items-center gap-2 rounded-full bg-base-100">
       <%= heroicon "magnifying-glass", css_class: "w-4 h-4 opacity-70 shrink-0" %>
-      <input type="text" name="q" value="<%= params[:q] %>" class="grow" placeholder="Search <%= model.model_name.human.pluralize.downcase %>..."
+      <input type="text" name="q" value="<%= params[:q] %>" class="grow" placeholder="Search <%= display_name_for(model).pluralize.downcase %>..."
              data-action="input->search#input blur->search#blur" />
     </label>
   </div>

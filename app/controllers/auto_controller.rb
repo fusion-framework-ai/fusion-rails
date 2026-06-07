@@ -61,6 +61,7 @@ class AutoController < ApplicationController
   def show
     self.resource = resource_scope.find(params[:id])
     authorize_resource!(:visible)
+    fresh_when(resource) if perform_caching
   end
 
   def new
@@ -76,7 +77,7 @@ class AutoController < ApplicationController
       if params[:inline].present?
         render :inline_created, layout: false
       else
-        redirect_to after_save_url, notice: "#{model.model_name.human} was successfully created."
+        redirect_to after_save_url, notice: "#{resource_name} was successfully created."
       end
     else
       if params[:inline].present?
@@ -96,7 +97,7 @@ class AutoController < ApplicationController
     self.resource = resource_scope.find(params[:id])
     authorize_resource!(:editable)
     if resource.update(resource_params)
-      redirect_to after_save_url, notice: "#{model.model_name.human} was successfully updated."
+      redirect_to after_save_url, notice: "#{resource_name} was successfully updated."
     else
       render :edit, status: :unprocessable_entity
     end
@@ -106,7 +107,7 @@ class AutoController < ApplicationController
     self.resource = resource_scope.find(params[:id])
     authorize_resource!(:destroyable)
     resource.destroy!
-    redirect_to url_for(action: :index), notice: "#{model.model_name.human} was successfully destroyed."
+    redirect_to url_for(action: :index), notice: "#{resource_name} was successfully destroyed."
   end
 
   private

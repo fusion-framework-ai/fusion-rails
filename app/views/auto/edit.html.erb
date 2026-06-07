@@ -9,10 +9,10 @@
     <% end %>
   </div>
   <% if resource.respond_to?(:name) && resource.name.present? %>
-    <h2 class="text-sm font-semibold text-base-content/60 uppercase tracking-wide">Edit <%= controller_model.model_name.human %></h2>
+    <h2 class="text-sm font-semibold text-base-content/60 uppercase tracking-wide">Edit <%= resource_name %></h2>
     <h1 class="font-bold text-2xl mb-6"><%= resource.name %></h1>
   <% else %>
-    <h1 class="font-bold text-2xl mb-6">Edit <%= controller_model.model_name.human.downcase %></h1>
+    <h1 class="font-bold text-2xl mb-6">Edit <%= resource_name.downcase %></h1>
   <% end %>
   <%= render "form", resource: resource %>
 </div>

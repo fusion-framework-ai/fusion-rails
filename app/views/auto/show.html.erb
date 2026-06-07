@@ -7,11 +7,11 @@
   <div class="flex items-center justify-between mb-6">
     <% if resource.respond_to?(:name) && resource.name.present? %>
       <div>
-        <h2 class="text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= controller_model.model_name.human %></h2>
+        <h2 class="text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= resource_name %></h2>
         <h1 class="font-bold text-2xl"><%= resource.name %></h1>
       </div>
     <% else %>
-      <h1 class="font-bold text-2xl"><%= controller_model.model_name.human %></h1>
+      <h1 class="font-bold text-2xl"><%= resource_name %></h1>
     <% end %>
     <div class="flex items-center gap-2">
       <% if authorized_to_edit?(resource) %>

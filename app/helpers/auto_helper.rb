@@ -43,6 +43,15 @@ module AutoHelper
     viewable_has_many_associations.any? || key_info_provided? || field_groups_provided?
   end
 
+  def association_count_for(resource, association)
+    counter_col = "#{association.name}_count"
+    if resource.class.column_names.include?(counter_col)
+      resource.public_send(counter_col)
+    else
+      resource.public_send(association.name).size
+    end
+  end
+
   # --- fusion-policy authorization (soft) -----------------------------------
   # Each helper falls back to `authenticated?` for models without a policy, so
   # policy-less screens behave exactly as before.
@@ -115,7 +124,7 @@ module AutoHelper
   end
 
   def index_breadcrumbs
-    breadcrumb_base + [[controller_model.model_name.human.pluralize, nil]]
+    breadcrumb_base + [[resource_name_plural, nil]]
   end
 
   def show_breadcrumbs
@@ -130,18 +139,22 @@ module AutoHelper
   end
 
   def new_breadcrumbs
-    collection_label = controller_model.model_name.human.pluralize
+    collection_label = resource_name_plural
     breadcrumb_base + [
       [collection_label, url_for(action: :index)],
       ["New", nil]
     ]
   end
 
+  def display_name_for(klass)
+    AutoController.controller_for_model(klass)&.display_name || klass.model_name.human
+  end
+
   def breadcrumb_label(record)
     if record.respond_to?(:name) && record.name.present?
       record.name
     else
-      "#{record.class.model_name.human} #{record.id}"
+      "#{display_name_for(record.class)} #{record.id}"
     end
   end
 

@@ -5,7 +5,7 @@
         <%= tab_button label: "Details" %>
       <% end %>
       <% viewable_has_many_associations.each do |association| %>
-        <%= tab_button label: association.klass.model_name.human.pluralize, badge: number_with_delimiter(resource.public_send(association.name).size) %>
+        <%= tab_button label: display_name_for(association.klass).pluralize, badge: number_with_delimiter(association_count_for(resource, association)) %>
       <% end %>
     </div>
   </div>

@@ -14,9 +14,9 @@
 <% if custom_partial %>
   <div data-search-target="table">
     <% if records.any? %>
-      <%= render partial: "/#{item_partial}", collection: records, as: model.model_name.element.to_sym %>
+      <%= render partial: "/#{item_partial}", collection: records, as: model.model_name.element.to_sym, cached: true %>
     <% else %>
-      <p class="text-center text-base-content/50 italic py-6">No <%= model.model_name.human.pluralize.downcase %> yet.</p>
+      <p class="text-center text-base-content/50 italic py-6">No <%= display_name_for(model).pluralize.downcase %> yet.</p>
     <% end %>
   </div>
 <% else %>
