@@ -77,7 +77,16 @@ class AutoController < ApplicationController
       if params[:inline].present?
         render :inline_created, layout: false
       else
-        redirect_to after_save_url, notice: "#{resource_name} was successfully created."
+        respond_to do |format|
+          format.turbo_stream do
+            if template_exists?(action_name, _prefixes, false, [], formats: [:turbo_stream])
+              render action_name.to_sym
+            else
+              redirect_to after_save_url, notice: "#{resource_name} was successfully created.", status: :see_other
+            end
+          end
+          format.html { redirect_to after_save_url, notice: "#{resource_name} was successfully created." }
+        end
       end
     else
       if params[:inline].present?
@@ -97,7 +106,16 @@ class AutoController < ApplicationController
     self.resource = resource_scope.find(params[:id])
     authorize_resource!(:editable)
     if resource.update(resource_params)
-      redirect_to after_save_url, notice: "#{resource_name} was successfully updated."
+      respond_to do |format|
+        format.turbo_stream do
+          if template_exists?(action_name, _prefixes, false, [], formats: [:turbo_stream])
+            render action_name.to_sym
+          else
+            redirect_to after_save_url, notice: "#{resource_name} was successfully updated.", status: :see_other
+          end
+        end
+        format.html { redirect_to after_save_url, notice: "#{resource_name} was successfully updated." }
+      end
     else
       render :edit, status: :unprocessable_entity
     end
@@ -107,7 +125,16 @@ class AutoController < ApplicationController
     self.resource = resource_scope.find(params[:id])
     authorize_resource!(:destroyable)
     resource.destroy!
-    redirect_to url_for(action: :index), notice: "#{resource_name} was successfully destroyed."
+    respond_to do |format|
+      format.turbo_stream do
+        if template_exists?(action_name, _prefixes, false, [], formats: [:turbo_stream])
+          render action_name.to_sym
+        else
+          redirect_to url_for(action: :index), notice: "#{resource_name} was successfully destroyed.", status: :see_other
+        end
+      end
+      format.html { redirect_to url_for(action: :index), notice: "#{resource_name} was successfully destroyed." }
+    end
   end
 
   private

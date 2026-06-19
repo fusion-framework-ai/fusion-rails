@@ -20,7 +20,7 @@ class AutoController
     end
 
     def default_render
-      render "auto/#{action_name}"
+      render action_name.to_sym
     rescue ActionView::MissingTemplate
       super
     end

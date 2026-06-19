@@ -2,7 +2,7 @@ module Auto
   class TableCell
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, to: :view
+    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :status_color, to: :view
 
     def initialize(view, record, attribute_name, first_column: false)
       @view = view
@@ -20,7 +20,7 @@ module Auto
       elsif (polymorphic = introspection.polymorphic_for(attribute_name))
         polymorphic_cell(polymorphic)
       elsif value.present? && record.class.defined_enums.key?(attribute_name.to_s)
-        content_tag(:td, badge(value.to_s.titleize, color: :info))
+        content_tag(:td, badge(value.to_s.titleize, color: status_color(record.class, value)))
       elsif value.present?
         content_tag(:td, truncate(value.to_s, length: 100))
       else
