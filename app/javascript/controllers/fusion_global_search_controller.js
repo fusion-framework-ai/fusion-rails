@@ -2,6 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static targets = ["input", "dropdown", "hint", "item"]
+  static values = { url: String }
 
   connect() {
     this.debounceTimer = null
@@ -60,7 +61,7 @@ export default class extends Controller {
       this.close()
       return
     }
-    this.frame.src = `/fusion_global_search?q=${encodeURIComponent(query)}`
+    this.frame.src = `${this.urlValue}?q=${encodeURIComponent(query)}`
     this.open()
   }
 

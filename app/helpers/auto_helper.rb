@@ -123,6 +123,10 @@ module AutoHelper
     nil
   end
 
+  def auto_home_path
+    root_path
+  end
+
   def index_breadcrumbs
     breadcrumb_base + [[resource_name_plural, nil]]
   end
@@ -211,7 +215,7 @@ def search_form_url(model, parent: nil)
   end
 
   def nested_index_path_for(resource, association)
-    polymorphic_path([resource, association.klass])
+    polymorphic_path([resource, association.klass], request.query_parameters)
   rescue ActionController::UrlGenerationError, NoMethodError
     nil
   end
@@ -236,7 +240,7 @@ def search_form_url(model, parent: nil)
   private
 
   def breadcrumb_base
-    crumbs = [["Home", root_path]]
+    crumbs = [["Home", auto_home_path]]
     crumbs << [breadcrumb_label(parent_record), polymorphic_path(parent_record)] if parent_record
     crumbs
   end

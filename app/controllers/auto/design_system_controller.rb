@@ -6,6 +6,7 @@ module Auto
     layout -> { request.headers["Turbo-Frame"].present? ? false : "auto" }
 
     def index
+      authorize!(Current.user)
     end
   end
 end

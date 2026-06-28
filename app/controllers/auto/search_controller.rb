@@ -1,5 +1,6 @@
 module Auto
   class SearchController < ApplicationController
+    skip_after_action :verify_fusion_authorization, raise: false
     
     layout -> { request.headers["Turbo-Frame"].present? ? false : "auto" }
 
