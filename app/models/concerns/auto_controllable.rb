@@ -24,13 +24,14 @@ module AutoControllable
       has_auto_controller(**options, sidebar: false, _skip_route_registration: true)
     end
 
-    def has_auto_controller(model: self, name: nil, scope: nil, permit: nil, key_attributes: [], field_groups: nil, ignore_has_many: [], ignore_belongs_to: [], allow_unauthenticated: [], after_save_redirect_to: :show, sidebar: true, searchable: false, scoped_views: false, controller_name: nil, layout: nil, path: nil, _skip_route_registration: false)
+    def has_auto_controller(model: self, name: nil, submit_label: nil, scope: nil, permit: nil, key_attributes: [], field_groups: nil, ignore_has_many: [], ignore_belongs_to: [], allow_unauthenticated: [], after_save_redirect_to: :show, sidebar: true, searchable: false, scoped_views: false, include_concerns: [], controller_name: nil, layout: nil, path: nil, _skip_route_registration: false)
       custom_controller_name = controller_name.present?
       controller_name ||= "#{model.name.pluralize}Controller"
 
       controller_class = Class.new(AutoController) do
         self.model = model
         self.display_name = name
+        self.submit_label = submit_label
         self.scope = scope
         self.permit = permit
         self.after_save_redirect_to = after_save_redirect_to
@@ -40,6 +41,7 @@ module AutoControllable
         self.ignore_belongs_to = ignore_belongs_to
         self.searchable = searchable
         self.scoped_views = scoped_views
+        Array(include_concerns).each { |concern| include concern }
         layout(layout) if layout
       end
 

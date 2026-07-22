@@ -3,7 +3,12 @@
 
 <%= table columns: column_names.map { |attribute_name| column_header_for(model, attribute_name) } do %>
   <% records.each do |record| %>
-    <% cache record do %>
+    <%# Key the row on its controller and parent, not the record alone: the row-link URL
+        (record_path_for) and the column set both depend on which controller is rendering
+        and whether it's nested. Without them, a model exposed by both a top-level and a
+        nested auto-controller shares one cached <tr> across both — whichever renders first
+        wins, poisoning the other's links. %>
+    <% cache [ controller.controller_path, parent, record ] do %>
       <% record_path = record_path_for(record, parent: parent) %>
       <tr class="<%= 'hover:bg-yellow-50 cursor-pointer' if record_path %>" <% if record_path %>data-controller="row-link" data-row-link-url-value="<%= record_path %>" data-action="click->row-link#visit"<% end %>>
         <% column_names.each_with_index do |attribute_name, index| %>

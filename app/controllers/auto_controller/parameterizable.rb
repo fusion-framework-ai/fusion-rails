@@ -15,8 +15,9 @@ class AutoController
       class_attribute :sidebar_group, instance_writer: false
       class_attribute :per_page, instance_writer: false, default: 20
       class_attribute :display_name, instance_writer: false, default: nil
+      class_attribute :submit_label, instance_writer: false, default: nil
       class_attribute :ignore_has_many, instance_writer: false, default: []
-      helper_method :resource_name, :resource_name_plural
+      helper_method :resource_name, :resource_name_plural, :submit_label
       class_attribute :ignore_belongs_to, instance_writer: false, default: []
       class_attribute :searchable, instance_writer: false, default: false
       class_attribute :scoped_views, instance_writer: false, default: false

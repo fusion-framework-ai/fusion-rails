@@ -14,6 +14,7 @@
       <h1 class="font-bold text-2xl"><%= resource_name %></h1>
     <% end %>
     <div class="flex items-center gap-2">
+      <%= render "additional_action_buttons" %>
       <% if authorized_to_edit?(resource) %>
         <%= button "Edit", url: url_for(action: :edit, id: resource), variant: :primary, size: :sm, icon: "edit" %>
       <% end %>

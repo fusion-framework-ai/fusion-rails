@@ -20,7 +20,7 @@
       <%= button "Cancel", url: cancel_url, variant: :ghost %>
     <% end %>
     <%= button variant: :primary, type: "submit", icon: "check" do %>
-      <%= resource.persisted? ? "Update" : "Create" %> <%= resource_name %>
+      <%= submit_label || "#{resource.persisted? ? "Update" : "Create"} #{resource_name}" %>
     <% end %>
   </div>
 <% end %>

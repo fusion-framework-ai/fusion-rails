@@ -135,7 +135,7 @@
     <% end %>
     <button type="submit" class="btn btn-primary rounded-2xl">
       <%= render "auto/icons/check" %>
-      <%= resource.persisted? ? "Update" : "Create" %> <%= controller_model.model_name.human %>
+      <%= submit_label || "#{resource.persisted? ? "Update" : "Create"} #{controller_model.model_name.human}" %>
     </button>
   </div>
 <% end %>

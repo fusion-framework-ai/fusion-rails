@@ -225,7 +225,10 @@ def search_form_url(model, parent: nil)
   end
 
   def collection_partial_for(association)
-    "#{association.klass.model_name.collection}/#{association.klass.model_name.singular}"
+    # element, not singular, so this matches custom_item_partial_for and Rails'
+    # to_partial_path. They agree for a non-namespaced model (singular == element) but
+    # diverge for a namespaced one, e.g. Product::Document -> product/documents/document.
+    "#{association.klass.model_name.collection}/#{association.klass.model_name.element}"
   end
 
   def custom_item_partial_for(model)
