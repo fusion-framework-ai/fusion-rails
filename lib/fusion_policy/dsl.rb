@@ -48,11 +48,21 @@ module FusionPolicy
   # records the declared rules. method_missing lives only here and fires only
   # while parsing the block — never on any per-request path.
   class DSL
-    attr_reader :rules, :field_rules
+    attr_reader :rules, :field_rules, :owned_through_association
 
     def initialize
       @rules       = {}
       @field_rules = {}
+    end
+
+    # `owned_through :stakeholder_walkthroughs` — "mine" is membership in a
+    # collection on the user ("the user's stakeholder_walkthroughs include this
+    # record"). The policy macro turns this into the model's owned_by scope and
+    # owned_by?(user) predicate — the contract the built-in :owner atom reads —
+    # replacing the default owner-method comparison. The user side of the
+    # traversal lives where it belongs: in the user class's association.
+    def owned_through(user_association)
+      @owned_through_association = user_association.to_sym
     end
 
     def field(name, &block)

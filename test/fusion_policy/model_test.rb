@@ -100,4 +100,20 @@ class ModelTest < ActiveSupport::TestCase
   ensure
     FusionPolicy.owner_method = original
   end
+
+  test 'owned_through derives ownership from membership in a collection on the user' do
+    playlist = Playlist.new(id: 1)
+    curator  = User.new(name: 'curator', playlists: [playlist])
+
+    assert playlist.visible_to?(curator)
+    assert playlist.editable_by?(curator)
+    refute playlist.visible_to?(@stranger)
+  end
+
+  test 'owned_through leaves the default owner-method derivation alone elsewhere' do
+    note = Note.new(owner: @owner)
+
+    assert note.owned_by?(@owner)
+    refute note.owned_by?(@stranger)
+  end
 end

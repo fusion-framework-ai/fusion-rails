@@ -84,7 +84,13 @@ module FusionPolicy
   define_check :anyone, ruby: ->(_user) { true },        sql: ->(_user) { all }
   define_check :nobody, ruby: ->(_user) { false },       sql: ->(_user) { none }
   define_check :admin,  ruby: lambda(&:admin?), sql: ->(user) { user.admin? ? all : none }
+
+  # :owner reads one contract — owned_by?(user) and the owned_by(user) scope — so
+  # every model answers ownership the same way however it derives it. The default
+  # derivation compares the record's owner method (FusionPolicy.owner_method) to
+  # the user; `owned_through` in a policy block replaces it with membership in a
+  # collection on the user.
   define_check :owner,
-               ruby: ->(user) { public_send(FusionPolicy.owner_method) == user },
-               sql: ->(user) { where(FusionPolicy.owner_method => user) }
+               ruby: ->(user) { owned_by?(user) },
+               sql: ->(user) { owned_by(user) }
 end

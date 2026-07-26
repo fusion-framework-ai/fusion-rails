@@ -36,6 +36,14 @@ module FusionPolicy
       effective_roles.include?(name.to_sym)
     end
 
+    # The :owner atom's contract, default derivation: the record's owner method
+    # (FusionPolicy.owner_method) compared to the user. A policy block's
+    # `owned_through` replaces this (and the owned_by scope) with membership in a
+    # collection on the user.
+    def owned_by?(user)
+      public_send(FusionPolicy.owner_method) == user
+    end
+
     class_methods do
       def policy(&block)
         dsl = FusionPolicy::DSL.new
@@ -45,11 +53,17 @@ module FusionPolicy
         @_fusion_policy_field_rules = dsl.field_rules
         @_fusion_policy_defined     = true
 
+        _fusion_define_ownership(dsl.owned_through_association) if dsl.owned_through_association
         dsl.rules.each { |verb, rule| _fusion_define_predicate(verb, rule) }
         # Default-deny: any standard verb left undeclared answers false.
         (STANDARD_VERBS - dsl.rules.keys).each { |verb| _fusion_define_predicate(verb, nil) }
         _fusion_define_for_user(dsl.rules[:visible_to])
         _fusion_define_field_readers(dsl.field_rules)
+      end
+
+      # The default owner-method scope, overridden by `owned_through`.
+      def owned_by(user)
+        where(FusionPolicy.owner_method => user)
       end
 
       def fusion_policy_defined? = @_fusion_policy_defined == true
@@ -89,6 +103,22 @@ module FusionPolicy
       def fusion_role_closures  = @_fusion_role_closures || {}
 
       private
+
+      # `owned_through :sessions` — both halves of the :owner contract derive from
+      # the one user-side association, so the scope and the predicate cannot
+      # drift. The predicate asks the database (exists?) like the scope does —
+      # membership is an id question, and in-memory traversal of a through-chain
+      # breaks on unpersisted records (a new-record editable_by? check). Plain
+      # collections (no exists?) answer in memory.
+      def _fusion_define_ownership(association)
+        define_singleton_method(:owned_by) do |user|
+          where(id: user.public_send(association))
+        end
+        define_method(:owned_by?) do |user|
+          collection = user.public_send(association)
+          collection.respond_to?(:exists?) ? collection.exists?(id) : collection.include?(self)
+        end
+      end
 
       def _fusion_define_predicate(verb, rule)
         define_method(:"#{verb}?") do |user|
