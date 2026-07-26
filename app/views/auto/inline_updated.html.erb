@@ -1,0 +1,6 @@
+<% display_method = %i[name title label].detect do |m|
+     controller_model.method_defined?(m) || controller_model.column_names.include?(m.to_s)
+   end || :id %>
+<%= turbo_frame_tag request.headers["Turbo-Frame"] do %>
+  <div data-updated-id="<%= resource.id %>" data-updated-display="<%= resource.public_send(display_method) %>"></div>
+<% end %>

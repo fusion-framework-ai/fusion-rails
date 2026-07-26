@@ -44,6 +44,40 @@ class AutoController
           sidebar_controllers.delete(self)
         end
       end
+
+      # The attributes the form permits — public and class-level: consumers beyond
+      # the request cycle (e.g. an agent library generating pre-fill tools bounded
+      # by the same filter) read the contract without instantiating a controller.
+      def permitted_attributes
+        if permit
+          permit
+        else
+          excluded_fks = ignored_belongs_to_keys
+          attrs = model.column_names.map(&:to_sym) - [ :id, :created_at, :updated_at ] - excluded_fks
+          belongs_to_keys = model.reflect_on_all_associations(:belongs_to).map { |a| a.foreign_key.to_sym } - excluded_fks
+
+          model.reflect_on_all_aggregations.each do |aggregation|
+            mapped_columns = aggregation.mapping.map { |col, _| col.to_sym }
+            attrs -= mapped_columns
+            attrs << aggregation.name
+          end
+
+          attrs | belongs_to_keys
+        end
+      end
+
+      # The columns the index table shows — the resource's own display curation.
+      def table_attributes
+        key_attributes.present? ? key_attributes : permitted_attributes
+      end
+
+      def ignored_belongs_to_keys
+        return [] if ignore_belongs_to.blank?
+        ignored = ignore_belongs_to.map(&:to_sym)
+        model.reflect_on_all_associations(:belongs_to)
+             .select { |a| ignored.include?(a.name.to_sym) }
+             .map { |a| a.foreign_key.to_sym }
+      end
     end
 
     private
@@ -70,29 +104,11 @@ class AutoController
     end
 
     def permitted_attributes
-      if permit
-        permit
-      else
-        excluded_fks = ignored_belongs_to_keys
-        attrs = model.column_names.map(&:to_sym) - [ :id, :created_at, :updated_at ] - excluded_fks
-        belongs_to_keys = model.reflect_on_all_associations(:belongs_to).map { |a| a.foreign_key.to_sym } - excluded_fks
-
-        model.reflect_on_all_aggregations.each do |aggregation|
-          mapped_columns = aggregation.mapping.map { |col, _| col.to_sym }
-          attrs -= mapped_columns
-          attrs << aggregation.name
-        end
-
-        attrs | belongs_to_keys
-      end
+      self.class.permitted_attributes
     end
 
-    def ignored_belongs_to_keys
-      return [] if ignore_belongs_to.blank?
-      ignored = ignore_belongs_to.map(&:to_sym)
-      model.reflect_on_all_associations(:belongs_to)
-           .select { |a| ignored.include?(a.name.to_sym) }
-           .map { |a| a.foreign_key.to_sym }
+    def table_attributes
+      self.class.table_attributes
     end
 
     def resource_name
@@ -101,10 +117,6 @@ class AutoController
 
     def resource_name_plural
       self.class.display_name&.pluralize || model.model_name.human.pluralize
-    end
-
-    def table_attributes
-      key_attributes.present? ? key_attributes : permitted_attributes
     end
   end
 end

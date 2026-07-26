@@ -66,7 +66,7 @@ class AutoController < ApplicationController
 
   def new
     authorize_creation!
-    self.resource = resource_scope.new
+    self.resource = resource_scope.new(prefill_params)
     render :inline_new, layout: false if params[:inline].present?
   end
 
@@ -100,24 +100,34 @@ class AutoController < ApplicationController
   def edit
     self.resource = resource_scope.find(params[:id])
     authorize_resource!(:editable)
+    resource.assign_attributes(prefill_params)
+    render :inline_edit, layout: false if params[:inline].present?
   end
 
   def update
     self.resource = resource_scope.find(params[:id])
     authorize_resource!(:editable)
     if resource.update(resource_params)
-      respond_to do |format|
-        format.turbo_stream do
-          if template_exists?(action_name, _prefixes, false, [], formats: [:turbo_stream])
-            render action_name.to_sym
-          else
-            redirect_to after_save_url, notice: "#{resource_name} was successfully updated.", status: :see_other
+      if params[:inline].present?
+        render :inline_updated, layout: false
+      else
+        respond_to do |format|
+          format.turbo_stream do
+            if template_exists?(action_name, _prefixes, false, [], formats: [:turbo_stream])
+              render action_name.to_sym
+            else
+              redirect_to after_save_url, notice: "#{resource_name} was successfully updated.", status: :see_other
+            end
           end
+          format.html { redirect_to after_save_url, notice: "#{resource_name} was successfully updated." }
         end
-        format.html { redirect_to after_save_url, notice: "#{resource_name} was successfully updated." }
       end
     else
-      render :edit, status: :unprocessable_entity
+      if params[:inline].present?
+        render :inline_edit, layout: false, status: :unprocessable_entity
+      else
+        render :edit, status: :unprocessable_entity
+      end
     end
   end
 
@@ -157,5 +167,14 @@ class AutoController < ApplicationController
 
   def resource_params
     params.require(model.model_name.param_key).permit(permitted_attributes)
+  end
+
+  # Pre-fill for the new and edit forms — a proposed record or change (e.g. an agent
+  # drafting a form for a human to review and submit) arrives through the same permit
+  # filter as create/update, so a proposer can only fill what the form could accept.
+  # A bare `new` stays empty; a bare `edit` shows the record as it stands.
+  def prefill_params
+    return {} unless params.key?(model.model_name.param_key)
+    resource_params
   end
 end
