@@ -5,12 +5,17 @@ class AutoController < ApplicationController
 
   helper_method :resource, :resources, :permitted_attributes, :table_attributes, :cancel_url, :parent_record, :pagination
 
+  # Every whitespace-separated term must match some searchable column: "jack black"
+  # finds the person whose first_name holds jack and last_name holds black, where a
+  # single %jack black% pattern never could. One term behaves exactly as before.
   def self.search_in_scope(model, scope, query)
     searchable = model.columns.select { |c| c.type.in?(%i[string text]) && !c.array? }.map(&:name)
     return scope if searchable.empty?
 
-    conditions = searchable.map { |col| "LOWER(#{model.table_name}.#{col}) LIKE :q" }.join(" OR ")
-    scope.where(conditions, q: "%#{query.downcase}%")
+    any_column_matches = searchable.map { |col| "LOWER(#{model.table_name}.#{col}) LIKE :term" }.join(" OR ")
+    query.to_s.downcase.split.reduce(scope) do |narrowed, term|
+      narrowed.where(any_column_matches, term: "%#{term}%")
+    end
   end
 
   def self.searchable_resources
