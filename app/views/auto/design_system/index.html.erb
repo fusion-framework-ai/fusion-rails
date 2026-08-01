@@ -9,13 +9,29 @@
     <div class="flex items-center gap-2" data-controller="theme">
       <span class="text-sm text-base-content/60">Theme:</span>
       <% %w[light dark terminal].each do |t| %>
-        <%= button t.titleize, variant: :outline, size: :sm, data: { action: "theme#switch", theme: t } %>
+        <%= button t.titleize, variant: :outline, size: :sm,
+              data: { action: "theme#switch", theme_choice_param: t, theme_target: "option" } %>
       <% end %>
     </div>
   </div>
   <p class="text-xs text-base-content/50 mb-8">Call these helpers from any ERB view, e.g. <code>&lt;%= button "Save", variant: :primary %&gt;</code></p>
 
   <div class="space-y-8">
+    <%= section "Colour" do %>
+      <%= component_example('<div class="bg-base-200">…</div>
+<tr class="hover:bg-highlight">…</tr>',
+        options: 'Every swatch is a theme token, so it changes with the theme — switch the theme above and watch. Each has bg-, text- and border- forms. highlight is the wash for whatever the page wants your eye on: the row or card under the pointer, today\'s column in a date grid. Reach for it instead of a fixed palette colour like yellow-50, which stays pale under a dark theme and swallows the text on top of it.') do %>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+          <% %w[base-100 base-200 base-300 primary secondary accent neutral info success warning error highlight].each do |token| %>
+            <div>
+              <div class="h-14 rounded-box border border-base-content/12 bg-<%= token %>"></div>
+              <div class="text-xs text-base-content/60 mt-1.5">bg-<%= token %></div>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
     <%= section "Button" do %>
       <%= component_example('button "Save", variant: :primary, icon: "check"
 button "Cancel", url: cancel_url, variant: :ghost

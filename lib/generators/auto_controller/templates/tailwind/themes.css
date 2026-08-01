@@ -1,3 +1,11 @@
+/* The wash under whatever the page wants your eye on — the row or card you're pointing
+   at, today's column in a date grid. Declared here so Tailwind generates bg-highlight;
+   every theme below then sets its own value. A fixed palette yellow can't do this job:
+   it stays pale under a dark theme and swallows the light text sitting on it. */
+@theme {
+  --color-highlight: oklch(.987 .026 102);  /* yellow-50 */
+}
+
 /* Light theme - Slate + Blue */
 @plugin "./vendor/daisyui-theme" {
   name: "light";
@@ -28,6 +36,7 @@
   --color-warning-content: oklch(.208 .042 265.755);  /* slate-900 */
   --color-error: oklch(.637 .237 25.331);  /* red-500 */
   --color-error-content: oklch(100% 0 0);
+  --color-highlight: oklch(.987 .026 102);  /* yellow-50 */
   /* Design tokens */
   --radius-selector: 0.375rem;
   --radius-field: 0.375rem;
@@ -69,6 +78,7 @@
   --color-warning-content: oklch(.208 .042 265.755);  /* slate-900 */
   --color-error: oklch(.637 .237 25.331);  /* red-500 */
   --color-error-content: oklch(100% 0 0);
+  --color-highlight: oklch(.385 .035 90);  /* warm olive, dark enough for slate-50 to read on */
   /* Design tokens */
   --radius-selector: 0.375rem;
   --radius-field: 0.375rem;
@@ -110,6 +120,7 @@
   --color-warning-content: oklch(.160 .015 262);
   --color-error: oklch(.620 .227 25);        /* #F85149 */
   --color-error-content: oklch(.971 .007 250);
+  --color-highlight: oklch(.315 .042 78);    /* warm amber-brown, over a near-black base */
   /* Design tokens - flat and sharp */
   --radius-selector: 0;
   --radius-field: 0;
