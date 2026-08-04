@@ -13,7 +13,11 @@ module Auto
     end
 
     def input
-      if (enum_mapping = model.defined_enums[attribute.to_s])
+      if attachment
+        # form_with reads multipart off the builder after the block has run, so a file
+        # field is all it takes to make the form carry bytes.
+        form.file_field attribute, class: "file-input w-full"
+      elsif (enum_mapping = model.defined_enums[attribute.to_s])
         options = enum_mapping.invert
         include_blank = column&.null != false
         form.select attribute, options, { include_blank: include_blank }, class: "select w-full"
@@ -33,6 +37,10 @@ module Auto
 
     def column
       model.columns_hash[attribute.to_s]
+    end
+
+    def attachment
+      ModelIntrospection.for(model).attachment_for(attribute)
     end
   end
 end

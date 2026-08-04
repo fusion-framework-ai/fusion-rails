@@ -2,7 +2,7 @@ module Auto
   class DetailField
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :badge, to: :view
+    delegate :content_tag, :link_to, :badge, :url_for, to: :view
 
     def initialize(view, record, attribute_name)
       @view = view
@@ -22,12 +22,25 @@ module Auto
     end
 
     def value
-      if (association = introspection.belongs_to_for(attribute_name))
+      if introspection.attachment_for(attribute_name)
+        attachment_value
+      elsif (association = introspection.belongs_to_for(attribute_name))
         association_value(association)
       elsif (polymorphic = introspection.polymorphic_for(attribute_name))
         association_value(polymorphic)
       else
         plain_value
+      end
+    end
+
+    # An attachment reads as what it is: the file, by name, to download. Without this it
+    # would fall through to plain_value, which would print the attachment object itself.
+    def attachment_value
+      attached = record.public_send(attribute_name)
+      if attached.attached?
+        content_tag(:p, link_to(attached.filename.to_s, url_for(attached), class: "link"), class: "mt-1 text-sm font-semibold")
+      else
+        content_tag(:p, "—", class: "mt-1 text-sm text-base-content/50")
       end
     end
 

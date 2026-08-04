@@ -59,6 +59,17 @@ module Auto
       polymorphic_associations[attribute_name]
     end
 
+    # The has_one_attached reflection an attribute names, or nil. An attachment is not a
+    # column, so it never reaches a form on its own — a model has to name it in `permit:`.
+    # Once named it is a field like any other: a file input to write it, a download link
+    # to read it. has_many_attached is a collection rather than a field, and stays out.
+    def attachment_for(attribute_name)
+      return unless model.respond_to?(:attachment_reflections)
+
+      reflection = model.attachment_reflections[attribute_name.to_s]
+      reflection if reflection&.macro == :has_one_attached
+    end
+
     private
 
     def belongs_to_associations

@@ -2,7 +2,7 @@ module Auto
   class TableCell
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :status_color, to: :view
+    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :status_color, :url_for, to: :view
 
     def initialize(view, record, attribute_name, first_column: false)
       @view = view
@@ -13,7 +13,9 @@ module Auto
     end
 
     def render
-      if first_column?
+      if introspection.attachment_for(attribute_name)
+        attachment_cell
+      elsif first_column?
         content_tag(:th, value.present? ? value : "—", class: "font-medium")
       elsif (association = introspection.belongs_to_for(attribute_name))
         association_cell(association)
@@ -53,6 +55,15 @@ module Auto
       path = auto_record_path(related)
       cell = path ? link_to(display, path, class: "link", onclick: "event.stopPropagation()") : display
       content_tag(:td, cell)
+    end
+
+    # The row itself is a link (auto/_table), so the download stops the click from
+    # travelling on and navigating somewhere else instead.
+    def attachment_cell
+      return empty_cell unless value.attached?
+
+      content_tag(:td, link_to(value.filename.to_s, url_for(value), class: "link",
+        onclick: "event.stopPropagation()"))
     end
 
     def empty_cell
