@@ -14,6 +14,8 @@
 
 @plugin "./vendor/daisyui" {
   themes: corporate, business;
+  /* No calendar UI yet, and its Cally styles trip a Lightning CSS warning on every build */
+  exclude: calendar;
 }
 
 /* Rounded form controls */

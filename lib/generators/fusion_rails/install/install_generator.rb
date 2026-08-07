@@ -1,0 +1,44 @@
+# frozen_string_literal: true
+
+require "rails/generators"
+
+module FusionRails
+  # Runs every capability generator in the one order that works. The ordering
+  # knowledge lived as comments in fusion-works' app template when each capability
+  # was its own gem; now the platform owns it, and an app — new or existing —
+  # installs the whole stack with `bin/rails g fusion_rails:install`.
+  #
+  # Each sub-generator gets --force: they spawn fresh generator runs that do not
+  # inherit the --force passed to `rails new`, so without it they prompt on
+  # conflicts (e.g. overwriting app/views/layouts/mailer.html.erb).
+  class InstallGenerator < Rails::Generators::Base
+    # Apps inform the platform — skill improvements are upstreamed into this gem —
+    # so the gem's copy is canonical and overwriting the installed skills is the
+    # default. --no-force-skills is for the one moment that isn't true: an app
+    # holding local skill edits not yet upstreamed, where the installers' drift
+    # protection should refuse and name the files instead of steamrolling them.
+    class_option :force_skills, type: :boolean, default: true,
+      desc: "Overwrite installed .claude/skills with the gem's copies"
+
+    def install
+      # First: later generators build on its layouts, icon helper, theme
+      # controller, and daisyUI theme, and it injects AutoControllable into
+      # ApplicationRecord.
+      generate "auto_controller", "--force"
+
+      generate "fusion_change", "--force"
+
+      generate "money", "--force"
+      generate "fusion_user", "--force"
+      generate "fusion_email_tracking", "--force"
+
+      # Last of the capability generators: the generated Comment ships with its
+      # has_nested_auto_controllers line commented out, so it boots before any
+      # parent models exist.
+      generate "fusion_comment", "--force"
+    end
+
+    private
+      def skills_force = options[:force_skills] ? [ "--force" ] : []
+  end
+end

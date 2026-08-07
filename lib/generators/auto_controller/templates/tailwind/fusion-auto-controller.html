@@ -1,470 +1,566 @@
 <!--
-  Tailwind CSS safelist for fusion-auto-controller gem.
-  Contains the gem's view, helper, and JS sources so Tailwind detects all utility classes.
-  Regenerate by running: bin/rails generate auto_controller
+  Tailwind safelist for fusion-rails.
+
+  Tailwind finds utility classes by scanning source files, and this gem's views
+  live outside the application it styles, so nothing in them would be generated.
+  This file is those views, helpers and Stimulus controllers, concatenated, copied
+  into the app by the auto_controller generator and never rendered. It exists only
+  to be scanned.
+
+  Built by `rake auto_controller:safelist` in the fusion-rails repository. Do not
+  edit by hand: to take a newer copy, run bin/rails generate auto_controller.
 -->
+module AutoComponentsHelper
+  # Pixel/rem sizes applied inline so icons render correctly regardless of whether
+  # the host's Tailwind build compiled the equivalent w-N/h-N utility classes.
+  ICON_SIZES = { xs: "0.875rem", sm: "1rem", md: "1.25rem", lg: "1.75rem" }.freeze
 
-<% display_method = display_method_for(association.klass) %>
-<% new_url = inline_new_url_for(association.klass) %>
-<div <%= "data-controller=nested-new data-nested-new-url-value=#{new_url}" if new_url %>>
-  <fieldset class="fieldset">
-    <legend class="text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= controller_model.human_attribute_name(association.name) %></legend>
-    <div class="flex items-center gap-2">
-      <%= form.collection_select association.foreign_key, association.klass.all, :id, display_method, { prompt: "Select #{association.klass.model_name.human.downcase}" }, class: "select w-full", data: { nested_new_target: "select" } %>
-      <% if new_url %>
-        <button type="button" data-action="nested-new#open" class="btn btn-sm btn-circle btn-outline shrink-0">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path/>
-          </svg>
-        </button>
-      <% end %>
-    </div>
-  </fieldset>
-  <% if new_url %>
-    <dialog data-nested-new-target="dialog" data-action="close->nested-new#dialogClosed" class="modal">
-      <div class="modal-box">
-        <div class="flex justify-between items-center mb-4">
-          <h3 class="font-bold text-lg">New <%= association.klass.model_name.human.downcase %></h3>
-          <button type="button" data-action="nested-new#close" class="btn btn-sm btn-circle btn-ghost" aria-label="Close">✕</button>
-        </div>
-        <turbo-frame id="inline_new_<%= association.name %>" data-nested-new-target="frame" data-action="turbo:frame-load->nested-new#handleFrameLoad">
-        </turbo-frame>
-      </div>
-      <div class="modal-backdrop" data-action="click->nested-new#close"></div>
-    </dialog>
-  <% end %>
-</div>
-<%= link_to url, class: "btn btn-ghost btn-sm rounded-2xl" do %>
-  <%= render "auto/icons/back" %>
-  Back
-<% end %>
-<div class="breadcrumbs text-sm">
-  <ul>
-    <% crumbs.each do |label, url| %>
-      <li>
-        <% if url %>
-          <%= link_to label, url %>
-        <% else %>
-          <%= label %>
-        <% end %>
-      </li>
-    <% end %>
-  </ul>
-</div>
-<div id="tab-<%= association.name %>" data-tabs-target="panel" class="hidden">
-  <% new_path = nested_new_path_for(resource, association) %>
-  <div class="flex items-center justify-between mb-3">
-    <span class="font-bold text-lg"><%= association.klass.model_name.human.pluralize %></span>
-    <% if authenticated? && new_path %>
-      <%= link_to new_path, class: "btn btn-primary btn-sm rounded-2xl" do %>
-        <%= render "auto/icons/plus" %>
-        New <%= association.klass.model_name.human.downcase %>
-      <% end %>
-    <% end %>
-  </div>
-  <% collection_partial = collection_partial_for(association) %>
-  <% if lookup_context.exists?(collection_partial, [], true) %>
-    <%= render partial: collection_partial, collection: resource.public_send(association.name) %>
-  <% else %>
-    <%= render "table", model: association.klass, records: resource.public_send(association.name), attribute_names: child_attribute_names_for(association), parent: resource %>
-  <% end %>
-</div>
-<% attribute_names = table_columns_for(controller_model, local_assigns.fetch(:attribute_names, permitted_attributes)) %>
-<% cols = local_assigns.fetch(:cols, 1) %>
-<% heading = local_assigns.fetch(:heading, nil) %>
-<% if heading %>
-  <h3 class="text-sm font-semibold text-base-content/70 uppercase tracking-wide mb-2 pl-5"><%= heading %></h3>
-<% end %>
-<div class="panel">
-  <div class="grid grid-cols-1 sm:grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-x-6 gap-y-8" style="--cols: <%= cols %>">
-    <% attribute_names.each do |attribute_name| %>
-      <%= detail_field(resource, attribute_name) %>
-    <% end %>
-  </div>
-</div>
-<% if resource.errors.any? %>
-  <div role="alert" class="alert alert-error mt-3">
-    <%= render "auto/icons/alert" %>
-    <div>
-      <h2><%= pluralize(resource.errors.count, "error") %> prohibited this <%= controller_model.model_name.human.downcase %> from being saved:</h2>
-      <ul class="list-disc ml-5 mt-2">
-        <% resource.errors.each do |error| %>
-          <li><%= error.full_message %></li>
-        <% end %>
-      </ul>
-    </div>
-  </div>
-<% end %>
-<% heading = local_assigns.fetch(:heading, nil) %>
-<% if heading %>
-  <h3 class="text-sm font-semibold text-base-content/70 uppercase tracking-wide mb-2 pl-5"><%= heading %></h3>
-<% end %>
-<div class="panel">
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
-    <% form_attributes_for(controller_model, attribute_names).each do |attribute_name, association| %>
-      <div>
-        <% if association %>
-          <%= render "association_field", form: form, association: association %>
-        <% else %>
-          <%= auto_field(form, attribute_name) %>
-        <% end %>
-      </div>
-    <% end %>
-  </div>
-</div>
-<%= form_with model: resource, url: (resource.persisted? ? url_for(action: :update, id: resource) : url_for(action: :create)) do |form| %>
-  <%= hidden_field_tag :inline, 1 if params[:inline].present? %>
-  <%= render "errors", resource: resource %>
+  # A daisyUI button. Renders a link (url:), a form button (method:, e.g. :delete),
+  # or a plain <button> (default). `icon` names a partial in auto/icons.
+  def button(label = nil, url: nil, method: nil, variant: nil, size: :md, icon: nil, type: nil, **opts, &block)
+    render "auto/components/button",
+      label: label, url: url, method: method, variant: variant, size: size,
+      icon: icon, type: type, opts: opts, body: (capture(&block) if block)
+  end
 
-  <% if field_groups_provided? %>
-    <div class="space-y-8">
-      <% field_groups.each do |group_name, group_attrs| %>
-        <%= render "form_panel", form: form, attribute_names: group_attrs & permitted_attributes, heading: group_name.to_s.titleize %>
-      <% end %>
-      <%= render "form_panel", form: form, attribute_names: ungrouped_attributes if ungrouped_attributes.any? %>
-    </div>
-  <% else %>
-    <%= render "form_panel", form: form, attribute_names: permitted_attributes %>
-  <% end %>
+  # A daisyUI badge. `color` maps to a daisyUI color modifier (info, success, …).
+  def badge(text, color: :neutral, size: :sm)
+    render "auto/components/badge", text: text, color: color, size: size
+  end
 
-  <div class="flex justify-end gap-2 mt-4">
-    <% if params[:inline].present? %>
-      <button type="button" data-action="nested-new#close" class="btn btn-ghost rounded-2xl">Cancel</button>
-    <% else %>
-      <%= link_to "Cancel", cancel_url, class: "btn btn-ghost rounded-2xl" %>
-    <% end %>
-    <button type="submit" class="btn btn-primary rounded-2xl">
-      <%= render "auto/icons/check" %>
-      <%= submit_label || "#{resource.persisted? ? "Update" : "Create"} #{controller_model.model_name.human}" %>
-    </button>
-  </div>
-<% end %>
-<% if notice = flash[:notice] %>
-  <% if local_assigns[:inline] %>
-    <div role="alert" class="alert alert-success rounded-2xl py-1 px-3 text-sm" id="notice" data-controller="toast">
-      <%= render "auto/icons/success" %>
-      <span><%= notice %></span>
-    </div>
-  <% else %>
-    <div role="alert" class="alert alert-success mb-5 rounded-2xl" id="notice" data-controller="toast">
-      <%= render "auto/icons/success" %>
-      <span><%= notice %></span>
-    </div>
-  <% end %>
-<% end %>
-<button data-tabs-target="btn" data-action="tabs#switch"
-        class="px-4 py-2 text-sm font-medium border-b-2 border-transparent text-base-content/60 hover:text-base-content">
-  <%= label %><% if defined?(badge) && badge %> <span class="badge badge-sm bg-base-300 text-base-content border-0 ml-1"><%= badge %></span><% end %>
-</button>
-<% records ||= [] %>
-<% parent ||= nil %>
-<% column_names = table_columns_for(model, attribute_names || []) %>
+  # A daisyUI card. Optional clickable url (whole-card link) and image.
+  def card(title: nil, url: nil, image: nil, &block)
+    render "auto/components/card", title: title, url: url, image: image, body: (capture(&block) if block)
+  end
 
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-  <div class="card bg-base-100 border border-base-content/12 rounded-box transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:bg-highlight cursor-pointer">
-    <div class="card-body p-4 gap-3">
-      <h3 class="card-title text-base font-semibold w-full" data-controller="fit-text">Title</h3>
-      <div>
-        <div class="text-xs text-base-content/50 uppercase tracking-wide mb-0.5">Label</div>
-        <div class="text-sm">Value</div>
-      </div>
-    </div>
-  </div>
-</div>
-<div class="card bg-base-100 border border-base-content/12 rounded-box overflow-hidden">
-  <div class="overflow-x-auto">
-    <table class="table table-zebra">
-      <thead>
-        <tr>
-          <% column_names.each do |attribute_name| %>
-            <th class="text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= column_header_for(model, attribute_name) %></th>
-          <% end %>
-        </tr>
-      </thead>
-      <tbody>
-        <% records.each do |record| %>
-          <% record_path = record_path_for(record, parent: parent) %>
-          <tr class="<%= 'hover:bg-base-200 cursor-pointer' if record_path %>" <%= "onclick=Turbo.visit('#{record_path}')".html_safe if record_path %>>
-            <% column_names.each_with_index do |attribute_name, index| %>
-              <%= table_cell(record, attribute_name, first_column: index == 0) %>
-            <% end %>
-          </tr>
-        <% end %>
-        <% if records.empty? %>
-          <tr>
-            <td colspan="<%= column_names.size %>" class="text-center text-base-content/50 italic py-6">
-              No <%= model.model_name.human.pluralize.downcase %> yet.
-            </td>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
-</div>
-<div class="mt-8" data-controller="tabs">
-  <div class="border-b border-base-300 mb-4">
-    <div class="flex flex-wrap gap-1 -mb-px">
-      <% if key_info_provided? || field_groups_provided? %>
-        <%= render "tab_button", label: "Details" %>
-      <% end %>
-      <% has_many_associations.each do |association| %>
-        <%= render "tab_button", label: association.klass.model_name.human.pluralize, badge: resource.public_send(association.name).size %>
-      <% end %>
-    </div>
-  </div>
+  # A titled .panel section. The block is the section body (callers own the grid).
+  def section(title = nil, &block)
+    render "auto/components/section", title: title, body: (capture(&block) if block)
+  end
 
-  <% if key_info_provided? || field_groups_provided? %>
-    <div id="tab-details" data-tabs-target="panel" class="hidden pt-8">
-      <% if field_groups_provided? %>
-        <div class="space-y-8">
-          <% field_groups.each do |group_name, group_attrs| %>
-            <%= render "details", attribute_names: group_attrs, heading: group_name.to_s.titleize, cols: 2 %>
-          <% end %>
-          <%= render "details", attribute_names: ungrouped_attributes, cols: 2 if ungrouped_attributes.any? %>
-        </div>
-      <% else %>
-        <%= render "details", cols: 2 %>
-      <% end %>
-    </div>
-  <% end %>
+  # A daisyUI alert. `type` => info/success/warning/error. `icon` names an auto/icons partial.
+  # Named alert_box to avoid colliding with Rails' flash `alert` helper (a 0-arg
+  # helper_method added by add_flash_types).
+  def alert_box(message = nil, type: :info, icon: nil, **opts, &block)
+    render "auto/components/alert",
+      message: message, type: type, icon: icon, opts: opts, body: (capture(&block) if block)
+  end
 
-  <% has_many_associations.each do |association| %>
-    <%= render "child_tab", association: association %>
-  <% end %>
-</div>
-<div class="w-full">
-  <div class="flex items-center justify-between mb-4">
-    <%= render "breadcrumbs", crumbs: edit_breadcrumbs %>
-    <% if authenticated? %>
-      <%= button_to "Delete", url_for(action: :destroy, id: resource), method: :delete, class: "btn btn-outline btn-error btn-sm rounded-2xl", data: { turbo_confirm: "Are you sure?" } %>
-    <% end %>
-  </div>
-  <% if resource.respond_to?(:name) && resource.name.present? %>
-    <h2 class="text-sm font-semibold text-base-content/60 uppercase tracking-wide">Edit <%= controller_model.model_name.human %></h2>
-    <h1 class="font-bold text-2xl mb-6"><%= resource.name %></h1>
-  <% else %>
-    <h1 class="font-bold text-2xl mb-6">Edit <%= controller_model.model_name.human.downcase %></h1>
-  <% end %>
-  <%= render "form", resource: resource %>
-</div>
-<div class="w-full">
-  <div class="flex items-center gap-4 mb-4">
-    <%= render "breadcrumbs", crumbs: index_breadcrumbs %>
-    <%= render "notice", inline: true %>
-  </div>
+  # A labelled daisyUI fieldset. The block is the input(s).
+  def field(label:, &block)
+    render "auto/components/field", label: label, body: (capture(&block) if block)
+  end
 
-  <div class="flex items-center justify-between mb-6">
-    <h1 class="font-bold text-2xl"><%= controller_model.model_name.human.pluralize %> <span class="badge badge-sm bg-base-300 text-base-content border-0 ml-1"><%= resources.size %></span></h1>
-    <% if authenticated? %>
-      <%= link_to url_for(action: :new), class: "btn btn-primary btn-sm rounded-2xl" do %>
-        <%= render "auto/icons/plus" %>
-        New <%= controller_model.model_name.human %>
-      <% end %>
-    <% end %>
-  </div>
+  def breadcrumbs(crumbs)
+    render "auto/components/breadcrumbs", crumbs: crumbs
+  end
 
-  <%= render "table", model: controller_model, records: resources, attribute_names: table_attributes %>
-</div>
-<% display_method = %i[name title label].detect do |m| 
-     controller_model.method_defined?(m) || controller_model.column_names.include?(m.to_s)
-   end || :id %>
-<%= turbo_frame_tag request.headers["Turbo-Frame"] do %>
-  <div data-created-id="<%= resource.id %>" data-created-display="<%= resource.public_send(display_method) %>"></div>
-<% end %>
-<%= turbo_frame_tag request.headers["Turbo-Frame"] do %>
-  <%= render "form", resource: resource %>
-<% end %>
-<div class="w-full">
-  <div class="flex items-center justify-between mb-4">
-    <%= render "breadcrumbs", crumbs: new_breadcrumbs %>
-    <div></div>
-  </div>
-  <h1 class="font-bold text-2xl mb-6">New <%= controller_model.model_name.human.titleize %></h1>
-  <%= render "form", resource: resource %>
-</div>
-<div class="w-full">
-  <div class="flex items-center gap-4 mb-4">
-    <%= render "breadcrumbs", crumbs: show_breadcrumbs %>
-    <%= render "notice", inline: true %>
-  </div>
+  # Named pagination_nav to avoid colliding with AutoController's `pagination`
+  # accessor (a 0-arg helper_method exposing the @pagination data).
+  def pagination_nav(pagination)
+    render "auto/components/pagination", pagination: pagination
+  end
 
-  <div class="flex items-center justify-between mb-6">
-    <% if resource.respond_to?(:name) && resource.name.present? %>
-      <div>
-        <h2 class="text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= controller_model.model_name.human %></h2>
-        <h1 class="font-bold text-2xl"><%= resource.name %></h1>
-      </div>
-    <% else %>
-      <h1 class="font-bold text-2xl"><%= controller_model.model_name.human %></h1>
-    <% end %>
-    <div class="flex items-center gap-2">
-      <% if authenticated? %>
-        <%= link_to url_for(action: :edit, id: resource), class: "btn btn-primary btn-sm rounded-2xl" do %>
-          <%= render "auto/icons/edit" %>
-          Edit
-        <% end %>
-        <%= button_to "Delete", url_for(action: :destroy, id: resource), method: :delete, class: "btn btn-outline btn-error btn-sm rounded-2xl", data: { turbo_confirm: "Are you sure?" } %>
-      <% end %>
-    </div>
-  </div>
+  def tab_button(label:, badge: nil)
+    render "auto/components/tab_button", label: label, badge: badge
+  end
 
-  <% if key_info_provided? %>
-    <%= render "details", attribute_names: show_key_attributes, cols: show_key_attributes.size %>
-  <% elsif !field_groups_provided? %>
-    <%= render "details", cols: 2 %>
-  <% end %>
+  def sidebar_item(label:, url:, icon: nil, active: false)
+    render "auto/components/sidebar_item", label: label, url: url, icon_name: icon, active: active
+  end
 
-  <%= render "tabs" if tabs_required? %>
-</div>
-<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg>
-<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg>
-<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" /></svg>
-<svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <path />
-  <path />
-</svg>
-<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" /></svg>
-<svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <path clip-rule="evenodd" fill-rule="evenodd" />
-</svg>
-<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" /></svg>
+  # A Heroicon, sized by token (xs/sm/md/lg) and styled by variant (:outline/:solid).
+  # Sized inline (see ICON_SIZES) so it doesn't depend on the host compiling Tailwind
+  # size utilities.
+  def icon(name, size: :md, variant: :outline)
+    dim = ICON_SIZES.fetch(size, ICON_SIZES[:md])
+    heroicon(name, variant: variant, css_class: "shrink-0", style: "width: #{dim}; height: #{dim}")
+  end
 
-<!-- Safelist classes for _table.html.erb search bar -->
-<div class="flex flex-col md:flex-row gap-4 items-center justify-between mb-6 w-full md:w-1/3 md:w-1/4 shrink-0 md:shrink relative absolute inset-y-0 left-3 pointer-events-none opacity-70 input input-sm input-bordered rounded-full pl-9 border-base-300 bg-base-100 placeholder:text-sm flex-wrap sm:flex-nowrap select select-sm select-bordered w-36 min-w-[140px] join rounded-lg overflow-hidden btn btn-ghost btn-square join-item btn-active justify-center border-x-0 border-y-0 border-l border-r-0 hover:bg-base-content/10 bg-base-content/10 text-base-content/70"></div>
-app/helpers/heroicons_helper.rb:  def heroicon(name, css_class: "w-5 h-5")
-app/helpers/heroicons_helper.rb:    tag.svg(svg_paths, class: css_class, fill: "none", stroke: "currentColor", "stroke-width": "1.5", viewBox: "0 0 24 24", xmlns: "http://www.w3.org/2000/svg", "aria-hidden": "true")
-app/models/auto/detail_field.rb:      content_tag(:h2, introspection.column_header(attribute_name), class: "text-xs font-normal text-base-content/60 uppercase tracking-wide")
-app/models/auto/detail_field.rb:        content_tag(:p, link_to(display, related, class: "link"), class: "mt-1 text-sm font-semibold")
-app/models/auto/detail_field.rb:        content_tag(:p, "None", class: "mt-1 text-sm text-base-content/50 italic")
-app/models/auto/detail_field.rb:        content_tag(:p, class: "mt-1") do
-app/models/auto/detail_field.rb:          content_tag(:span, raw_value.to_s.titleize, class: "badge badge-sm badge-info rounded-full")
-app/models/auto/detail_field.rb:        content_tag(:div, raw_value, class: "mt-1 text-sm whitespace-pre-wrap")
-app/models/auto/detail_field.rb:        content_tag(:p, raw_value, class: "mt-1 text-sm font-semibold")
-app/models/auto/detail_field.rb:        content_tag(:p, "—", class: "mt-1 text-sm text-base-content/50")
-app/models/auto/fieldset.rb:      content_tag(:fieldset, class: "fieldset") do
-app/models/auto/fieldset.rb:      content_tag(:legend, model.human_attribute_name(attribute), class: "text-xs font-normal text-base-content/60 uppercase tracking-wide")
-app/models/auto/fieldset.rb:        form.select attribute, options, { include_blank: include_blank }, class: "select w-full"
-app/models/auto/fieldset.rb:        when :text     then form.text_area attribute, rows: 8, class: "textarea w-full"
-app/models/auto/fieldset.rb:        when :boolean  then form.check_box attribute, class: "checkbox checkbox-primary"
-app/models/auto/fieldset.rb:        when :integer, :float, :decimal then form.number_field attribute, class: "input w-full"
-app/models/auto/fieldset.rb:        when :date     then form.date_field attribute, class: "input w-full"
-app/models/auto/fieldset.rb:        when :datetime then form.datetime_local_field attribute, class: "input w-full"
-app/models/auto/fieldset.rb:        else form.text_field attribute, class: "input w-full"
-app/models/auto/table_cell.rb:        content_tag(:th, value.present? ? value : "—", class: "font-medium")
-app/models/auto/table_cell.rb:        content_tag(:td, content_tag(:span, value.to_s.titleize, class: "badge badge-sm badge-info rounded-full"))
-app/models/auto/table_cell.rb:        content_tag(:td, link_to(display, path, class: "link", onclick: "event.stopPropagation()"))
-app/models/auto/table_cell.rb:      content_tag(:td, "—", class: "text-base-content/50")
+  # A daisyUI table shell (card + zebra table). The block is the <tbody> rows.
+  def table(columns:, &block)
+    render "auto/components/table", columns: columns, body: (capture(&block) if block)
+  end
 
-app/javascript/controllers/sidebar_controller.js:    this.sidebarTarget.classList.toggle("-translate-x-full")
-app/javascript/controllers/sidebar_controller.js:      this.sidebarTarget.classList.add("-translate-x-full")
-app/javascript/controllers/tabs_controller.js:        btn.classList.add("border-base-content", "text-base-content")
-app/javascript/controllers/tabs_controller.js:        btn.classList.remove("border-transparent", "text-base-content/60")
-app/javascript/controllers/tabs_controller.js:        btn.classList.remove("border-base-content", "text-base-content")
-app/javascript/controllers/tabs_controller.js:        btn.classList.add("border-transparent", "text-base-content/60")
-app/javascript/controllers/tabs_controller.js:      panel.classList.toggle("hidden", i !== index)
-<% if AutoController.searchable_resources.any? %>
-  <div class="relative w-[28rem] lg:w-[36rem] xl:w-[44rem]" data-controller="fusion-global-search">
-    <div class="relative">
-      <%= heroicon "magnifying-glass", css_class: "absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 opacity-60 pointer-events-none" %>
-      <input type="text"
-             placeholder="Search…"
-             autocomplete="off"
-             class="input input-bordered w-full h-11 pl-12 pr-12 rounded-full text-base"
-             data-fusion-global-search-target="input"
-             data-action="input->fusion-global-search#input keydown->fusion-global-search#keydown" />
-      <kbd class="kbd absolute right-3 top-1/2 -translate-y-1/2 opacity-60 pointer-events-none"
-           data-fusion-global-search-target="hint">/</kbd>
-    </div>
+  # Design-system documentation block: a live preview (the block), the source
+  # snippet, and a one-line list of options. Used only by the design system page.
+  def component_example(code, options: nil, &block)
+    render "auto/components/example", preview: capture(&block), code: code, options: options
+  end
+end
 
-    <div class="absolute z-50 mt-2 w-full bg-base-100 rounded-lg border border-base-300 shadow-lg max-h-[32rem] overflow-auto hidden"
-         data-fusion-global-search-target="dropdown">
-      <%= turbo_frame_tag "fusion_global_search_results" %>
-    </div>
-  </div>
-<% end %>
-<% content_for :title, @query.present? ? "Search: #{@query}" : "Search" %>
+module AutoHelper
+  def controller_model
+    controller.model
+  end
 
-<div class="max-w-4xl mx-auto">
-  <header class="mb-6">
-    <h1 class="text-2xl font-semibold">
-      <% if @query.blank? %>
-        Search
-      <% else %>
-        Results for "<%= @query %>"
-      <% end %>
-    </h1>
-    <p class="mt-1 text-sm opacity-60">
-      <%= pluralize(@groups.size, "group") %>
-    </p>
-  </header>
+  def key_attributes
+    controller.class.key_attributes
+  end
 
-  <% if @query.blank? %>
-    <div class="rounded-lg border border-base-300 bg-base-100 p-6 text-sm opacity-60">
-      Start typing in the search bar above to find records across the app.
-    </div>
-  <% elsif @groups.empty? %>
-    <div class="rounded-lg border border-base-300 bg-base-100 p-6 text-sm opacity-60">
-      No results for "<%= @query %>".
-    </div>
-  <% else %>
-    <div class="space-y-6">
-      <% @groups.each do |group| %>
-        <section class="rounded-lg border border-base-300 bg-base-100 overflow-hidden">
-          <header class="px-4 py-3 border-b border-base-300 bg-base-200/50">
-            <h2 class="font-semibold text-sm inline">
-              <%= group.label %>
-            </h2>
-            <span class="text-xs opacity-50">(<%= group.records.size %>)</span>
-          </header>
-          <ul>
-            <% group.records.each do |record| %>
-              <li class="border-b border-base-300 last:border-b-0">
-                <%= link_to polymorphic_path(record), class: "block px-4 py-2 hover:bg-base-200 text-sm" do %>
-                  <%= breadcrumb_label(record) %>
-                <% end %>
-              </li>
-            <% end %>
-          </ul>
-        </section>
-      <% end %>
-    </div>
-  <% end %>
-</div>
-<%= turbo_frame_tag "fusion_global_search_results" do %>
-  <% if query.strip.length < Auto::Search::MIN_QUERY_LENGTH %>
-  <% elsif groups.empty? %>
-    <div class="p-4 text-sm opacity-60">
-      No results for "<%= query %>"
-    </div>
-  <% else %>
-    <% groups.each do |group| %>
-      <div class="py-1">
-        <div class="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide opacity-50">
-          <%= group.label %>
-          <span class="opacity-60 normal-case font-normal">(<%= group.records.size %>)</span>
-        </div>
-        <% group.records.each do |record| %>
-          <%= link_to polymorphic_path(record),
-              data: { fusion_global_search_target: "item" },
-              class: "flex items-center gap-2 px-3 py-1.5 hover:bg-base-200 text-sm aria-selected:bg-base-200",
-              role: "option" do %>
-            <span class="truncate"><%= breadcrumb_label(record) %></span>
-          <% end %>
-        <% end %>
-      </div>
-    <% end %>
-    <%= link_to fusion_global_search_path(q: query),
-        data: { fusion_global_search_target: "item", turbo_frame: "_top" },
-        class: "block border-t border-base-300 px-3 py-2 text-sm text-primary hover:bg-base-200 aria-selected:bg-base-200",
-        role: "option" do %>
-      See all results for "<%= query %>" →
-    <% end %>
-  <% end %>
-<% end %>
+  # An enum column, or an attribute the model asked to be badged for a value no enum
+  # could hold — a status derived from the clock, say. Custom controllers render auto
+  # views too and never declared it, hence the respond_to?.
+  def render_as_badge?(record_class, attribute_name)
+    return true if record_class.defined_enums.key?(attribute_name.to_s)
+
+    controller.class.respond_to?(:render_as_badge) &&
+      controller.class.render_as_badge.map(&:to_s).include?(attribute_name.to_s)
+  end
+
+  def key_info_provided?
+    key_attributes.present?
+  end
+
+  def field_groups
+    controller.class.field_groups
+  end
+
+  def field_groups_provided?
+    field_groups.present?
+  end
+
+  def ungrouped_attributes
+    return permitted_attributes unless field_groups_provided?
+    permitted_attributes - field_groups.values.flatten
+  end
+
+  def show_key_attributes
+    return key_attributes unless resource.respond_to?(:name) && resource.name.present?
+    key_attributes - [:name]
+  end
+
+  def has_many_associations
+    Auto::ModelIntrospection.collections_on(controller_model,
+      ignoring: controller.class.ignore_has_many.map(&:to_sym))
+  end
+
+  # has_many associations whose collection the current user is allowed to view.
+  def viewable_has_many_associations
+    has_many_associations.select do |association|
+      authorized_to_view_index?(association.klass) && nested_controller_serves?(resource, association)
+    end
+  end
+
+  # Whether the nested controller answers for this parent: the parent is in its
+  # parent_scope, and the user passes its authorized_by_parent verb. A tab it would
+  # refuse is left off, and with it the New button.
+  def nested_controller_serves?(parent, association)
+    child = resolve_child_controller(association)
+    return true unless child
+
+    return false if child.parent_scope && !child.parent_scope.call(parent.class).exists?(parent.id)
+    return false if child.authorized_by_parent && !FusionPolicy.check(Current.user, parent, child.authorized_by_parent).authorized?
+
+    true
+  end
+
+  def tabs_required?
+    viewable_has_many_associations.any? || key_info_provided? || field_groups_provided?
+  end
+
+  def association_count_for(resource, association)
+    counter_col = "#{association.name}_count"
+    if resource.class.column_names.include?(counter_col)
+      resource.public_send(counter_col)
+    else
+      resource.public_send(association.name).size
+    end
+  end
+
+  # --- fusion-policy authorization (soft) -----------------------------------
+  # A model without a policy offers nothing: its controller refuses every action.
+
+  def fusion_policy_enforced?(model)
+    AutoController::Authorizable.policy_defined?(model)
+  end
+
+  def authorized_to_view_index?(model)
+    return false unless fusion_policy_enforced?(model)
+
+    model.viewable_by?(Current.user)
+  end
+
+  # Whether the controller draws this action at all. `only:` narrows the routes,
+  # and a hand-written controller has only the actions it defines, so a button
+  # offering another action would link nowhere.
+  def auto_action?(action)
+    actions = controller.class.try(:offered_actions)
+    actions.nil? || actions.include?(action)
+  end
+
+  def authorized_to_create?(model)
+    return false unless fusion_policy_enforced?(model)
+
+    model.new.creatable_by?(Current.user)
+  end
+
+  def authorized_to_edit?(record)
+    return false unless fusion_policy_enforced?(record.class)
+
+    record.editable_by?(Current.user)
+  end
+
+  def authorized_to_destroy?(record)
+    return false unless fusion_policy_enforced?(record.class)
+
+    record.destroyable_by?(Current.user)
+  end
+
+  def auto_field(form, attribute)
+    builder = Auto::Fieldset.new(form, attribute, model: controller_model)
+    field(label: builder.label) { builder.input }
+  end
+
+  # record: the one being edited; a field its policy withholds from the signed-in
+  # person is left out of the form, as it is left out of the page.
+  def form_attributes_for(model, permitted_attributes, record: nil)
+    fields = Auto::ModelIntrospection.for(model).form_attributes(permitted_attributes)
+    return fields unless record
+
+    fields.reject { |attribute_name, _association| restricted?(record.public_send(attribute_name)) }
+  end
+
+  def table_columns_for(model, attribute_names)
+    Auto::ModelIntrospection.for(model).visible_columns(attribute_names)
+  end
+
+  def column_header_for(model, attribute_name)
+    Auto::ModelIntrospection.for(model).column_header(attribute_name)
+  end
+
+  def table_cell(record, attribute_name, first_column: false)
+    Auto::TableCell.new(self, record, attribute_name, first_column: first_column).render
+  end
+
+  def card_cell(record, attribute_name)
+    Auto::CardCell.new(self, record, attribute_name).render
+  end
+
+  # A row of a model that guards fields renders differently per viewer, so its cache
+  # entry is that viewer's alone; a model with no field rules shares one row with all.
+  def cache_viewer_for(model)
+    Current.user if defined?(Current) && model.respond_to?(:fusion_policy_field_rules) && model.fusion_policy_field_rules.any?
+  end
+
+  # What a field policy hands back in place of a value the viewer may not read.
+  def restricted?(value)
+    defined?(FusionPolicy::ForbiddenField) && value.is_a?(FusionPolicy::ForbiddenField)
+  end
+
+  def detail_field(record, attribute_name)
+    Auto::DetailField.new(self, record, attribute_name).render
+  end
+
+  def system_attributes_for(model)
+    Auto::SystemField.attributes_for(model)
+  end
+
+  def system_field(record, attribute_name)
+    Auto::SystemField.new(self, record, attribute_name).render
+  end
+
+  def inline_new_url_for(klass)
+    url_for(controller: "/#{klass.name.pluralize.underscore}", action: :new, inline: 1)
+  rescue ActionController::UrlGenerationError
+    nil
+  end
+
+  def auto_home_path
+    root_path
+  end
+
+  def index_breadcrumbs
+    breadcrumb_base + [[resource_name_plural, nil]]
+  end
+
+  def show_breadcrumbs
+    breadcrumb_base + [[breadcrumb_label(resource), nil]]
+  end
+
+  def edit_breadcrumbs
+    breadcrumb_base + [
+      [breadcrumb_label(resource), url_for(action: :show, id: resource)],
+      ["Edit", nil]
+    ]
+  end
+
+  # A controller drawing only new and create has no index to point at, so the
+  # collection is named rather than linked.
+  def new_breadcrumbs
+    breadcrumb_base + [
+      [resource_name_plural, (url_for(action: :index) if auto_action?(:index))],
+      ["New", nil]
+    ]
+  end
+
+  # The name the page calls a model: the rendering controller's own when the model
+  # is its own (an overdue invoice on the overdue invoices page), else the name its
+  # auto controller gave it, else the model's.
+  def display_name_for(klass)
+    return controller.class.display_name if controller.class.try(:model) == klass && controller.class.display_name
+
+    AutoController.controller_for_model(klass)&.display_name || klass.model_name.human
+  end
+
+  # A record is named in its breadcrumb as its links name it: its name, title, label
+  # or email address, whichever it has. Without one, its model and id.
+  def breadcrumb_label(record)
+    method = Auto::ModelIntrospection.display_method(record.class)
+    label = record.public_send(method) unless method == :id
+    label.present? ? label.to_s : "#{display_name_for(record.class)} #{record.id}"
+  end
+
+def search_form_url(model, parent: nil)
+    if parent
+      polymorphic_path([parent, model])
+    else
+      url_for(action: :index)
+    end
+  rescue ActionController::UrlGenerationError, NoMethodError
+    nil
+  end
+
+  def record_path_for(record, parent: nil)
+    # Nested collections route through their parent. A top-level collection links
+    # via the *current* controller's show action, not polymorphic_path(record) —
+    # the latter infers the route from the model, which is wrong when the
+    # controller is registered under a custom name (e.g. ManagedUsersController).
+    if parent
+      polymorphic_path([parent, record])
+    else
+      url_for(action: :show, id: record)
+    end
+  rescue ActionController::UrlGenerationError, NoMethodError
+    nil
+  end
+
+  # Path to a record's show page via its registered auto-controller route
+  # (handles custom controller names), falling back to the model's conventional
+  # polymorphic route when the model has no top-level auto-controller.
+  def auto_record_path(record)
+    klass = AutoController.controller_for_model(record.class)
+    return polymorphic_path(record) unless klass
+
+    url_for(controller: "/#{klass.controller_path}", action: :show, id: record)
+  rescue ActionController::UrlGenerationError, NoMethodError
+    nil
+  end
+
+  def display_method_for(klass)
+    Auto::ModelIntrospection.display_method(klass)
+  end
+
+  def child_attribute_names_for(association)
+    child_controller = resolve_child_controller(association)
+    explicit_attributes = child_controller&.key_attributes.presence || child_controller&.permitted_attributes.presence
+    Auto::ModelIntrospection.for(association.klass).child_columns(association, controller_model, attribute_names: explicit_attributes)
+  end
+
+  def nested_new_path_for(resource, association)
+    polymorphic_url([:new, resource, association.klass.model_name.singular.to_sym])
+  rescue ActionController::UrlGenerationError, NoMethodError
+    nil
+  end
+
+  def nested_index_path_for(resource, association)
+    polymorphic_path([resource, association.klass], request.query_parameters)
+  rescue ActionController::UrlGenerationError, NoMethodError
+    nil
+  end
+
+  # The URL a JSON body carries for a record: the controller's own show route for its
+  # own model (record_path_for's reasoning — a custom-named or nested controller links
+  # through itself), the registered auto-controller route for any other record, nil
+  # when nothing routes there.
+  def record_url_for(record)
+    if record.is_a?(controller_model)
+      url_for(action: :show, id: record, only_path: false)
+    else
+      # A subclass is served by the controller its base registered.
+      klass = AutoController.controller_for_model(record.class) || AutoController.controller_for_model(record.class.base_class)
+      klass ? url_for(controller: "/#{klass.controller_path}", action: :show, id: record, only_path: false) : polymorphic_url(record)
+    end
+  rescue ActionController::UrlGenerationError, NoMethodError
+    nil
+  end
+
+  # A collection's URL only where a nested controller draws it; a link to nowhere is
+  # worse than none, so the caller leaves the key out on nil.
+  def nested_index_url_for(resource, association)
+    polymorphic_url([resource, association.klass])
+  rescue ActionController::UrlGenerationError, NoMethodError
+    nil
+  end
+
+  # The record partial a JSON template renders: the app's people/_person.json.jbuilder
+  # when it wrote one — the same place custom_item_partial_for looks for the HTML row —
+  # else the gem's derived shape.
+  def record_partial_for(record)
+    candidate = custom_item_partial_for(record.class)
+    lookup_context.exists?(candidate, [], true) ? candidate : "auto/record"
+  end
+
+  def collection_frame_id_for(model)
+    "auto-collection-#{model.model_name.route_key}"
+  end
+
+  def collection_partial_for(association)
+    # element, not singular, so this matches custom_item_partial_for and Rails'
+    # to_partial_path. They agree for a non-namespaced model (singular == element) but
+    # diverge for a namespaced one, e.g. Product::Document -> product/documents/document.
+    "#{association.klass.model_name.collection}/#{association.klass.model_name.element}"
+  end
+
+  def custom_item_partial_for(model)
+    prefix = if controller.class.scoped_views && model == controller_model
+      controller.controller_path
+    else
+      model.model_name.collection
+    end
+    "#{prefix}/#{model.model_name.element}"
+  end
+
+  private
+
+  def breadcrumb_base
+    crumbs = [["Home", auto_home_path]]
+    crumbs << [breadcrumb_label(parent_record), polymorphic_path(parent_record)] if parent_record
+    crumbs
+  end
+
+  def resolve_child_controller(association)
+    parent_ns = controller_model.name.pluralize
+    child_name = association.klass.name.demodulize.pluralize
+    candidate = "#{parent_ns}::#{child_name}Controller".safe_constantize ||
+                "#{association.klass.name.pluralize}Controller".safe_constantize
+
+    # Only an AutoController exposes key_attributes/permit. A same-named plain
+    # controller (e.g. the app's auth SessionsController) must not be treated as one.
+    candidate if candidate.is_a?(Class) && candidate < AutoController
+  end
+end
+
+# Both Rails-free gems already in the dependency tree — required here because the
+# gem's own Rails-free suite loads this file without Bundler.require.
+require "redcarpet"
+require "rails-html-sanitizer"
+
+module FusionHelper
+  # Returns a daisyUI color token for a status value. Delegates to the model
+  # class if it defines self.status_color(status), otherwise returns :info.
+  def status_color(klass, status)
+    klass.respond_to?(:status_color) ? klass.status_color(status.to_s) : :info
+  end
+
+  # The sanitize default allowlist has no table tags, but Redcarpet renders tables —
+  # without these the structure is stripped and the cells run together inline.
+  MARKDOWN_TAGS = Rails::HTML5::SafeListSanitizer.allowed_tags + %w[table thead tbody tfoot tr th td]
+
+  def markdown_to_html(text)
+    return "".html_safe if text.blank?
+    markdown = Redcarpet::Markdown.new(MarkdownRenderer.new(filter_html: true, safe_links_only: true),
+      autolink: true, tables: true, fenced_code_blocks: true,
+      strikethrough: true, no_intra_emphasis: true)
+    sanitize(markdown.render(text), tags: MARKDOWN_TAGS)
+  end
+
+  # Autolinked URLs stay links; email addresses stay plain text — no mailto.
+  class MarkdownRenderer < Redcarpet::Render::HTML
+    def autolink(link, link_type)
+      link_type == :email ? link : %(<a href="#{link}">#{link}</a>)
+    end
+  end
+end
+
+# frozen_string_literal: true
+
+# Renders Heroicons (https://heroicons.com, MIT) inline as SVG. The full outline and
+# solid sets are vendored under app/assets/heroicons/<variant>/<name>.svg and read at
+# render time (memoized) — so every icon is available by name with no icon-font and no
+# runtime dependency.
+module HeroiconsHelper
+  ICONS_ROOT = File.expand_path("../assets/heroicons", __dir__)
+
+  # variant: :outline (default) or :solid. Size comes from css_class (e.g. "w-5 h-5")
+  # or an inline `style:` passed through **attrs (see AutoComponentsHelper#icon).
+  def heroicon(name, variant: :outline, css_class: "w-5 h-5", **attrs)
+    inner = HeroiconsHelper.svg_inner(name, variant)
+    return "" unless inner
+
+    base = variant.to_sym == :solid ?
+      { fill: "currentColor" } :
+      { fill: "none", stroke: "currentColor", "stroke-width": "1.5" }
+
+    tag.svg(inner, viewBox: "0 0 24 24", xmlns: "http://www.w3.org/2000/svg",
+            "aria-hidden": "true", class: css_class, **base, **attrs)
+  end
+
+  # Inner markup (the <path>s) of a vendored icon, memoized. nil for unknown names.
+  def self.svg_inner(name, variant)
+    @cache ||= {}
+    key = [variant.to_sym, name.to_s]
+    return @cache[key] if @cache.key?(key)
+
+    file = File.join(ICONS_ROOT, variant.to_s, "#{sanitize(name)}.svg")
+    @cache[key] = File.exist?(file) ? (File.read(file)[%r{<svg[^>]*>(.*)</svg>}m, 1] || "").html_safe : nil
+  end
+
+  # Sorted icon names available for a variant (used by the design system page).
+  def self.names(variant = :outline)
+    Dir.glob(File.join(ICONS_ROOT, variant.to_s, "*.svg")).map { |f| File.basename(f, ".svg") }.sort
+  end
+
+  # Names are sometimes app- or param-supplied; never let one escape the icons dir.
+  def self.sanitize(name)
+    name.to_s.gsub(/[^a-z0-9\-]/i, "")
+  end
+end
+
+import { Controller } from "@hotwired/stimulus"
+
+// Copies its text value to the clipboard.
+export default class extends Controller {
+  static values = { text: String }
+
+  copy() {
+    navigator.clipboard.writeText(this.textValue)
+  }
+}
+
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["input", "dropdown", "hint"]
+  connect() {
+    this.fit()
+    this._observer = new ResizeObserver(() => this.fit())
+    this._observer.observe(this.element.parentElement)
+  }
+
+  disconnect() {
+    this._observer?.disconnect()
+  }
+
+  fit() {
+    const el = this.element
+    el.style.fontSize = ""
+    el.style.whiteSpace = "nowrap"
+
+    const max = parseFloat(getComputedStyle(el).fontSize)
+    let size = max
+
+    while (el.scrollWidth > el.clientWidth && size > 10) {
+      size -= 0.5
+      el.style.fontSize = `${size}px`
+    }
+  }
+}
+
+import { Controller } from "@hotwired/stimulus"
+
+export default class extends Controller {
+  static targets = ["input", "dropdown", "hint", "item"]
+  static values = { url: String }
 
   connect() {
     this.debounceTimer = null
@@ -508,7 +604,7 @@ export default class extends Controller {
         return
       case "Enter":
         if (this.selectedIndex >= 0) {
-          const target = this.items[this.selectedIndex]
+          const target = this.itemTargets[this.selectedIndex]
           if (target) {
             event.preventDefault()
             target.click()
@@ -523,7 +619,7 @@ export default class extends Controller {
       this.close()
       return
     }
-    this.frame.src = `/fusion_global_search?q=${encodeURIComponent(query)}`
+    this.frame.src = `${this.urlValue}?q=${encodeURIComponent(query)}`
     this.open()
   }
 
@@ -538,7 +634,7 @@ export default class extends Controller {
 
   onFrameLoad() {
     this.selectedIndex = -1
-    this.items.forEach((el) => el.removeAttribute("aria-selected"))
+    this.itemTargets.forEach((el) => el.removeAttribute("aria-selected"))
   }
 
   onDocClick(event) {
@@ -559,7 +655,7 @@ export default class extends Controller {
   }
 
   highlight(index) {
-    const items = this.items
+    const items = this.itemTargets
     if (items.length === 0) {
       this.selectedIndex = -1
       return
@@ -578,93 +674,597 @@ export default class extends Controller {
   get frame() {
     return this.dropdownTarget.querySelector("turbo-frame")
   }
+}
 
-  get items() {
-    return Array.from(this.element.querySelectorAll("[data-fusion-global-search-target='item']"))
+import { Controller } from "@hotwired/stimulus"
+
+// Slides in from the right on open and back out on close. Animated here rather than in a
+// stylesheet because this gem ships CSS only as generator templates: a keyframe would
+// reach new apps and never the installed ones, and close() waits for the animation to
+// finish — one that never runs would leave the bar with no way to shut.
+const SLIDE = [
+  { opacity: 0, transform: "translateX(16px)" },
+  { opacity: 1, transform: "none" }
+]
+
+// Global search is hidden below md rather than absent, so the magnifier reveals the input
+// that is already on the page and already wired — there is no second search.
+//
+// Opening hides the rest of the bar rather than covering it. An overlay would leave the
+// logo and the user menu underneath, still tabbable and still read aloud.
+export default class extends Controller {
+  static targets = ["panel"]
+
+  open() {
+    this.panelTarget.getAnimations().forEach((animation) => animation.cancel())
+    this.element.setAttribute("data-searching", "")
+    this.panelTarget.animate(SLIDE, this.timing(300, "ease-out"))
+    this.panelTarget.querySelector("input").focus()
+  }
+
+  // The bar has to stay in the layout until the fade finishes, so the attribute comes off
+  // after it rather than on the click. Reopening cancels the fade, which rejects here and
+  // leaves the bar open. Above md there is nothing to close, and Escape reaches this from
+  // the desktop search box.
+  async close() {
+    if (!this.element.hasAttribute("data-searching")) return
+
+    const fade = this.panelTarget.animate(SLIDE, {
+      ...this.timing(200, "ease-in"), direction: "reverse", fill: "forwards"
+    })
+
+    try {
+      await fade.finished
+    } catch {
+      return
+    }
+
+    this.element.removeAttribute("data-searching")
+    fade.cancel()
+  }
+
+  // Motion a reader asked not to see is collapsed rather than skipped, so close() still
+  // has something to wait on.
+  timing(duration, easing) {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    return { duration: still ? 0 : duration, easing }
   }
 }
-<% if AutoController.searchable_resources.any? %>
-  <div class="relative w-[40rem] lg:w-[56rem] xl:w-[64rem]" data-controller="fusion-global-search">
-    <div class="relative">
-      <%= heroicon "magnifying-glass", css_class: "absolute left-5 top-1/2 -translate-y-1/2 w-6 h-6 opacity-60 pointer-events-none" %>
-      <input type="text"
-             placeholder="Search…"
-             autocomplete="off"
-             class="input input-bordered w-full h-14 pl-14 pr-14 rounded-full text-lg"
-             data-fusion-global-search-target="input"
-             data-action="input->fusion-global-search#input keydown->fusion-global-search#keydown" />
-      <kbd class="kbd kbd-lg absolute right-3 top-1/2 -translate-y-1/2 opacity-60 pointer-events-none"
-           data-fusion-global-search-target="hint">/</kbd>
-    </div>
 
-    <div class="absolute z-50 mt-2 w-full bg-base-100 rounded-lg border border-base-300 shadow-lg max-h-[32rem] overflow-auto hidden"
-         data-fusion-global-search-target="dropdown">
-      <%= turbo_frame_tag "fusion_global_search_results" %>
+import { Controller } from "@hotwired/stimulus"
+
+export default class extends Controller {
+  static targets = ["dialog", "frame", "select"]
+  static values = { url: String }
+
+  open() {
+    this.frameTarget.src = this.urlValue
+    this.dialogTarget.showModal()
+  }
+
+  close() {
+    this.dialogTarget.close()
+  }
+
+  dialogClosed() {
+    this.frameTarget.removeAttribute("src")
+    this.frameTarget.innerHTML = ""
+  }
+
+  handleFrameLoad() {
+    const success = this.frameTarget.querySelector("[data-created-id]")
+    if (success) {
+      const option = new Option(success.dataset.createdDisplay, success.dataset.createdId, true, true)
+      this.selectTarget.add(option)
+      this.selectTarget.value = success.dataset.createdId
+      this.close()
+    }
+  }
+}
+
+import { Controller } from "@hotwired/stimulus"
+import { Turbo } from "@hotwired/turbo-rails"
+
+export default class extends Controller {
+  static values = { url: String }
+
+  visit(event) {
+    if (event.target.closest("a, button")) return
+    Turbo.visit(this.urlValue)
+  }
+}
+
+import { Controller } from "@hotwired/stimulus"
+import { Turbo } from "@hotwired/turbo-rails"
+
+export default class extends Controller {
+  static values = { url: String, min: { type: Number, default: 3 } }
+  static targets = ["table", "spinner", "cards", "tableButton", "cardsButton"]
+
+  connect() {
+    this.timeout = null
+    if (localStorage.getItem("auto:view") === "cards") this.#activateCards()
+
+    const frame = this.element.closest("turbo-frame")
+    const wantsFocus = frame
+      ? frame.dataset.focusSearch === "true"
+      : sessionStorage.getItem("auto:focusSearch") === "true"
+    if (frame && wantsFocus) delete frame.dataset.focusSearch
+    if (!frame && wantsFocus) sessionStorage.removeItem("auto:focusSearch")
+    if (wantsFocus) requestAnimationFrame(() => this.#focusInput())
+  }
+
+  input() {
+    clearTimeout(this.timeout)
+    this.timeout = setTimeout(() => this.submit(), 300)
+  }
+
+  blur() {
+    clearTimeout(this.timeout)
+    this.submit()
+  }
+
+  change() {
+    clearTimeout(this.timeout)
+    this.submit({ enforceQueryMinimum: false })
+  }
+
+  showTable() {
+    localStorage.setItem("auto:view", "table")
+    this.#activateTable()
+  }
+
+  showCards() {
+    localStorage.setItem("auto:view", "cards")
+    this.#activateCards()
+  }
+
+  submit({ enforceQueryMinimum = true } = {}) {
+    const input = this.element.querySelector("input[name=q]")
+    const query = input ? input.value.trim() : ""
+    if (enforceQueryMinimum && query.length > 0 && query.length < this.minValue) return
+
+    const frame = this.element.closest("turbo-frame")
+    const sourceUrl = frame?.src
+      ? new URL(frame.src, window.location.origin)
+      : new URL(window.location.href)
+    const params = new URLSearchParams(sourceUrl.search)
+    if (input) {
+      if (query.length === 0) params.delete("q")
+      else params.set("q", query)
+    }
+    this.element.querySelectorAll("select[name]").forEach((select) => {
+      if (select.value === "") params.delete(select.name)
+      else params.set(select.name, select.value)
+    })
+    params.delete("page")
+
+    const qs = params.toString()
+    const url = this.urlValue + (qs ? `?${qs}` : "")
+
+    const currentUrl = frame?.src
+      ? this.#pathAndQuery(frame.src)
+      : window.location.pathname + window.location.search
+    if (url === currentUrl) return
+
+    if (this.hasTableTarget) this.tableTarget.classList.add("hidden")
+    if (this.hasCardsTarget) this.cardsTarget.classList.add("hidden")
+    if (this.hasSpinnerTarget) this.spinnerTarget.classList.remove("hidden")
+
+    if (frame) {
+      frame.dataset.focusSearch = "true"
+      frame.src = url
+    } else {
+      sessionStorage.setItem("auto:focusSearch", "true")
+      requestAnimationFrame(() => Turbo.visit(url))
+    }
+  }
+
+  #pathAndQuery(href) {
+    const u = new URL(href, window.location.origin)
+    return u.pathname + u.search
+  }
+
+  #focusInput() {
+    const input = this.element.querySelector("input[name=q]")
+    if (!input) return
+    input.focus()
+    const len = input.value.length
+    input.setSelectionRange(len, len)
+  }
+
+  #activateTable() {
+    if (this.hasTableTarget) this.tableTarget.classList.remove("hidden")
+    if (this.hasCardsTarget) this.cardsTarget.classList.add("hidden")
+    if (this.hasTableButtonTarget) this.tableButtonTarget.classList.add("btn-active")
+    if (this.hasCardsButtonTarget) this.cardsButtonTarget.classList.remove("btn-active")
+  }
+
+  #activateCards() {
+    if (this.hasTableTarget) this.tableTarget.classList.add("hidden")
+    if (this.hasCardsTarget) this.cardsTarget.classList.remove("hidden")
+    if (this.hasTableButtonTarget) this.tableButtonTarget.classList.remove("btn-active")
+    if (this.hasCardsButtonTarget) this.cardsButtonTarget.classList.add("btn-active")
+  }
+}
+
+import { Controller } from "@hotwired/stimulus"
+
+export default class extends Controller {
+  static targets = ["sidebar"]
+
+  toggle() {
+    this.sidebarTarget.classList.toggle("-translate-x-full")
+  }
+
+  close(event) {
+    if (!this.sidebarTarget.contains(event.target)) {
+      this.sidebarTarget.classList.add("-translate-x-full")
+    }
+  }
+}
+
+import { Controller } from "@hotwired/stimulus"
+
+export default class extends Controller {
+  static targets = ["btn", "panel"]
+
+  connect() {
+    const tab = new URLSearchParams(window.location.search).get("tab") || window.location.hash.slice(1)
+    if (tab) {
+      const panel = this.panelTargets.find(p => p.id === `tab-${tab}`)
+      if (panel) {
+        const index = this.panelTargets.indexOf(panel)
+        this.select(index)
+        return
+      }
+    }
+    this.select(0)
+  }
+
+  switch(event) {
+    this.activate(this.btnTargets.indexOf(event.currentTarget))
+  }
+
+  prev(event) {
+    event.preventDefault()
+    this.move(-1)
+  }
+
+  next(event) {
+    event.preventDefault()
+    this.move(1)
+  }
+
+  move(delta) {
+    const focused = this.btnTargets.indexOf(document.activeElement)
+    const from = focused === -1 ? this.currentIndex : focused
+    const count = this.btnTargets.length
+    const index = ((from + delta) % count + count) % count
+    this.activate(index)
+    this.btnTargets[index].focus()
+  }
+
+  activate(index) {
+    this.select(index)
+    const panelId = this.panelTargets[index]?.id?.replace("tab-", "")
+    if (panelId) {
+      history.replaceState(null, "", `#${panelId}`)
+    }
+  }
+
+  select(index) {
+    this.currentIndex = index
+    this.btnTargets.forEach((btn, i) => {
+      const active = i === index
+      btn.tabIndex = active ? 0 : -1
+      btn.setAttribute("aria-selected", active ? "true" : "false")
+      if (active) {
+        btn.classList.add("border-base-content", "text-base-content")
+        btn.classList.remove("border-transparent", "text-base-content/60")
+      } else {
+        btn.classList.remove("border-base-content", "text-base-content")
+        btn.classList.add("border-transparent", "text-base-content/60")
+      }
+    })
+    this.panelTargets.forEach((panel, i) => {
+      panel.classList.toggle("hidden", i !== index)
+    })
+    const activePanel = this.panelTargets[index]
+    if (activePanel) {
+      activePanel.querySelectorAll('turbo-frame[loading="lazy"]').forEach(frame => {
+        frame.loading = "eager"
+      })
+    }
+  }
+}
+
+import { Controller } from "@hotwired/stimulus"
+
+// Applies a theme and remembers it in localStorage["theme"], which the host app's
+// layout head script reads back on the next page load.
+//
+// "system" is spelled by removing the key: currentTheme then falls back to the OS
+// preference, which is the same fallback the head script makes. A page offering the
+// choice as a set of buttons can declare each one an option target to have the
+// current one marked.
+export default class extends Controller {
+  static targets = ["icon", "option"]
+
+  connect() {
+    this.applyTheme(this.currentTheme)
+    this.#markChosen()
+  }
+
+  switch(event) {
+    const choice = this.#choiceFor(event.currentTarget)
+
+    if (choice === "system") {
+      localStorage.removeItem("theme")
+    } else {
+      localStorage.setItem("theme", choice)
+    }
+
+    this.applyTheme(this.currentTheme)
+    this.#markChosen()
+  }
+
+  applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme)
+  }
+
+  get currentTheme() {
+    return this.storedTheme ||
+      (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
+  }
+
+  get storedTheme() {
+    return localStorage.getItem("theme")
+  }
+
+  // A Stimulus action param, because daisyUI reads data-theme itself to scope a theme
+  // to an element — a button that spells its choice that way renders in it. The older
+  // data-theme spelling still works.
+  #choiceFor(element) {
+    return element.dataset.themeChoiceParam || element.dataset.theme
+  }
+
+  #markChosen() {
+    const chosen = this.storedTheme || "system"
+
+    this.optionTargets.forEach(option => {
+      option.classList.toggle("btn-active", this.#choiceFor(option) === chosen)
+    })
+  }
+}
+
+import { Controller } from "@hotwired/stimulus"
+
+export default class extends Controller {
+  connect() {
+    this.timeout = setTimeout(() => {
+      this.element.style.transition = "opacity 0.5s ease, transform 0.5s ease"
+      this.element.style.opacity = "0"
+      this.element.style.transform = "translateY(-1rem)"
+      this.element.addEventListener("transitionend", () => this.element.remove(), { once: true })
+    }, 2500)
+  }
+
+  disconnect() {
+    clearTimeout(this.timeout)
+  }
+}
+
+<%# Extension hook: the show view renders this before the Edit/Delete buttons.
+    Apps add resource-specific actions by shipping their own
+    app/views/<controller_path>/_additional_action_buttons.html.erb —
+    partial lookup resolves the controller's prefix before this "auto" default. %>
+
+<% display_method = display_method_for(association.klass) %>
+<% new_url = inline_new_url_for(association.klass) %>
+<%# A form fetched into a nested-new dialog arrives as a frame request, so prefixing
+    with that frame's id keeps ids unique when a form nests a form of the same type. %>
+<% frame_id = "#{turbo_frame_request_id || "inline_new"}_#{association.name}" %>
+<div <%= "data-controller=nested-new data-nested-new-url-value=#{new_url}" if new_url %>>
+  <%= field label: controller_model.human_attribute_name(association.name) do %>
+    <div class="flex items-center gap-2">
+      <%= form.collection_select association.foreign_key, AutoController::Authorizable.visible(association.klass.all), :id, display_method, { prompt: "Select #{display_name_for(association.klass).downcase}" }, class: "select w-full", data: { nested_new_target: "select" } %>
+      <% if new_url %>
+        <button type="button" data-action="nested-new#open" class="btn btn-sm btn-circle btn-outline shrink-0" aria-label="New <%= display_name_for(association.klass).downcase %>">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+        </button>
+      <% end %>
     </div>
+  <% end %>
+  <% if new_url %>
+    <dialog data-nested-new-target="dialog" data-action="close->nested-new#dialogClosed" class="modal">
+      <div class="modal-box">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="font-bold text-lg">New <%= display_name_for(association.klass).downcase %></h3>
+          <button type="button" data-action="nested-new#close" class="btn btn-sm btn-circle btn-ghost" aria-label="Close">✕</button>
+        </div>
+        <turbo-frame id="<%= frame_id %>" data-nested-new-target="frame" data-action="turbo:frame-load->nested-new#handleFrameLoad">
+        </turbo-frame>
+      </div>
+      <div class="modal-backdrop" data-action="click->nested-new#close"></div>
+    </dialog>
+  <% end %>
+</div>
+
+<%= button "Back", url: url, variant: :ghost, size: :sm, icon: "back" %>
+
+<%= breadcrumbs(crumbs) %>
+
+<% records ||= [] %>
+<% parent ||= nil %>
+
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+  <% records.each do |record| %>
+    <%= card(title: card_cell(record, column_names.first) || "—", url: record_path_for(record, parent: parent)) do %>
+      <% column_names.drop(1).each do |attribute_name| %>
+        <div>
+          <div class="text-xs text-base-content/50 uppercase tracking-wide mb-0.5"><%= column_header_for(model, attribute_name) %></div>
+          <div class="text-sm"><%= card_cell(record, attribute_name) %></div>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% if records.empty? %>
+    <div class="col-span-full text-center text-base-content/50 italic py-6">
+      No <%= display_name_for(model).pluralize.downcase %> yet.
+    </div>
+  <% end %>
+</div>
+
+<div id="tab-<%= association.name %>" data-tabs-target="panel" class="hidden">
+<%# A model can draw its own tab: app/views/comments/_tab.html.erb replaces the
+    heading, the New button and the list, and is given the parent record. %>
+<% tab_partial = "#{association.klass.model_name.collection}/tab" %>
+<% if lookup_context.exists?(tab_partial, [], true) %>
+  <%= render tab_partial, parent: resource, association: association %>
+<% else %>
+  <% new_path = nested_new_path_for(resource, association) %>
+  <div class="flex items-center justify-between mb-3">
+    <h3 class="font-bold text-lg"><%= display_name_for(association.klass).pluralize %></h3>
+    <% if new_path && authorized_to_create?(association.klass) %>
+      <%= link_to new_path, class: "btn btn-primary btn-sm rounded-2xl" do %>
+        <%= render "auto/icons/plus" %>
+        New <%= display_name_for(association.klass).downcase %>
+      <% end %>
+    <% end %>
+  </div>
+  <% nested_index_path = nested_index_path_for(resource, association) %>
+  <% if nested_index_path %>
+    <%= turbo_frame_tag collection_frame_id_for(association.klass), src: nested_index_path, loading: "lazy" do %>
+      <div class="flex items-center justify-center py-20">
+        <span class="loading loading-spinner loading-lg"></span>
+      </div>
+    <% end %>
+  <% else %>
+    <% collection_partial = collection_partial_for(association) %>
+    <% if lookup_context.exists?(collection_partial, [], true) %>
+      <%= render partial: collection_partial, collection: resource.public_send(association.name) %>
+    <% else %>
+      <%= render "collection", model: association.klass, records: resource.public_send(association.name), attribute_names: child_attribute_names_for(association), parent: resource %>
+    <% end %>
+  <% end %>
+<% end %>
+</div>
+
+<% parent ||= nil %>
+<% pagination ||= nil %>
+<% column_names = table_columns_for(model, attribute_names || []) %>
+<% filter_url = search_form_url(model, parent: parent) %>
+<% item_partial = custom_item_partial_for(model) %>
+<% custom_partial = lookup_context.exists?(item_partial, [], true) %>
+
+<div data-controller="search" data-search-url-value="<%= filter_url %>">
+
+<% if filter_url %>
+  <%= render "search_bar", filter_url: filter_url, model: model, toggle: !custom_partial %>
+<% end %>
+
+<%# An app's own item partial is one card among many, so it gets the grid of the
+    cards view, and no table to switch to. %>
+<% if custom_partial %>
+  <div data-search-target="table" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+    <% if records.any? %>
+      <%= render partial: "/#{item_partial}", collection: records, as: model.model_name.element.to_sym, cached: ->(record) { [ record, cache_viewer_for(model) ] } %>
+    <% else %>
+      <p class="col-span-full text-center text-base-content/50 italic py-6">No <%= display_name_for(model).pluralize.downcase %> yet.</p>
+    <% end %>
+  </div>
+<% else %>
+  <div data-search-target="table">
+    <%= render "table", model: model, records: records, column_names: column_names, parent: parent %>
+  </div>
+
+  <div data-search-target="cards" class="hidden">
+    <%= render "cards", model: model, records: records, column_names: column_names, parent: parent %>
   </div>
 <% end %>
-<% if AutoController.searchable_resources.any? %>
-  <div class="relative w-[32rem] lg:w-[44rem] xl:w-[52rem]" data-controller="fusion-global-search">
-    <div class="relative">
-      <%= heroicon "magnifying-glass", css_class: "absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 opacity-60 pointer-events-none" %>
-      <input type="text"
-             placeholder="Search…"
-             autocomplete="off"
-             class="input input-bordered w-full h-12 pl-12 pr-12 rounded-full text-base"
-             data-fusion-global-search-target="input"
-             data-action="input->fusion-global-search#input keydown->fusion-global-search#keydown" />
-      <kbd class="kbd absolute right-3 top-1/2 -translate-y-1/2 opacity-60 pointer-events-none"
-           data-fusion-global-search-target="hint">/</kbd>
-    </div>
 
-    <div class="absolute z-50 mt-2 w-full bg-base-100 rounded-lg border border-base-300 shadow-lg max-h-[32rem] overflow-auto hidden"
-         data-fusion-global-search-target="dropdown">
-      <%= turbo_frame_tag "fusion_global_search_results" %>
-    </div>
+<%= render "pagination", pagination: pagination %>
+
+</div>
+
+<% attribute_names = table_columns_for(controller_model, local_assigns.fetch(:attribute_names, permitted_attributes)) %>
+<% cols = local_assigns.fetch(:cols, 1) %>
+<% heading = local_assigns.fetch(:heading, nil) %>
+<%= section heading do %>
+  <div class="grid grid-cols-1 sm:grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-x-6 gap-y-8" style="--cols: <%= cols %>">
+    <% attribute_names.each do |attribute_name| %>
+      <%= detail_field(resource, attribute_name) %>
+    <% end %>
   </div>
 <% end %>
-<% if AutoController.searchable_resources.any? %>
-  <div class="relative w-[30rem]" data-controller="fusion-global-search">
-    <div class="relative">
-      <%= heroicon "magnifying-glass", css_class: "absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 opacity-60 pointer-events-none" %>
-      <input type="text"
-             placeholder="Search…"
-             autocomplete="off"
-             class="input input-bordered w-full pl-9 pr-9 rounded-full"
-             data-fusion-global-search-target="input"
-             data-action="input->fusion-global-search#input keydown->fusion-global-search#keydown" />
-      <kbd class="kbd kbd-sm absolute right-3 top-1/2 -translate-y-1/2 opacity-60 pointer-events-none"
-           data-fusion-global-search-target="hint">/</kbd>
-    </div>
 
-    <div class="absolute z-50 mt-2 w-full bg-base-100 rounded-lg border border-base-300 shadow-lg max-h-[32rem] overflow-auto hidden"
-         data-fusion-global-search-target="dropdown">
-      <%= turbo_frame_tag "fusion_global_search_results" %>
+<% if resource.errors.any? %>
+  <%= alert_box type: :error, icon: "alert", class: "mt-3" do %>
+    <div>
+      <h2><%= pluralize(resource.errors.count, "error") %> prohibited this <%= resource_name.downcase %> from being saved:</h2>
+      <ul class="list-disc ml-5 mt-2">
+        <% resource.errors.each do |error| %>
+          <li><%= error.full_message %></li>
+        <% end %>
+      </ul>
     </div>
+  <% end %>
+<% end %>
+
+<%# Scoped to the controller's model, not the record's class: an STI record answers
+    with its subclass (a chosen type on create, a found subclass on edit), which would
+    rename every param away from what resource_params requires. %>
+<%= form_with model: resource, scope: controller_model.model_name.param_key, url: (resource.persisted? ? url_for(action: :update, id: resource) : url_for(action: :create)) do |form| %>
+  <%= hidden_field_tag :inline, 1 if params[:inline].present? %>
+  <%= render "errors", resource: resource %>
+
+  <% if field_groups_provided? %>
+    <div class="space-y-8">
+      <% field_groups.each do |group_name, group_attrs| %>
+        <%= render "form_panel", form: form, attribute_names: group_attrs & permitted_attributes, heading: group_name.to_s.titleize %>
+      <% end %>
+      <%= render "form_panel", form: form, attribute_names: ungrouped_attributes if ungrouped_attributes.any? %>
+    </div>
+  <% else %>
+    <%= render "form_panel", form: form, attribute_names: permitted_attributes %>
+  <% end %>
+
+  <div class="flex justify-end gap-2 mt-4">
+    <% if params[:inline].present? %>
+      <%= button "Cancel", variant: :ghost, type: "button", data: { action: "nested-new#close" } %>
+    <% else %>
+      <%= button "Cancel", url: cancel_url, variant: :ghost %>
+    <% end %>
+    <%= button variant: :primary, type: "submit", icon: "check" do %>
+      <%= submit_label || "#{resource.persisted? ? "Update" : "Create"} #{resource_name}" %>
+    <% end %>
   </div>
 <% end %>
-<% if AutoController.searchable_resources.any? %>
-  <div class="relative w-[30rem]" data-controller="fusion-global-search">
-    <label class="input input-bordered flex items-center gap-2 rounded-full bg-base-100">
-      <%= heroicon "magnifying-glass", css_class: "w-4 h-4 opacity-70 shrink-0" %>
-      <input type="text"
-             placeholder="Search…"
-             autocomplete="off"
-             class="grow"
-             data-fusion-global-search-target="input"
-             data-action="input->fusion-global-search#input keydown->fusion-global-search#keydown" />
-      <kbd class="kbd kbd-sm opacity-70 shrink-0"
-           data-fusion-global-search-target="hint">/</kbd>
-    </label>
 
-    <div class="absolute z-50 mt-2 w-full bg-base-100 rounded-lg border border-base-300 shadow-lg max-h-[32rem] overflow-auto hidden"
-         data-fusion-global-search-target="dropdown">
-      <%= turbo_frame_tag "fusion_global_search_results" %>
+<% heading = local_assigns.fetch(:heading, nil) %>
+<%# A group with nothing this user may edit is left off the form, heading and all. %>
+<% fields = form_attributes_for(controller_model, attribute_names, record: resource) %>
+<% if fields.any? %>
+  <%= section heading do %>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+      <% fields.each do |attribute_name, association| %>
+        <div>
+          <% if association %>
+            <%= render "association_field", form: form, association: association %>
+          <% else %>
+            <%= auto_field(form, attribute_name) %>
+          <% end %>
+        </div>
+      <% end %>
     </div>
-  </div>
+  <% end %>
 <% end %>
+
 <% if AutoController.searchable_resources.any? %>
-  <div class="relative w-[30rem]" data-controller="fusion-global-search">
+  <div class="relative w-full md:w-[30rem]" data-controller="fusion-global-search" data-fusion-global-search-url-value="<%= fusion_global_search_path %>">
     <label class="input input-bordered flex items-center gap-2 rounded-full bg-base-100 w-full">
       <%= heroicon "magnifying-glass", css_class: "w-4 h-4 opacity-70 shrink-0" %>
       <input type="text"
@@ -683,3 +1283,724 @@ export default class extends Controller {
     </div>
   </div>
 <% end %>
+
+<% if notice = flash[:notice] %>
+  <% if local_assigns[:inline] %>
+    <%= alert_box notice, type: :success, icon: "success", class: "py-1 px-3 text-sm", id: "notice", data: { controller: "toast" } %>
+  <% else %>
+    <%= alert_box notice, type: :success, icon: "success", class: "mb-5", id: "notice", data: { controller: "toast" } %>
+  <% end %>
+<% end %>
+
+<%= pagination_nav(pagination) %>
+
+<div class="flex flex-col md:flex-row gap-4 items-center justify-between mb-6">
+  <div class="w-full md:w-1/4">
+    <label class="input input-bordered input-sm flex items-center gap-2 rounded-full bg-base-100">
+      <%= heroicon "magnifying-glass", css_class: "w-4 h-4 opacity-70 shrink-0" %>
+      <input type="text" name="q" value="<%= params[:q] %>" class="grow" placeholder="Search <%= display_name_for(model).pluralize.downcase %>..."
+             data-action="input->search#input blur->search#blur" />
+    </label>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <% model.defined_enums.each do |enum_name, mapping| %>
+      <% current_value = params[enum_name] %>
+      <select name="<%= enum_name %>" class="select select-sm select-bordered rounded-full shrink-0" style="width: auto;"
+              data-action="change->search#change">
+        <option value="" <%= 'selected' unless current_value.present? %>>All <%= enum_name.humanize.pluralize %></option>
+        <% mapping.each_key do |key| %>
+          <option value="<%= key %>" <%= 'selected' if current_value == key %>>
+            <%= key.humanize %>
+          </option>
+        <% end %>
+      </select>
+    <% end %>
+
+    <% if local_assigns.fetch(:toggle, true) %>
+    <div class="join border border-base-300 rounded-lg overflow-hidden flex items-center shrink-0">
+      <button class="btn btn-ghost btn-sm btn-square join-item btn-active flex items-center justify-center shrink-0"
+              title="Table view"
+              data-search-target="tableButton"
+              data-action="click->search#showTable">
+        <%= heroicon "table-cells", css_class: "w-4 h-4" %>
+      </button>
+      <button class="btn btn-ghost btn-sm btn-square join-item flex items-center justify-center shrink-0"
+              title="Card view"
+              data-search-target="cardsButton"
+              data-action="click->search#showCards">
+        <%= heroicon "squares-2x2", css_class: "w-4 h-4" %>
+      </button>
+    </div>
+    <% end %>
+  </div>
+</div>
+
+<div data-search-target="spinner" class="hidden flex items-center justify-center py-20">
+  <span class="loading loading-spinner loading-lg"></span>
+</div>
+
+<% attribute_names = system_attributes_for(resource.class) %>
+<% if attribute_names.any? %>
+  <div class="card card-border bg-base-100 mt-6">
+    <div class="card-body p-0">
+      <details class="collapse collapse-arrow">
+        <summary class="collapse-title text-sm font-medium text-base-content/60 min-h-0 py-3 px-6">
+          System Information
+        </summary>
+        <div class="collapse-content px-6 pb-4">
+          <dl class="grid grid-cols-1 sm:grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-4 pt-2" style="--cols: <%= attribute_names.size %>">
+            <% attribute_names.each do |attribute_name| %>
+              <%= system_field(resource, attribute_name) %>
+            <% end %>
+          </dl>
+        </div>
+      </details>
+    </div>
+  </div>
+<% end %>
+
+<% records ||= [] %>
+<% parent ||= nil %>
+
+<%= table columns: column_names.map { |attribute_name| column_header_for(model, attribute_name) } do %>
+  <% records.each do |record| %>
+    <%# Key the row on its controller and parent, not the record alone: the row-link URL
+        (record_path_for) and the column set both depend on which controller is rendering
+        and whether it's nested. Without them, a model exposed by both a top-level and a
+        nested auto-controller shares one cached <tr> across both — whichever renders first
+        wins, poisoning the other's links. The viewer joins the key for a model
+        that guards fields, since a row then differs by who is looking. %>
+    <% cache [ controller.controller_path, parent, record, cache_viewer_for(model) ] do %>
+      <% record_path = record_path_for(record, parent: parent) %>
+      <tr class="<%= 'hover:bg-highlight cursor-pointer' if record_path %>" <% if record_path %>data-controller="row-link" data-row-link-url-value="<%= record_path %>" data-action="click->row-link#visit"<% end %>>
+        <% column_names.each_with_index do |attribute_name, index| %>
+          <%= table_cell(record, attribute_name, first_column: index == 0) %>
+        <% end %>
+      </tr>
+    <% end %>
+  <% end %>
+  <% if records.empty? %>
+    <tr>
+      <td colspan="<%= column_names.size %>" class="text-center text-base-content/50 italic py-6">
+        No <%= display_name_for(model).pluralize.downcase %> yet.
+      </td>
+    </tr>
+  <% end %>
+<% end %>
+
+<%# A replaced page picks its tabs: render "tabs", only: %i[change_log approvals]. The
+    associations come in the order given, and the Details tab is left out. %>
+<% associations = local_assigns[:only] ? Array(only).filter_map { |name| viewable_has_many_associations.find { it.name == name.to_sym } } : viewable_has_many_associations %>
+<% details = local_assigns[:only].nil? && (key_info_provided? || field_groups_provided?) %>
+<div class="mt-8" data-controller="tabs">
+  <div class="border-b border-base-300 mb-4">
+    <div class="flex flex-wrap gap-1 -mb-px" role="tablist">
+      <% if details %>
+        <%= tab_button label: "Details" %>
+      <% end %>
+      <% associations.each do |association| %>
+        <%= tab_button label: display_name_for(association.klass).pluralize, badge: number_with_delimiter(association_count_for(resource, association)) %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if details %>
+    <div id="tab-details" data-tabs-target="panel" class="hidden pt-8">
+      <% if field_groups_provided? %>
+        <div class="space-y-8">
+          <% field_groups.each do |group_name, group_attrs| %>
+            <%= render "details", attribute_names: group_attrs, heading: group_name.to_s.titleize, cols: 2 %>
+          <% end %>
+          <%= render "details", attribute_names: ungrouped_attributes, cols: 2 if ungrouped_attributes.any? %>
+        </div>
+      <% else %>
+        <%= render "details", cols: 2 %>
+      <% end %>
+      <%= render "system_info" %>
+    </div>
+  <% end %>
+
+  <% associations.each do |association| %>
+    <%= render "child_tab", association: association %>
+  <% end %>
+</div>
+
+<%# locals: message, type, icon, opts, body %>
+<% opts = (opts || {}).dup %>
+<% extra_class = opts.delete(:class) %>
+<%= tag.div role: "alert", class: class_names("alert", "alert-#{type}", "rounded-2xl", extra_class), **opts do %>
+  <% if icon %><%= render "auto/icons/#{icon}" %><% end %>
+  <%= body || tag.span(message) %>
+<% end %>
+
+<%# locals: text, color, size %>
+<span class="<%= class_names("badge", "badge-#{size}", ("badge-#{color}" if color), "rounded-full") %>"><%= text %></span>
+
+<%# locals: crumbs — array of [label, url] (url may be nil for the current page) %>
+<div class="breadcrumbs text-sm">
+  <ul>
+    <% crumbs.each do |label, url| %>
+      <li>
+        <% if url %>
+          <%= link_to label, url %>
+        <% else %>
+          <%= label %>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+</div>
+
+<%# locals: label, url, method, variant, size, icon, type, opts, body %>
+<% variants = Array(variant).compact %>
+<% classes = class_names("btn", variants.map { |v| "btn-#{v}" }, ("btn-#{size}" unless size.nil? || size.to_s == "md"), "rounded-2xl") %>
+<% inner = capture do %><% if icon %><%= render "auto/icons/#{icon}" %><% end %><%= body || label %><% end %>
+<% if method %>
+  <%= button_to url, method: method, class: classes, **opts do %><%= inner %><% end %>
+<% elsif url %>
+  <%= link_to inner, url, class: classes, **opts %>
+<% else %>
+  <%= button_tag inner, type: (type || "button"), class: classes, **opts %>
+<% end %>
+
+<%# locals: title, url, image, body %>
+<div class="card bg-base-100 border border-base-content/12 rounded-box transition-all duration-200 hover:-translate-y-1 hover:shadow-lg hover:bg-highlight<%= ' cursor-pointer' if url %>"
+     <% if url %>data-controller="row-link" data-row-link-url-value="<%= url %>" data-action="click->row-link#visit"<% end %>>
+  <% if image %><figure><%= image_tag image %></figure><% end %>
+  <div class="card-body p-4 gap-3">
+    <% if title %><h3 class="card-title text-base font-semibold w-full" data-controller="fit-text"><%= title %></h3><% end %>
+    <%= body %>
+  </div>
+</div>
+
+<div class="space-y-3">
+  <div><%= preview %></div>
+  <pre class="bg-base-200 text-base-content/80 rounded-lg p-5 overflow-x-auto text-xs leading-relaxed"><code><%= code %></code></pre>
+  <% if options.present? %>
+    <p class="text-xs text-base-content/60"><span class="font-semibold text-base-content/80">Options:</span> <%= options %></p>
+  <% end %>
+</div>
+
+<%# locals: label, body %>
+<fieldset class="fieldset">
+  <legend class="text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= label %></legend>
+  <%= body %>
+</fieldset>
+
+<%# locals: pagination — hash with :current_page, :has_prev, :has_next %>
+<% return unless pagination && (pagination[:has_prev] || pagination[:has_next]) %>
+<% current_page = pagination[:current_page] %>
+
+<div class="flex justify-center mt-4">
+  <div class="join">
+    <% if pagination[:has_prev] %>
+      <%= link_to "Previous", url_for(request.query_parameters.merge("page" => current_page - 1)), class: "join-item btn btn-sm" %>
+    <% else %>
+      <button class="join-item btn btn-sm btn-disabled">Previous</button>
+    <% end %>
+    <button class="join-item btn btn-sm btn-disabled">Page <%= current_page %></button>
+    <% if pagination[:has_next] %>
+      <%= link_to "Next", url_for(request.query_parameters.merge("page" => current_page + 1)), class: "join-item btn btn-sm" %>
+    <% else %>
+      <button class="join-item btn btn-sm btn-disabled">Next</button>
+    <% end %>
+  </div>
+</div>
+
+<%# locals: title, body %>
+<% if title %>
+  <h3 class="text-sm font-semibold text-base-content/70 uppercase tracking-wide mb-2 pl-5"><%= title %></h3>
+<% end %>
+<div class="panel">
+  <%= body %>
+</div>
+
+<%# locals: label, url, icon_name, active %>
+<li>
+  <%= link_to url, class: (active ? "menu-active rounded-2xl" : nil) do %>
+    <%= icon(icon_name || "document-text", size: :sm) %>
+    <%= label %>
+  <% end %>
+</li>
+
+<%# locals: label, badge (optional count) %>
+<button data-tabs-target="btn" data-action="tabs#switch keydown.left->tabs#prev keydown.right->tabs#next"
+        role="tab" tabindex="-1"
+        class="px-4 py-2 text-sm font-medium border-b-2 border-transparent text-base-content/60 hover:text-base-content">
+  <%= label %><% if badge %> <span class="badge badge-sm bg-base-300 text-base-content border-0 ml-1"><%= badge %></span><% end %>
+</button>
+
+<%# locals: columns — array of header strings; body — the <tbody> rows %>
+<div class="card bg-base-100 border border-base-content/12 rounded-box overflow-hidden">
+  <div class="overflow-x-auto">
+    <table class="table table-zebra">
+      <thead>
+        <tr>
+          <% columns.each do |header| %>
+            <th class="text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= header %></th>
+          <% end %>
+        </tr>
+      </thead>
+      <tbody>
+        <%= body %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<% content_for :title, "Design System" %>
+
+<div class="w-full max-w-5xl">
+  <div class="flex items-center justify-between mb-2">
+    <div>
+      <h1 class="font-bold text-2xl">Design System</h1>
+      <p class="text-sm text-base-content/60">Component reference — live preview, the code, and the options for each.</p>
+    </div>
+    <div class="flex items-center gap-2" data-controller="theme">
+      <span class="text-sm text-base-content/60">Theme:</span>
+      <% %w[light dark terminal].each do |t| %>
+        <%= button t.titleize, variant: :outline, size: :sm,
+              data: { action: "theme#switch", theme_choice_param: t, theme_target: "option" } %>
+      <% end %>
+    </div>
+  </div>
+  <p class="text-xs text-base-content/50 mb-8">Call these helpers from any ERB view, e.g. <code>&lt;%= button "Save", variant: :primary %&gt;</code></p>
+
+  <div class="space-y-8">
+    <%= section "Colour" do %>
+      <%= component_example('<div class="bg-base-200">…</div>
+<tr class="hover:bg-highlight">…</tr>',
+        options: 'Every swatch is a theme token, so it changes with the theme — switch the theme above and watch. Each has bg-, text- and border- forms. highlight is the wash for whatever the page wants your eye on: the row or card under the pointer, today\'s column in a date grid. Reach for it instead of a fixed palette colour like yellow-50, which stays pale under a dark theme and swallows the text on top of it.') do %>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+          <% %w[base-100 base-200 base-300 primary secondary accent neutral info success warning error highlight].each do |token| %>
+            <div>
+              <div class="h-14 rounded-box border border-base-content/12 bg-<%= token %>"></div>
+              <div class="text-xs text-base-content/60 mt-1.5">bg-<%= token %></div>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= section "Button" do %>
+      <%= component_example('button "Save", variant: :primary, icon: "check"
+button "Cancel", url: cancel_url, variant: :ghost
+button "Delete", url: org_path(org), method: :delete, variant: [:outline, :error]',
+        options: 'variant: :primary/:secondary/:accent/:ghost/:outline (or an array, e.g. [:outline, :error]). size: :sm/:md/:lg. icon: a partial in auto/icons: alert, back, check, cube, edit, plus, success or trash. url: renders a link. method: e.g. :delete to submit a form. type: "submit". Pass a block for custom label content.') do %>
+        <div class="flex flex-wrap items-center gap-3">
+          <%= button "Default" %>
+          <%= button "Primary", variant: :primary %>
+          <%= button "Secondary", variant: :secondary %>
+          <%= button "Accent", variant: :accent %>
+          <%= button "Ghost", variant: :ghost %>
+          <%= button "Outline", variant: :outline %>
+          <%= button "Danger", variant: [ :outline, :error ] %>
+          <%= button "With icon", variant: :primary, icon: "plus" %>
+          <%= button "Small", variant: :primary, size: :sm %>
+          <%= button "Large", variant: :primary, size: :lg %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= section "Badge" do %>
+      <%= component_example('badge "Active", color: :success',
+        options: 'color: :neutral/:primary/:secondary/:accent/:info/:success/:warning/:error. size: :sm/:md/:lg.') do %>
+        <div class="flex flex-wrap items-center gap-2">
+          <% %i[neutral primary secondary accent info success warning error].each do |color| %>
+            <%= badge color.to_s.titleize, color: color %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= section "Alert" do %>
+      <%= component_example('alert_box "Saved successfully.", type: :success, icon: "success"
+alert_box type: :error, icon: "alert" do
+  # rich block content
+end',
+        options: 'type: :info/:success/:warning/:error. icon: a partial in auto/icons: alert, back, check, cube, edit, plus, success or trash. Pass a block for rich content. Extra HTML options (class:, id:, data:) pass through.') do %>
+        <div class="space-y-3">
+          <%= alert_box "Heads up — this is an informational message.", type: :info %>
+          <%= alert_box "Saved successfully.", type: :success, icon: "success" %>
+          <%= alert_box "Double-check this before continuing.", type: :warning %>
+          <%= alert_box type: :error, icon: "alert" do %>
+            <div>
+              <h2>2 errors prohibited this record from being saved:</h2>
+              <ul class="list-disc ml-5 mt-2">
+                <li>Name can't be blank</li>
+                <li>Email is invalid</li>
+              </ul>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= section "Card" do %>
+      <%= component_example('card title: "Plain card" do
+  # any block content
+end
+card title: "Clickable", url: org_path(org) do ... end',
+        options: 'title: heading text. url: makes the whole card a link. image: optional image URL. Block is the card body.') do %>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <%= card title: "Plain card" do %>
+            <div class="text-sm text-base-content/70">Any block content goes here.</div>
+          <% end %>
+          <%= card title: "Clickable card", url: "#" do %>
+            <div class="text-sm text-base-content/70">The whole card is a link.</div>
+          <% end %>
+          <%= card title: "With fields" do %>
+            <div>
+              <div class="text-xs text-base-content/50 uppercase tracking-wide mb-0.5">Status</div>
+              <div class="text-sm"><%= badge "Active", color: :info %></div>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= section "Section" do %>
+      <%= component_example('section "Members" do
+  # you own the layout inside
+end',
+        options: 'Positional title (optional). Block is the body — the caller owns the grid/layout inside. Used by the detail and form panels.') do %>
+        <p class="text-sm text-base-content/70">
+          A <code>section</code> renders this titled <code>.panel</code> wrapper.
+        </p>
+      <% end %>
+    <% end %>
+
+    <%= section "Form field" do %>
+      <%= component_example('field label: "Name" do
+  text_field_tag :name, nil, class: "input w-full"
+end',
+        options: 'label: the field label. Block is the input(s).') do %>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+          <%= field label: "Name" do %>
+            <input type="text" class="input w-full" placeholder="Acme Inc.">
+          <% end %>
+          <%= field label: "Plan" do %>
+            <select class="select w-full">
+              <option>Starter</option>
+              <option>Pro</option>
+            </select>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= section "Table" do %>
+      <%= component_example('table columns: ["Name", "Status", "Plan"] do
+  # <tr> rows for each record
+end',
+        options: 'columns: array of header strings. Block is the table body rows.') do %>
+        <%= table columns: [ "Name", "Status", "Plan" ] do %>
+          <% [ [ "Acme Inc.", "Active", "Pro" ], [ "Globex", "Trial", "Starter" ], [ "Initech", "Active", "Pro" ] ].each do |name, status, plan| %>
+            <tr>
+              <th class="font-medium"><%= name %></th>
+              <td><%= badge status, color: :info %></td>
+              <td><%= plan %></td>
+            </tr>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <%= section "Tabs" do %>
+      <%= component_example('tab_button label: "Details"
+tab_button label: "Members", badge: "12"',
+        options: 'label: the tab label. badge: optional count/text shown as a pill.') do %>
+        <div data-controller="tabs">
+          <div class="border-b border-base-300 mb-4">
+            <div class="flex flex-wrap gap-1 -mb-px" role="tablist">
+              <%= tab_button label: "Details" %>
+              <%= tab_button label: "Members", badge: "12" %>
+              <%= tab_button label: "Invoices", badge: "3" %>
+            </div>
+          </div>
+        </div>
+      <% end %>
+    <% end %>
+
+    <%= section "Breadcrumbs" do %>
+      <%= component_example('breadcrumbs [["Home", root_path], ["Organizations", organizations_path], ["Acme Inc.", nil]]',
+        options: 'An array of [label, url] pairs. A nil url marks the current (non-link) crumb.') do %>
+        <%= breadcrumbs [ [ "Home", "#" ], [ "Organizations", "#" ], [ "Acme Inc.", nil ] ] %>
+      <% end %>
+    <% end %>
+
+    <%= section "Pagination" do %>
+      <%= component_example('pagination_nav(@pagination)',
+        options: 'Pass a hash or object responding to current_page, has_prev and has_next.') do %>
+        <%= pagination_nav({ current_page: 2, has_prev: true, has_next: true }) %>
+      <% end %>
+    <% end %>
+
+    <%= section "Icons" do %>
+      <% names = HeroiconsHelper.names %>
+      <%= component_example('icon "cube"                  # outline (default)
+icon "cube", variant: :solid   # filled
+icon "cube", size: :lg',
+        options: "First arg is the Heroicon name (#{names.size} available, see below). size: :xs/:sm/:md/:lg. variant: :outline/:solid.") do %>
+        <%# Inline styles so the grid/centering don't depend on Tailwind compiling the gem's classes. %>
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 1.75rem;">
+          <% names.each do |name| %>
+            <div style="display: flex; flex-direction: column; align-items: center; gap: 0.5rem;">
+              <%= icon name, size: :lg %>
+              <span class="text-xs text-base-content/50 truncate" style="max-width: 100%;"><%= name %></span>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+</div>
+
+<div class="w-full">
+  <div class="flex items-center justify-between mb-4">
+    <%= render "breadcrumbs", crumbs: edit_breadcrumbs %>
+    <% if authorized_to_destroy?(resource) %>
+      <%= button_to url_for(action: :destroy, id: resource), method: :delete, class: "btn btn-outline btn-error btn-sm rounded-2xl", data: { turbo_confirm: "Are you sure?" } do %>
+        <%= render "auto/icons/trash" %>
+        Delete
+      <% end %>
+    <% end %>
+  </div>
+  <% if resource.respond_to?(:name) && resource.name.present? %>
+    <h2 class="text-sm font-semibold text-base-content/60 uppercase tracking-wide">Edit <%= resource_name %></h2>
+    <h1 class="font-bold text-2xl mb-6"><%= resource.name %></h1>
+  <% else %>
+    <h1 class="font-bold text-2xl mb-6">Edit <%= resource_name.downcase %></h1>
+  <% end %>
+  <%= render "form", resource: resource %>
+</div>
+
+<div class="w-full max-w-xl mx-auto py-20 text-center">
+  <h1 class="font-bold text-2xl mb-2">Not authorized</h1>
+  <p class="text-base-content/70 mb-6"><%= @denial_reason %></p>
+  <%= link_to "Back to home", auto_home_path, class: "btn btn-primary rounded-2xl" %>
+</div>
+
+<%# A denial on a turbo_stream request: the 403 status is the whole answer — no
+    stream action fires, and Turbo leaves the page as it was. The third face of
+    the denial, beside auto/forbidden (html) and auto/forbidden_frame (frames). %>
+
+<%# Rendered into the requesting Turbo Frame on denial, so Turbo replaces the
+    frame in place rather than erroring on a missing frame after a redirect. %>
+<%= turbo_frame_tag @denial_frame_id do %>
+  <div class="alert alert-error rounded-2xl" role="alert">
+    <span><%= @denial_reason %></span>
+  </div>
+<% end %>
+
+<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
+
+<svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>
+
+<svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path d="M10.362 1.093a.75.75 0 00-.724 0L2.523 5.018 10 9.143l7.477-4.125-7.115-3.925z" />
+  <path d="M18 6.443l-7.25 4v8.25l6.862-3.786A.75.75 0 0018 14.25V6.443zm-8.75 12.25v-8.25l-7.25-4v7.807a.75.75 0 00.388.657L9.25 18.693z" />
+</svg>
+
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L6.832 19.82a4.5 4.5 0 01-1.897 1.13l-2.685.8.8-2.685a4.5 4.5 0 011.13-1.897L16.863 4.487zm0 0L19.5 7.125" /></svg>
+
+<svg class="h-4 w-4" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path clip-rule="evenodd" fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" />
+</svg>
+
+<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+
+<% turbo_frame = request.headers["Turbo-Frame"] %>
+<% if turbo_frame.present? %>
+  <%= turbo_frame_tag turbo_frame do %>
+    <%= render "collection", model: controller_model, records: resources, attribute_names: table_attributes, pagination: pagination, parent: parent_record %>
+  <% end %>
+<% else %>
+  <div class="w-full">
+    <div class="flex items-center gap-4 mb-4">
+      <%= render "breadcrumbs", crumbs: index_breadcrumbs %>
+      <%= render "notice", inline: true %>
+    </div>
+
+    <div class="flex items-center justify-between mb-6">
+      <h1 class="font-bold text-2xl"><%= resource_name_plural %> <span class="badge badge-sm bg-base-300 text-base-content border-0 ml-1"><%= number_with_delimiter(pagination[:total_count]) %></span></h1>
+      <% if auto_action?(:new) && authorized_to_create?(controller_model) %>
+        <%= link_to url_for(action: :new), class: "btn btn-primary btn-sm rounded-2xl" do %>
+          <%= render "auto/icons/plus" %>
+          New <%= resource_name %>
+        <% end %>
+      <% end %>
+    </div>
+
+    <%= turbo_frame_tag collection_frame_id_for(controller_model) do %>
+      <%= render "collection", model: controller_model, records: resources, attribute_names: table_attributes, pagination: pagination, parent: parent_record %>
+    <% end %>
+  </div>
+<% end %>
+
+<% display_method = %i[name title label].detect do |m| 
+     controller_model.method_defined?(m) || controller_model.column_names.include?(m.to_s)
+   end || :id %>
+<%= turbo_frame_tag turbo_frame_request_id do %>
+  <div data-created-id="<%= resource.id %>" data-created-display="<%= resource.public_send(display_method) %>"></div>
+<% end %>
+
+<%= turbo_frame_tag turbo_frame_request_id do %>
+  <%= render "form", resource: resource %>
+<% end %>
+
+<%= turbo_frame_tag turbo_frame_request_id do %>
+  <%= render "form", resource: resource %>
+<% end %>
+
+<% display_method = %i[name title label].detect do |m|
+     controller_model.method_defined?(m) || controller_model.column_names.include?(m.to_s)
+   end || :id %>
+<%= turbo_frame_tag turbo_frame_request_id do %>
+  <div data-updated-id="<%= resource.id %>" data-updated-display="<%= resource.public_send(display_method) %>"></div>
+<% end %>
+
+<div class="w-full">
+  <div class="flex items-center justify-between mb-4">
+    <%= render "breadcrumbs", crumbs: new_breadcrumbs %>
+    <div></div>
+  </div>
+  <h1 class="font-bold text-2xl mb-6">New <%= resource_name %></h1>
+  <%= render "form", resource: resource %>
+</div>
+
+<%= turbo_frame_tag "fusion_global_search_results" do %>
+  <% if query.strip.length >= Auto::Search::MIN_QUERY_LENGTH %>
+    <% if groups.empty? %>
+      <div class="p-4 text-sm opacity-60">
+        No results for "<%= query %>"
+      </div>
+    <% else %>
+      <% groups.each do |group| %>
+        <div class="py-1">
+          <div class="px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide opacity-50">
+            <%= group.label %>
+            <span class="opacity-60 normal-case font-normal">(<%= group.records.size %>)</span>
+          </div>
+          <% group.records.each do |record| %>
+            <%= link_to auto_record_path(record),
+                data: { fusion_global_search_target: "item", turbo_frame: "_top" },
+                class: "flex items-center gap-2 px-3 py-1.5 hover:bg-base-200 text-sm aria-selected:bg-base-200",
+                role: "option" do %>
+              <span class="truncate"><%= breadcrumb_label(record) %></span>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+      <%= link_to fusion_global_search_path(q: query),
+          data: { fusion_global_search_target: "item", turbo_frame: "_top" },
+          class: "block border-t border-base-300 px-3 py-2 text-sm text-primary hover:bg-base-200 aria-selected:bg-base-200",
+          role: "option" do %>
+        See all results for "<%= query %>" →
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>
+
+<% content_for :title, @query.present? ? "Search: #{@query}" : "Search" %>
+
+<div class="max-w-4xl mx-auto">
+  <header class="mb-6">
+    <h1 class="text-2xl font-semibold">
+      <% if @query.blank? %>
+        Search
+      <% else %>
+        Results for "<%= @query %>"
+      <% end %>
+    </h1>
+    <p class="mt-1 text-sm opacity-60">
+      <%= pluralize(@groups.size, "group") %>
+    </p>
+  </header>
+
+  <% if @query.blank? %>
+    <div class="rounded-lg border border-base-300 bg-base-100 p-6 text-sm opacity-60">
+      Start typing in the search bar above to find records across the app.
+    </div>
+  <% elsif @groups.empty? %>
+    <div class="rounded-lg border border-base-300 bg-base-100 p-6 text-sm opacity-60">
+      No results for "<%= @query %>".
+    </div>
+  <% else %>
+    <div class="space-y-6">
+      <% @groups.each do |group| %>
+        <section class="rounded-lg border border-base-300 bg-base-100 overflow-hidden">
+          <header class="flex items-center gap-2 px-4 py-3 border-b border-base-300 bg-base-200/50">
+            <%= heroicon(group.icon || "document-text", css_class: "w-4 h-4 opacity-70") %>
+            <h2 class="font-semibold text-sm">
+              <%= group.label %>
+            </h2>
+            <span class="text-xs opacity-50">(<%= group.records.size %>)</span>
+          </header>
+          <ul>
+            <% group.records.each do |record| %>
+              <li class="border-b border-base-300 last:border-b-0">
+                <%= link_to auto_record_path(record), class: "block px-4 py-2 hover:bg-base-200 text-sm" do %>
+                  <%= breadcrumb_label(record) %>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+        </section>
+      <% end %>
+    </div>
+  <% end %>
+</div>
+
+<div class="w-full">
+  <div class="flex items-center gap-4 mb-4">
+    <%= render "breadcrumbs", crumbs: show_breadcrumbs %>
+    <%= render "notice", inline: true %>
+  </div>
+
+  <div class="flex items-center justify-between mb-6">
+    <% if resource.respond_to?(:name) && resource.name.present? %>
+      <div>
+        <h2 class="text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= resource_name %></h2>
+        <h1 class="font-bold text-2xl"><%= resource.name %></h1>
+      </div>
+    <% else %>
+      <h1 class="font-bold text-2xl"><%= resource_name %></h1>
+    <% end %>
+    <div class="flex items-center gap-2">
+      <%= render "additional_action_buttons" %>
+      <% if auto_action?(:edit) && authorized_to_edit?(resource) %>
+        <%= button "Edit", url: url_for(action: :edit, id: resource), variant: :primary, size: :sm, icon: "edit" %>
+      <% end %>
+      <% if auto_action?(:destroy) && authorized_to_destroy?(resource) %>
+        <%= button "Delete", url: url_for(action: :destroy, id: resource), method: :delete, variant: [ :outline, :error ], size: :sm, icon: "trash", data: { turbo_confirm: "Are you sure?" } %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if key_info_provided? %>
+    <%= render "details", attribute_names: show_key_attributes, cols: show_key_attributes.size %>
+  <% elsif !field_groups_provided? %>
+    <%= render "details", cols: 2 %>
+    <%= render "system_info" %>
+  <% end %>
+
+  <%= render "tabs" if tabs_required? %>
+</div>
+
+<%# locals: (size: nil) %>
+<%# The fusion mark. Inlined rather than an image_tag so currentColor can follow
+    base-content — black in light, white in dark. Email cannot carry a stylesheet, so
+    `bin/rails fusion_logo:rasterize` renders this same file to app/assets/images,
+    where currentColor comes out black. %>
+<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="text-base-content <%= size %>" aria-hidden="true">
+  <rect x="2" y="2" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.6"></rect>
+  <rect x="7" y="7" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.6"></rect>
+</svg>
+
+

@@ -55,8 +55,8 @@ module FusionPolicy
       @field_rules = {}
     end
 
-    # `owned_through :stakeholder_walkthroughs` — "mine" is membership in a
-    # collection on the user ("the user's stakeholder_walkthroughs include this
+    # `owned_through :assigned_invoices` — "mine" is membership in a
+    # collection on the user ("the user's assigned_invoices include this
     # record"). The policy macro turns this into the model's owned_by scope and
     # owned_by?(user) predicate — the contract the built-in :owner atom reads —
     # replacing the default owner-method comparison. The user side of the
