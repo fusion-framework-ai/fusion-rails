@@ -14,7 +14,7 @@ module Auto
     end
 
     def visible_columns(attribute_names)
-      attribute_names.reject { |a| polymorphic_type_columns.include?(a) }
+      attribute_names.reject { |a| polymorphic_type_columns.include?(a) || inheritance_column?(a) }
     end
 
     def form_attributes(permitted_attributes)
@@ -82,6 +82,10 @@ module Auto
       @polymorphic_associations ||= model.reflect_on_all_associations(:belongs_to)
                                          .select(&:polymorphic?)
                                          .index_by { |a| a.foreign_key.to_sym }
+    end
+
+    def inheritance_column?(attribute_name)
+      attribute_name.to_s == model.inheritance_column
     end
 
     def polymorphic_type_columns

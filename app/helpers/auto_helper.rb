@@ -7,6 +7,16 @@ module AutoHelper
     controller.class.key_attributes
   end
 
+  # An enum column, or an attribute the model asked to be badged for a value no enum
+  # could hold — a status derived from the clock, say. Custom controllers render auto
+  # views too and never declared it, hence the respond_to?.
+  def render_as_badge?(record_class, attribute_name)
+    return true if record_class.defined_enums.key?(attribute_name.to_s)
+
+    controller.class.respond_to?(:render_as_badge) &&
+      controller.class.render_as_badge.map(&:to_s).include?(attribute_name.to_s)
+  end
+
   def key_info_provided?
     key_attributes.present?
   end

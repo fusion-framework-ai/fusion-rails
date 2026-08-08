@@ -1,0 +1,42 @@
+Description:
+    Installs admin-issued user invitations: an admin invites somebody by email
+    address and name, and the invitee follows a token link to set a password and
+    sign in.
+
+    The admin surface is drawn by has_auto_controller and gated by the model's
+    admin-only policy. Only the acceptance page is written out, because the invitee
+    arrives signed out holding a token.
+
+Prerequisites:
+    Run `rails generate fusion_user` first. Invitations rely on what it installs:
+    the User model with its role enum, the Authentication concern, the auth layout,
+    the password-visibility Stimulus controller, and the shake animation.
+
+What gets created:
+    - app/models/user/invitation.rb                             (the invitation)
+    - app/mailers/user/invitation_mailer.rb                     (the invitation email)
+    - app/views/user/invitation_mailer/invite.html.erb          (email HTML)
+    - app/views/user/invitation_mailer/invite.text.erb          (email text)
+    - app/controllers/user_invitations/acceptances_controller.rb (public acceptance)
+    - app/views/user_invitations/acceptances/show.html.erb      (acceptance page)
+    - db/migrate/TIMESTAMP_create_user_invitations.rb           (migration)
+    - test/models/user/invitation_test.rb                       (model test)
+    - test/integration/user_invitations/*.rb                    (invite + accept tests)
+    - test/fixtures/user/invitations.yml                        (fixture)
+    - test/mailers/previews/user/invitation_mailer_preview.rb   (mailer preview)
+
+Rewording the email:
+    The two invite views are yours once installed. A reinstall will not overwrite
+    them where you have edited them, even under --force — it skips and says so.
+    Pass --force-email to take the gem's wording back.
+
+What gets edited:
+    - config/routes.rb        (injects the token-keyed acceptance route)
+    - app/models/user.rb      (injects role_hierarchy, so :admin resolves in policies)
+    - test/fixtures/users.yml (appends an admin, which the copied tests sign in as)
+
+The strand left for the app:
+    An invitation carries the invitee's first_name and last_name and uses them for
+    the email greeting. Where that name lands when the invitation is accepted — a
+    column on users, a Person record, nothing at all — is the app's decision, and
+    accept! deliberately does not make it.

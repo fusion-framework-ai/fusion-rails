@@ -1,0 +1,8 @@
+Hi <%= @invitation.first_name %>,
+
+You've been invited to join <%= @application_name %> with <%= @invitation.role %> access.
+
+Accept the invitation:
+<%= user_invitation_acceptance_url(@invitation.token) %>
+
+If you weren't expecting this invitation, you can safely ignore this email.

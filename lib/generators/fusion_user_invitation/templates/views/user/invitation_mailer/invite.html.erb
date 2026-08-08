@@ -1,0 +1,14 @@
+<p>Hi <%= @invitation.first_name %>,</p>
+
+<p>
+  You've been invited to join <strong><%= @application_name %></strong>
+  with <%= @invitation.role %> access.
+</p>
+
+<p style="margin: 32px 0;">
+  <%= link_to "Accept invitation →", user_invitation_acceptance_url(@invitation.token),
+        style: "display:inline-block;padding:12px 28px;color:#000000;text-decoration:none;" \
+               "border-radius:999px;border:1.5px solid #000000;font-weight:600;font-size:14px;" %>
+</p>
+
+<p>If you weren't expecting this invitation, you can safely ignore this email.</p>

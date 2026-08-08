@@ -11,6 +11,7 @@ class AutoController
       class_attribute :after_save_redirect_to, instance_writer: false, default: :show
       class_attribute :key_attributes, instance_writer: false, default: []
       class_attribute :field_groups, instance_writer: false, default: nil
+      class_attribute :render_as_badge, instance_writer: false, default: []
       class_attribute :sidebar_icon, instance_writer: false
       class_attribute :sidebar_group, instance_writer: false
       class_attribute :per_page, instance_writer: false, default: 20
@@ -53,7 +54,10 @@ class AutoController
           permit
         else
           excluded_fks = ignored_belongs_to_keys
-          attrs = model.column_names.map(&:to_sym) - [ :id, :created_at, :updated_at ] - excluded_fks
+          # inheritance_column is excluded for the same reason as id: an editable STI
+          # type is a form field that changes a record's class.
+          reserved = [ :id, :created_at, :updated_at, model.inheritance_column.to_sym ]
+          attrs = model.column_names.map(&:to_sym) - reserved - excluded_fks
           belongs_to_keys = model.reflect_on_all_associations(:belongs_to).map { |a| a.foreign_key.to_sym } - excluded_fks
 
           model.reflect_on_all_aggregations.each do |aggregation|

@@ -30,6 +30,11 @@ module FusionRails
 
       generate "money", "--force"
       generate "fusion_user", "--force"
+
+      # After fusion_user: builds on the User it installs — the role enum its policy
+      # resolves against, the Authentication concern, the auth layout.
+      generate "fusion_user_invitation", "--force"
+
       generate "fusion_email_tracking", "--force"
 
       # Last of the capability generators: the generated Comment ships with its

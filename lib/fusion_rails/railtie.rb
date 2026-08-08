@@ -39,6 +39,9 @@ module FusionRails
         helper AutoHelper
         helper AutoComponentsHelper
         helper HeroiconsHelper
+        # Auto::TableCell delegates status_color to the view for every enum column, so
+        # a table with an enum column in it raises without this one.
+        helper FusionHelper
       end
     end
 

@@ -1,0 +1,6 @@
+pending:
+  email_address: alice@example.com
+  first_name: Alice
+  last_name: Smith
+  role: member
+  token: pending_invitation_token

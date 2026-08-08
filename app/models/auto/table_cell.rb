@@ -2,7 +2,7 @@ module Auto
   class TableCell
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :status_color, :url_for, to: :view
+    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :status_color, :render_as_badge?, :url_for, to: :view
 
     def initialize(view, record, attribute_name, first_column: false)
       @view = view
@@ -21,7 +21,7 @@ module Auto
         association_cell(association)
       elsif (polymorphic = introspection.polymorphic_for(attribute_name))
         polymorphic_cell(polymorphic)
-      elsif value.present? && record.class.defined_enums.key?(attribute_name.to_s)
+      elsif value.present? && render_as_badge?(record.class, attribute_name)
         content_tag(:td, badge(value.to_s.titleize, color: status_color(record.class, value)))
       elsif value.present?
         content_tag(:td, truncate(value.to_s, length: 100))
@@ -69,5 +69,6 @@ module Auto
     def empty_cell
       content_tag(:td, "—", class: "text-base-content/50")
     end
+
   end
 end
