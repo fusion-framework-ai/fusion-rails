@@ -74,7 +74,7 @@ class Money::Sum
     when 0 then ''
     when 1 then parts.first
     when 2 then "#{parts[0]} and #{parts[1]}"
-    else        "#{parts[0..-2].join(', ')}, and #{parts[-1]}"
+    else "#{parts[0..-2].join(', ')}, and #{parts[-1]}"
     end
   end
 

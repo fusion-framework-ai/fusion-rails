@@ -7,7 +7,7 @@ module FusionPolicy
     attr_accessor :verb, :atoms, :ruby, :sql, :reason_text
 
     def initialize(verb)
-      @verb  = verb
+      @verb = verb
       @atoms = []
     end
 
@@ -51,7 +51,7 @@ module FusionPolicy
     attr_reader :rules, :field_rules, :owned_through_association
 
     def initialize
-      @rules       = {}
+      @rules = {}
       @field_rules = {}
     end
 
@@ -84,8 +84,8 @@ module FusionPolicy
       if block
         hatch = EscapeHatch.new
         hatch.instance_eval(&block)
-        rule.ruby        = hatch.ruby
-        rule.sql         = hatch.sql
+        rule.ruby = hatch.ruby
+        rule.sql = hatch.sql
         rule.reason_text = hatch.reason_text
       else
         rule.atoms = atoms.map(&:to_sym)

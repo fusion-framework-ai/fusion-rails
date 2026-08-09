@@ -71,6 +71,15 @@ class User::InvitationTest < ActiveSupport::TestCase
     assert_match(/password/i, @invitation.errors.full_messages.to_sentence)
   end
 
+  test "destroying the user leaves the invitation, still accepted" do
+    @invitation.accept(password: "a-long-enough-password")
+
+    @invitation.user.destroy!
+
+    assert_nil @invitation.reload.user_id
+    assert @invitation.accepted?
+  end
+
   test "status reads pending, then expired, then accepted" do
     assert_equal "pending", @invitation.status
 

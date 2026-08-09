@@ -9,7 +9,7 @@ module FusionPolicy
     def initialize(name, ruby:, sql:)
       @name = name
       @ruby = ruby
-      @sql  = sql
+      @sql = sql
     end
   end
 end

@@ -9,7 +9,7 @@ class CreateUserInvitations < ActiveRecord::Migration[<%= ActiveRecord::Migratio
       t.string :role, null: false
       t.string :token, null: false
       t.datetime :accepted_at
-      t.references :user, foreign_key: true, type: foreign_key_type
+      t.references :user, foreign_key: true, type: foreign_key_type, index: { unique: true }
 
       t.timestamps
     end

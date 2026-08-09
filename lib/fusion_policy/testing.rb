@@ -13,7 +13,7 @@ module FusionPolicy
 
       users.each do |user|
         from_scope = model.for_user(user).pluck(:id).sort
-        from_ruby  = records.select { |record| record.public_send(predicate, user) }.map(&:id).sort
+        from_ruby = records.select { |record| record.public_send(predicate, user) }.map(&:id).sort
 
         assert_equal from_ruby, from_scope,
                      "Policy #{verb} on #{model} is inconsistent for #{user.inspect}: " \

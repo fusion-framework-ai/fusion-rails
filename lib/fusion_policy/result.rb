@@ -11,10 +11,10 @@ module FusionPolicy
 
     def initialize(authorized:, record:, action:, verb:, rule:)
       @authorized = authorized
-      @record     = record
-      @action     = action
-      @verb       = verb
-      @rule       = rule
+      @record = record
+      @action = action
+      @verb = verb
+      @rule = rule
     end
 
     def authorized? = @authorized

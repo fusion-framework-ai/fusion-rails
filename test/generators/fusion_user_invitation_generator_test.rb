@@ -53,7 +53,17 @@ class FusionUserInvitationGeneratorTest < Rails::Generators::TestCase
     assert_file 'config/routes.rb', /draw do\n  resources :user_invitations/
   end
 
-  test 'injects build_from_invitation, the seam an app widens' do
+  test 'injects the invitations association, so a deleted user does not hit the foreign key' do
+    write_routes
+
+    run_generator
+    run_generator ['--force']
+
+    assert_file 'app/models/user.rb', /has_one :invitation, class_name: "User::Invitation", dependent: :nullify/
+    assert_equal 1, File.read(File.join(destination_root, 'app/models/user.rb')).scan('has_one :invitation').size
+  end
+
+  test 'injects build_from_invitation, which an app widens' do
     write_routes
 
     run_generator
@@ -91,8 +101,10 @@ class FusionUserInvitationGeneratorTest < Rails::Generators::TestCase
     run_generator
     run_generator ['--force']
 
-    added = Dir.glob(File.join(destination_root, 'db/migrate/*_add_user_to_user_invitations.rb'))
-    assert_equal 1, added.size, 'a second run reissued the migration under a new timestamp'
+    %w[add_user_to_user_invitations unique_user_on_user_invitations].each do |name|
+      found = Dir.glob(File.join(destination_root, "db/migrate/*_#{name}.rb"))
+      assert_equal 1, found.size, "#{name} was not issued exactly once across two runs"
+    end
     assert_empty Dir.glob(File.join(destination_root, 'db/migrate/*_create_user_invitations.rb')) -
                  [ File.join(destination_root, 'db/migrate/20260101000000_create_user_invitations.rb') ]
   end

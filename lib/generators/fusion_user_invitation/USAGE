@@ -35,8 +35,9 @@ What gets edited:
     - app/models/user.rb      (injects role_hierarchy, so :admin resolves in policies)
     - test/fixtures/users.yml (appends an admin, which the copied tests sign in as)
 
-The strand left for the app:
+What the app decides:
     An invitation carries the invitee's first_name and last_name and uses them for
     the email greeting. Where that name lands when the invitation is accepted — a
-    column on users, a Person record, nothing at all — is the app's decision, and
-    accept! deliberately does not make it.
+    column on users, a Person record, nothing at all — is the app's to say, in
+    User.build_from_invitation, which this generator writes into app/models/user.rb
+    and never overwrites again.

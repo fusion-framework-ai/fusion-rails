@@ -13,7 +13,7 @@ module FusionPolicy
     visible: :visible_to, editable: :editable_by, destroyable: :destroyable_by
   }.freeze
 
-  @checks       = {}
+  @checks = {}
   @owner_method = :owner
 
   class << self
@@ -44,7 +44,7 @@ module FusionPolicy
 
     # Per-record check used by the controller concern. Returns a Result.
     def check(user, record, action)
-      verb      = verb_for(action)
+      verb = verb_for(action)
       predicate = :"#{verb}?"
       raise PolicyNotDefined, "#{record.class} has no policy rule for #{predicate}" unless record.respond_to?(predicate)
 
@@ -81,9 +81,9 @@ module FusionPolicy
 
   # Built-in atoms — always available. Admin is an atom you list, NOT a hidden
   # bypass: it only grants access where you write it.
-  define_check :anyone, ruby: ->(_user) { true },        sql: ->(_user) { all }
-  define_check :nobody, ruby: ->(_user) { false },       sql: ->(_user) { none }
-  define_check :admin,  ruby: lambda(&:admin?), sql: ->(user) { user.admin? ? all : none }
+  define_check :anyone, ruby: ->(_user) { true }, sql: ->(_user) { all }
+  define_check :nobody, ruby: ->(_user) { false }, sql: ->(_user) { none }
+  define_check :admin, ruby: lambda(&:admin?), sql: ->(user) { user.admin? ? all : none }
 
   # :owner reads one contract — owned_by?(user) and the owned_by(user) scope — so
   # every model answers ownership the same way however it derives it. The default

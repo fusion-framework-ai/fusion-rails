@@ -82,7 +82,7 @@ module AutoHelper
     return authenticated? unless fusion_policy_enforced?(model)
 
     probe = model.new
-    verb  = probe.respond_to?(:creatable_by?) ? :creatable_by? : :editable_by?
+    verb = probe.respond_to?(:creatable_by?) ? :creatable_by? : :editable_by?
     probe.public_send(verb, Current.user)
   end
 

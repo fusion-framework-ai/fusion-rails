@@ -56,9 +56,7 @@ class User::Invitation < ApplicationRecord
       return refuse("This invitation has expired.") if expired?
       return refuse("That address already has an account.") if user_already_exists?
 
-      # What an invited user is built from is User's to decide — it is the app's file,
-      # and an app whose users carry more than an address widens it there.
-      self.user = User.build_from_invitation(self, password: password)
+      self.user = User.build_from_invitation(self, password:)
       # Stamping the acceptance cannot legitimately fail, so let it crash — inside the
       # lock's transaction that rolls the user back with it.
       return true if user.save && update!(accepted_at: Time.current)

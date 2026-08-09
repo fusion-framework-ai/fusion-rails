@@ -44,7 +44,7 @@ class AutoController
     def authorize_creation!
       return unless policy_enforced?
 
-      probe  = model.new
+      probe = model.new
       action = probe.respond_to?(:creatable_by?) ? :creatable : :editable
       result = FusionPolicy.check(Current.user, probe, action)
       raise FusionPolicy::NotAuthorized, result unless result.authorized?

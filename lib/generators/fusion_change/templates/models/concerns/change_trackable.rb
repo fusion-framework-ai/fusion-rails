@@ -4,8 +4,8 @@ module ChangeTrackable
   included do
     has_many :change_log, -> { order(created_at: :desc) }, as: :record, dependent: :destroy, class_name: "Change"
 
-    after_create  :record_create_change
-    after_update  :record_update_change
+    after_create :record_create_change
+    after_update :record_update_change
     after_destroy :record_destroy_change
   end
 

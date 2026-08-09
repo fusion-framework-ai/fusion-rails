@@ -26,7 +26,7 @@ class AutoController
     end
 
     def assign_auto_view_vars
-      @resource  ||= instance_variable_get(:"@#{model.model_name.element}")
+      @resource ||= instance_variable_get(:"@#{model.model_name.element}")
       @resources ||= instance_variable_get(:"@#{model.model_name.element.pluralize}")
       @pagination ||= auto_pagination if action_name == "index"
     end

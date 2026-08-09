@@ -49,9 +49,9 @@ module FusionPolicy
         dsl = FusionPolicy::DSL.new
         dsl.instance_eval(&block) if block
 
-        @_fusion_policy_rules       = dsl.rules
+        @_fusion_policy_rules = dsl.rules
         @_fusion_policy_field_rules = dsl.field_rules
-        @_fusion_policy_defined     = true
+        @_fusion_policy_defined = true
 
         _fusion_define_ownership(dsl.owned_through_association) if dsl.owned_through_association
         dsl.rules.each { |verb, rule| _fusion_define_predicate(verb, rule) }
@@ -90,7 +90,7 @@ module FusionPolicy
         end
 
         @_fusion_role_attribute = role
-        @_fusion_role_closures  = names.to_h { |name| [name, closure.call(name)] }.freeze
+        @_fusion_role_closures = names.to_h { |name| [name, closure.call(name)] }.freeze
 
         names.each do |name|
           FusionPolicy.define_check name,
@@ -100,7 +100,7 @@ module FusionPolicy
       end
 
       def fusion_role_attribute = @_fusion_role_attribute
-      def fusion_role_closures  = @_fusion_role_closures || {}
+      def fusion_role_closures = @_fusion_role_closures || {}
 
       private
 
@@ -146,7 +146,7 @@ module FusionPolicy
         mod = Module.new
         field_rules.each do |name, rule|
           mod.define_method(name) do
-            value  = super()
+            value = super()
             viewer = fusion_policy_viewer
             if viewer && !FusionPolicy.evaluate_rule(self, rule, viewer)
               FusionPolicy::ForbiddenField.new

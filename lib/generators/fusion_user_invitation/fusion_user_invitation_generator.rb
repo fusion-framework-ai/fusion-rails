@@ -25,12 +25,8 @@ class FusionUserInvitationGenerator < Rails::Generators::Base
       return migration_template "migrations/create_user_invitations.rb", "db/migrate/create_user_invitations.rb"
     end
 
-    # Guarded by name, not by --force: a migration already written may already have
-    # run, and re-issuing it under a new timestamp orphans the version the database
-    # has recorded.
-    return if migration_present?("add_user_to_user_invitations")
-
-    migration_template "migrations/add_user_to_user_invitations.rb", "db/migrate/add_user_to_user_invitations.rb"
+    install_upgrade "add_user_to_user_invitations"
+    install_upgrade "unique_user_on_user_invitations"
   end
 
   def copy_invitation_mailer
@@ -81,6 +77,18 @@ class FusionUserInvitationGenerator < Rails::Generators::Base
       inject_into_file "config/routes.rb", block, before: /^[ \t]*AutoController\.draw_routes/
     else
       inject_into_file "config/routes.rb", block, after: "Rails.application.routes.draw do\n"
+    end
+  end
+
+  # Without it, destroying a user who accepted an invitation raises InvalidForeignKey.
+  # Nullify rather than destroy: accepted_at is its own column, so the invitation still
+  # reads as accepted once the account it produced is gone.
+  def inject_invitations_association
+    user_model = "app/models/user.rb"
+    return if File.read(File.join(destination_root, user_model)).include?("has_one :invitation")
+
+    inject_into_file user_model, after: /class User < ApplicationRecord\n/ do
+      "  has_one :invitation, class_name: \"User::Invitation\", dependent: :nullify\n"
     end
   end
 
@@ -137,6 +145,14 @@ class FusionUserInvitationGenerator < Rails::Generators::Base
 
   private
     def create_migration_present? = migration_present?("create_user_invitations")
+
+    # Guarded by name, not by --force: a migration already written may already have run,
+    # and re-issuing it under a new timestamp orphans the version the database recorded.
+    def install_upgrade(name)
+      return if migration_present?(name)
+
+      migration_template "migrations/#{name}.rb", "db/migrate/#{name}.rb"
+    end
 
     def migration_present?(name)
       Dir.glob(File.join(destination_root, "db/migrate/*_#{name}.rb")).any?

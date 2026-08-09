@@ -23,10 +23,10 @@ module Auto
         form.select attribute, options, { include_blank: include_blank }, class: "select w-full"
       else
         case column&.type
-        when :text     then form.text_area attribute, rows: 8, class: "textarea w-full"
-        when :boolean  then form.check_box attribute, class: "checkbox checkbox-primary"
+        when :text then form.text_area attribute, rows: 8, class: "textarea w-full"
+        when :boolean then form.check_box attribute, class: "checkbox checkbox-primary"
         when :integer, :float, :decimal then form.number_field attribute, class: "input w-full"
-        when :date     then form.date_field attribute, class: "input w-full"
+        when :date then form.date_field attribute, class: "input w-full"
         when :datetime then form.datetime_local_field attribute, class: "input w-full"
         else form.text_field attribute, class: "input w-full"
         end
