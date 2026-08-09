@@ -54,6 +54,7 @@ module FusionRails
 
     initializer "fusion_rails.assets" do |app|
       app.config.assets.paths << File.join(APP_PATH, "javascript")
+      app.config.assets.paths << File.join(APP_PATH, "assets", "images")
     end
 
     # Merged before importmap-rails builds the map, so the gem's Stimulus
