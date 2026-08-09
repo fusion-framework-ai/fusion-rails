@@ -41,6 +41,10 @@ module FusionRails
       # has_nested_auto_controllers line commented out, so it boots before any
       # parent models exist.
       generate "fusion_comment", "--force"
+
+      # Self-contained — it brings its own sign-in helper — but kept after fusion_user
+      # so the sign-in page that helper drives exists by the time anyone runs a test.
+      generate "fusion_system_tests:install", "--force"
     end
 
     private
