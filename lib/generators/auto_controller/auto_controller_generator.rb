@@ -29,9 +29,11 @@ class AutoControllerGenerator < Rails::Generators::Base
     directory "tailwind/vendor", "app/assets/tailwind/vendor"
   end
 
-  def copy_images
-    copy_file "images/logo.svg", "app/assets/images/logo.svg"
-    copy_file "images/logo.png", "app/assets/images/logo.png"
+  # The mark itself lives in the gem, drawn in currentColor so it follows the theme. What
+  # an application owns is which logo is its own, and that decision is this one file —
+  # not a copy of the artwork in every app that installs us.
+  def copy_logo
+    copy_file "shared/_logo.html.erb", "app/views/shared/_logo.html.erb"
   end
 
   def copy_application_helper

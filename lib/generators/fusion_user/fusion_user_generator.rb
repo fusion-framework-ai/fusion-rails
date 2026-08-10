@@ -71,10 +71,6 @@ class FusionUserGenerator < Rails::Generators::Base
     copy_file "views/layouts/mailer.html.erb", "app/views/layouts/mailer.html.erb"
   end
 
-  def copy_logo_rake_task
-    copy_file "tasks/logo.rake", "lib/tasks/logo.rake"
-  end
-
   def copy_google_logo
     copy_file "images/google_g_logo.svg", "app/assets/images/google_g_logo.svg"
   end
@@ -94,8 +90,10 @@ class FusionUserGenerator < Rails::Generators::Base
 
           private
 
+            # Email carries no stylesheet, so it cannot colour the inline mark every page
+            # renders. It attaches the raster drawn from that same partial instead.
             def attach_logo
-              attachments.inline["logo.png"] = File.read(Rails.root.join("app/assets/images/logo.png"))
+              attachments.inline["logo.png"] = File.read(FusionRails.logo_raster)
             end
       RUBY
     end

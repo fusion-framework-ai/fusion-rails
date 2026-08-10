@@ -13,5 +13,5 @@
   <% link_scrubber = Loofah::Scrubber.new { |node| node.replace(node.children) if node.name == "a" } %>
   <% style_scrubber = Loofah::Scrubber.new { |node| node.remove if node.name == "style" } %>
   <% body = Loofah.fragment(@outbound_email.html_body || @outbound_email.text_body.to_s).scrub!(link_scrubber).scrub!(style_scrubber).to_s %>
-  <%= raw body.gsub(/src="cid:[^"]*"/, "src=\"#{image_path('logo.png')}\"") %>
+  <%= raw body.gsub(/src="cid:[^"]*"/, "src=\"#{image_path('fusion-logo.png')}\"") %>
 </div>
