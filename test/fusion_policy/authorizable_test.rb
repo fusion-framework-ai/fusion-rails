@@ -19,9 +19,18 @@ class FakeResponse
 end
 
 class StubController
-  # satisfy the concern's `included do` hook
+  # satisfy the `included do` hooks — the concern's own, and AccessDeniable's
   def self.after_action(*); end
-  include FusionPolicy::Controller
+
+  class << self
+    attr_reader :rescued
+
+    def rescue_from(error, with:)
+      @rescued = { error: error, with: with }
+    end
+  end
+
+  include FusionPolicy::Authorizable
 
   attr_accessor :action_name, :response
 
@@ -31,7 +40,7 @@ class StubController
   end
 end
 
-class ControllerConcernTest < ActiveSupport::TestCase
+class AuthorizableTest < ActiveSupport::TestCase
   setup do
     @owner    = User.new(name: 'owner')
     @stranger = User.new(name: 'stranger')
@@ -39,6 +48,14 @@ class ControllerConcernTest < ActiveSupport::TestCase
   end
 
   teardown { Current.user = nil }
+
+  # The point of the roll-in: a controller that can ask can also answer. Including
+  # the verb without the denial left every refusal escaping as a 500.
+  test 'the denial comes with the verb' do
+    assert_equal FusionPolicy::NotAuthorized, StubController.rescued[:error]
+    assert_equal :deny_access, StubController.rescued[:with]
+    assert_includes StubController.private_instance_methods, :deny_access
+  end
 
   test 'authorize! returns the result when permitted' do
     ctrl = StubController.new(action_name: 'show')

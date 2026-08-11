@@ -5,26 +5,15 @@ class AutoController
   module Authorizable
     extend ActiveSupport::Concern
 
+    # The denial alone, not the whole of FusionPolicy::Authorizable: its after-action
+    # safety net asks that every rendering action ran a check, and these controllers
+    # check without going through authorize! — and for a model with no policy block
+    # they check nothing at all, which is the soft integration working as intended.
     included do
-      if defined?(FusionPolicy)
-        rescue_from FusionPolicy::NotAuthorized, with: :deny_access
-      end
+      include FusionPolicy::AccessDeniable if defined?(FusionPolicy)
     end
 
     private
-
-    # Render a Forbidden response in place — never redirect. Redirecting could
-    # bounce to a page that also denies (e.g. after demoting yourself) and make
-    # Turbo Drive loop, or break a Turbo Frame request ("frame missing").
-    def deny_access(error)
-      @denial_reason = error.reason
-      if turbo_frame_request?
-        @denial_frame_id = turbo_frame_request_id
-        render "auto/forbidden_frame", layout: false, status: :forbidden
-      else
-        render "auto/forbidden", status: :forbidden
-      end
-    end
 
     def policy_enforced?
       defined?(FusionPolicy) &&

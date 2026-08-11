@@ -1,13 +1,17 @@
 # frozen_string_literal: true
 
 require 'active_support/concern'
+require 'fusion_policy/access_deniable'
 
 module FusionPolicy
-  # Enforcement sugar. Include into controllers that should authorize. This is
-  # the ONLY place in the gem that reads Current.user — model-layer for_user and
-  # the predicates are pure functions of their explicit user argument.
-  module Controller
+  # Include into a controller that should authorize: it gains the asking
+  # (authorize!, authorized_scope) and, through AccessDeniable, the answer when the
+  # policy says no. This is the ONLY place in the gem that reads Current.user —
+  # model-layer for_user and the predicates are pure functions of their explicit
+  # user argument.
+  module Authorizable
     extend ActiveSupport::Concern
+    include AccessDeniable
 
     included do
       after_action :verify_fusion_authorization
