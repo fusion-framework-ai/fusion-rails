@@ -171,7 +171,13 @@ class AutoController < ApplicationController
   end
 
   def resource_params
-    params.require(model.model_name.param_key).permit(permitted_attributes)
+    params.require(model.model_name.param_key).permit(permitted_attributes).tap do |permitted|
+      # The form only offers descendants, so a base or garbage type here is a
+      # hand-crafted request, not a person's mistake worth a validation message.
+      if (type = permitted[model.inheritance_column]).present? && type_choices.none? { |_label, sti_name| sti_name == type }
+        raise ActionController::BadRequest, "#{type.inspect} is not a creatable type of #{model.name}"
+      end
+    end
   end
 
   # Pre-fill for the new and edit forms — a proposed record or change (e.g. an agent

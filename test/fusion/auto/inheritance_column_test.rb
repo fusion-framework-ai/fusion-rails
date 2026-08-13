@@ -5,10 +5,25 @@ require "active_support/core_ext/module/delegation"
 require "active_support/core_ext/enumerable"
 require_relative "../../../app/models/auto/model_introspection"
 
-# An editable STI type is a form field that changes a record's class, so `type` is
-# excluded from what the auto-controller permits and shows — the same treatment `id`
-# gets, and for the same reason.
+# A type is choosable at birth and immutable after. The new form of an STI base
+# offers its descendants — never the base itself — and everywhere else `type` gets
+# the same treatment `id` does: an editable STI type on an existing record would be
+# a form field that changes the record's class.
 class AutoInheritanceColumnTest < Minitest::Test
+  class Faculty
+    def self.name = "Faculty"
+    def self.sti_name = "Faculty"
+    def self.model_name = Struct.new(:human).new("Faculty")
+    def self.descendants = []
+  end
+
+  class Department
+    def self.name = "Department"
+    def self.sti_name = "Department"
+    def self.model_name = Struct.new(:human).new("Department")
+    def self.descendants = []
+  end
+
   class Organization
     def self.inheritance_column = "type"
     def self.column_names = %w[id name parent_id type created_at updated_at]
@@ -16,6 +31,7 @@ class AutoInheritanceColumnTest < Minitest::Test
     def self.reflect_on_all_associations(_macro = nil) = []
     def self.reflect_on_all_aggregations = []
     def self.name = "Organization"
+    def self.descendants = [ Faculty, Department ]
   end
 
   def test_the_type_column_is_not_shown_on_the_index
@@ -35,5 +51,15 @@ class AutoInheritanceColumnTest < Minitest::Test
     visible = Auto::ModelIntrospection.for(renamed).visible_columns(%i[name kind type])
 
     assert_equal %i[name type], visible
+  end
+
+  def test_a_base_with_descendants_offers_them_as_type_choices_sorted_and_without_itself
+    choices = Auto::ModelIntrospection.for(Organization).type_choices
+
+    assert_equal [ [ "Department", "Department" ], [ "Faculty", "Faculty" ] ], choices
+  end
+
+  def test_a_leaf_class_offers_no_type_choice
+    assert_empty Auto::ModelIntrospection.for(Department).type_choices
   end
 end

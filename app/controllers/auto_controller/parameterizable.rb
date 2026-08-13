@@ -107,8 +107,19 @@ class AutoController
       end
     end
 
+    # A type is choosable at birth and immutable after: new and create offer the
+    # inheritance column when the model has descendants to choose among, and every
+    # other action keeps the class-level exclusion.
     def permitted_attributes
-      self.class.permitted_attributes
+      if action_name.in?(%w[ new create ]) && type_choices.any?
+        [ model.inheritance_column.to_sym ] | self.class.permitted_attributes
+      else
+        self.class.permitted_attributes
+      end
+    end
+
+    def type_choices
+      Auto::ModelIntrospection.for(model).type_choices
     end
 
     def table_attributes

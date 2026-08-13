@@ -1,4 +1,7 @@
-<%= form_with model: resource, url: (resource.persisted? ? url_for(action: :update, id: resource) : url_for(action: :create)) do |form| %>
+<%# Scoped to the controller's model, not the record's class: an STI record answers
+    with its subclass (a chosen type on create, a found subclass on edit), which would
+    rename every param away from what resource_params requires. %>
+<%= form_with model: resource, scope: controller_model.model_name.param_key, url: (resource.persisted? ? url_for(action: :update, id: resource) : url_for(action: :create)) do |form| %>
   <%= hidden_field_tag :inline, 1 if params[:inline].present? %>
   <%= render "errors", resource: resource %>
 

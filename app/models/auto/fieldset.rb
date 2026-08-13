@@ -21,6 +21,10 @@ module Auto
         options = enum_mapping.invert
         include_blank = column&.null != false
         form.select attribute, options, { include_blank: include_blank }, class: "select w-full"
+      elsif attribute.to_s == model.inheritance_column
+        # No blank: a type is chosen at birth, so the first descendant stands in
+        # until the person picks — a blank would submit an untyped base row.
+        form.select attribute, ModelIntrospection.for(model).type_choices, {}, class: "select w-full"
       else
         case column&.type
         when :text then form.text_area attribute, rows: 8, class: "textarea w-full"

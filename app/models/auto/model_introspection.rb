@@ -23,6 +23,14 @@ module Auto
       end
     end
 
+    # The classes a new record can be born as — the descendants, never the base. A
+    # base with subclasses is abstract in spirit: its own name in the list would let
+    # a form mint the very rows the subclasses exist to replace. Descendants are
+    # complete because the railtie eager-loads app/models on every to_prepare.
+    def type_choices
+      @type_choices ||= model.descendants.sort_by(&:name).map { |sub| [ sub.model_name.human, sub.sti_name ] }
+    end
+
     def column_header(attribute_name)
       if (association = belongs_to_for(attribute_name))
         association.klass.model_name.human
