@@ -1,0 +1,29 @@
+<%# locals: (conversational:, working_label:, done_label:, done: false) %>
+<%# Turn-budget progress for any Fusion::Agent::Conversational engager: how far through the
+    expected exchanges the conversation is, and what it's producing. While the
+    machinery works, the strip works too — a small spinner beside the label and a
+    light pulse on the bar, both stilled the moment the pipeline settles. %>
+<% if conversational.expected_turns %>
+  <% working = !done && conversational.agents_working? %>
+  <div class="shrink-0 mb-3">
+    <div class="flex items-center justify-between text-xs text-base-content/60 mb-1">
+      <%# Concluding does not finish the work: a writer and its editor can run after
+          the concluding turn, so for a minute or so the conversation is over and its
+          result is still being written. Only `done` knows that, so only `done` may say so. %>
+      <span class="inline-flex items-center gap-2">
+        <% if working %><span class="loading loading-spinner loading-xs"></span><% end %>
+        <%= done ? done_label : working_label %>
+      </span>
+      <% unless done || conversational.conversation_concluded? %>
+        <span>~<%= conversational.turns_remaining %> <%= "exchange".pluralize(conversational.turns_remaining) %> left</span>
+      <% end %>
+    </div>
+    <%# The pulse rides a wrapper div: browsers paint <progress> through appearance-none
+        pseudo-elements and can ignore animations on the element itself. %>
+    <div class="<%= "working-pulse" if working %>">
+      <progress class="progress <%= done ? "progress-success" : "progress-primary" %> w-full block"
+                value="<%= [ conversational.turns_taken, conversational.expected_turns ].min %>"
+                max="<%= conversational.expected_turns %>"></progress>
+    </div>
+  </div>
+<% end %>

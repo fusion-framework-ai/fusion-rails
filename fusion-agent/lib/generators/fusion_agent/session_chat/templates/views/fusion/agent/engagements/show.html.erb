@@ -1,0 +1,5 @@
+<%# Shadows the gem's bare conversation page (host view paths win): the user's own
+    threads wear the switcher chrome wherever they render. %>
+<% content_for :title, @engagement.title.presence || "Conversation" %>
+<%= render "conversations/switcher" if @engagement.engager == Current.user %>
+<%= render "fusion/agent/engagements/engagement", engagement: @engagement %>

@@ -1,0 +1,17 @@
+Description:
+    Installs the mention capability: Fusion::Mention::Token (the @[Type:id label]
+    grammar agents write and views resolve into record chips), the MentionsHelper
+    that substitutes tokens after markdown, and the chip partial.
+
+    The files are copied into the app and belong to it — which records are
+    mentionable and how chips render is app domain. Resolution is scoped through
+    fusion-policy's for_user, so a token can never become a working link to a
+    record its reader may not see.
+
+Example:
+    bin/rails generate fusion_mention
+
+    This will create:
+        app/models/fusion/mention/token.rb
+        app/helpers/mentions_helper.rb
+        app/views/mentions/_chip.html.erb

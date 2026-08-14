@@ -1,0 +1,4 @@
+test:
+  adapter: postgresql
+  database: fusion_agent_test
+  host: <%= ENV.fetch("PGHOST", "localhost") %>

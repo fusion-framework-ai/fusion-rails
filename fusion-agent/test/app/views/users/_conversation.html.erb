@@ -1,0 +1,6 @@
+<%# locals: (user:, engagement: user.conversation, **options) %>
+<%# The convention pane a User engager resolves — broadcasts morph-replace it. %>
+<%= tag.div id: (dom_id(engagement, :conversation) if engagement) do %>
+  <%= render "fusion/agent/engagements/messages", engagement: engagement,
+        opening_message: engagement&.agent_class&.opening_message_for(user) %>
+<% end %>

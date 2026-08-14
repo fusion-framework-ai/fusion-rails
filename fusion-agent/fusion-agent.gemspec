@@ -1,0 +1,46 @@
+require_relative "lib/fusion_agent/version"
+
+Gem::Specification.new do |spec|
+  spec.name = "fusion-agent"
+  spec.version = FusionAgent::VERSION
+  spec.required_ruby_version = FusionAgent::MINIMUM_RUBY_VERSION
+  spec.authors = ["Craig Davidson"]
+  spec.email = ["craigmdavidson@gmail.com"]
+  spec.homepage = "https://github.com/delivery-framework/fusion-rails"
+  spec.summary = "The Fusion agent layer: conversations, tools, video analysis, and spend."
+  spec.description = <<~DESC
+    fusion-agent extends fusion-rails with the agent layer: conversational
+    engagements with turn execution and conclusions, an agent persona DSL,
+    auto-controller-backed tools, change proposals, video analysis, and a
+    token-spend ledger. A host declares `include Fusion::Agent::Conversational`
+    plus one persona; everything else — the chat UI, jobs, failure retries,
+    broadcasts — ships with the gem, ActiveStorage-style: present in the host's
+    runtime, absent from its tree.
+  DESC
+
+  spec.license = "MIT"
+
+  spec.metadata["homepage_uri"]    = spec.homepage
+  spec.metadata["source_code_uri"] = spec.homepage
+
+  gemspec = File.basename(__FILE__)
+  spec.files = IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL) do |ls|
+    ls.readlines("\x0", chomp: true).reject do |f|
+      (f == gemspec) || f.start_with?("test/")
+    end
+  end
+  spec.require_paths = ["lib"]
+
+  spec.add_dependency "fusion-rails", ">= 0.5"
+  spec.add_dependency "ruby_llm", ">= 1.16"
+  # The chat pane is broadcast on the engager's stream; proposals append and
+  # remove themselves. Rails apps carry turbo-rails anyway — declaring it keeps
+  # the gem honest about calling broadcast_action_to from its models.
+  spec.add_dependency "turbo-rails"
+  # The response job serializes turns with limits_concurrency — Solid Queue's
+  # ActiveJob extension. Fusion apps run the Solid trio; declared for the same
+  # honesty as turbo-rails.
+  spec.add_dependency "solid_queue"
+
+  spec.add_development_dependency "rake"
+end

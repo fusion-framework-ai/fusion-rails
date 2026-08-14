@@ -1,0 +1,12 @@
+source "https://rubygems.org"
+
+gemspec
+
+# In the monorepo, fusion-rails is the sibling directory, not a released gem.
+gem "fusion-rails", path: ".."
+
+group :test do
+  gem "pg"
+  gem "vcr"
+  gem "webmock"
+end

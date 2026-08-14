@@ -1,0 +1,22 @@
+Description:
+    Scaffolds the session/user-level assistant chat: an Agents::SessionAgent
+    persona, the Conversational declaration block on User, the chat page on
+    sessions#show, the conversations list + switcher, and the navbar toggle.
+    Everything lands in the app and is the app's to grow.
+
+    Resources passed as arguments become the assistant's reach: a
+    provides_agent_tool_crud_access_to grant on User, and the generated
+    find/show/new/edit tool whitelist on the agent.
+
+    Front door (argless — rake cannot take bare arguments, so it scaffolds
+    the skeleton with commented grants): bin/rails fusion_agent:session_chat
+    To grant resources in the same stroke, use the generator form.
+
+Example:
+    bin/rails generate fusion_agent:session_chat people organizations projects
+
+    This will create:
+        app/models/agents/session_agent.rb
+        app/controllers/conversations_controller.rb
+        app/views/sessions/show.html.erb (+ conversation views, navbar toggle)
+    and inject the User block, the sessions#show action, and the routes.

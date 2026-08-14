@@ -1,0 +1,16 @@
+# frozen_string_literal: true
+
+require "bundler/gem_tasks"
+require "rake/testtask"
+
+# This partition boots ActiveRecord against local PostgreSQL (see
+# test/test_helper.rb) — deliberately unlike the parent suite, which boots on
+# active_support alone. The engagement engine is a database capability; its
+# executable spec needs one.
+Rake::TestTask.new(:test) do |t|
+  t.libs << "test"
+  t.libs << "lib"
+  t.test_files = FileList["test/**/*_test.rb"]
+end
+
+task default: :test

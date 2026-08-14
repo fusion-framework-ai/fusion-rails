@@ -1,0 +1,141 @@
+# frozen_string_literal: true
+
+require "rails/generators"
+
+module FusionAgent
+  # Scaffolds the session/user-level chat: a SessionAgent persona,
+  # the fifteen-line declaration block on User, the chat page on sessions#show,
+  # the thread list, and the navbar toggle. Everything lands in the app and is the
+  # app's to grow — which resources the assistant reaches is the app's call, so it
+  # is this generator's argument:
+  #
+  #   bin/rails fusion_agent:session_chat people organizations projects
+  #
+  # Front door: `bin/rails fusion_agent:session_chat` (resources default to none —
+  # add grants to User and tools to the agent as the app grows them).
+  class SessionChatGenerator < Rails::Generators::Base
+    source_root File.expand_path("templates", __dir__)
+
+    argument :resources, type: :array, default: [],
+      desc: "Plural resource names the assistant may find and propose (e.g. people projects)"
+
+    def copy_session_agent
+      template "models/agents/session_agent.rb.erb", "app/models/agents/session_agent.rb"
+    end
+
+    def declare_user_conversational
+      user_model = File.join(destination_root, "app/models/user.rb")
+      unless File.exist?(user_model)
+        say_status :skip, "app/models/user.rb not found — add the Conversational block by hand", :yellow
+        return
+      end
+      return if File.read(user_model).include?("Fusion::Agent::Conversational")
+
+      inject_into_file "app/models/user.rb", after: "class User < ApplicationRecord\n" do
+        grants = resources.any? ? "\n  provides_agent_tool_crud_access_to #{resources.map { |r| ":#{r}" }.join(', ')}" : ""
+        <<-RUBY
+  # The session chat (see the fusion-agent guide): this user converses with the
+  # session agent, reaching only what they may see.
+  include Fusion::Agent::Conversational
+  converses_with Agents::SessionAgent#{grants}
+
+  # Record policy is administration; chats are not — a user's conversations are
+  # theirs alone.
+  def conversation_visible_to?(viewer) = viewer == self
+  def conversation_editable_by?(viewer) = viewer == self
+
+  # The engager-seam contract (Fusion::Agent.default_tool_scope scopes tools to
+  # engager.user).
+  def user = self
+
+        RUBY
+      end
+    end
+
+    # The chat page is the session's own show — found-or-started lazily (an empty
+    # engagement costs no tokens).
+    def add_sessions_show
+      controller = File.join(destination_root, "app/controllers/sessions_controller.rb")
+      unless File.exist?(controller)
+        say_status :skip, "app/controllers/sessions_controller.rb not found — add a show action by hand", :yellow
+        return
+      end
+      content = File.read(controller)
+      return if content.include?("start_conversation!")
+
+      inject_into_file "app/controllers/sessions_controller.rb",
+        after: "class SessionsController < ApplicationController\n" do
+        <<-RUBY
+  # The chat page wears the app chrome; auth stays chromeless (one `layout` call —
+  # a second clobbers the first).
+  layout -> { action_name == "show" ? "auto" : "auth" }
+
+  # The chat page shows the user's latest conversation thread — found-or-started
+  # lazily (an empty engagement costs no tokens; a concluded latest rolls into a
+  # fresh one). Past threads live at conversations_path.
+  def show
+    authorize! Current.user, action: :conversation_visible_to
+    @engagement = Current.user.start_conversation!
+  end
+
+        RUBY
+      end
+    end
+
+    def copy_conversations_controller
+      copy_file "controllers/conversations_controller.rb", "app/controllers/conversations_controller.rb"
+    end
+
+    def copy_views
+      copy_file "views/sessions/show.html.erb", "app/views/sessions/show.html.erb"
+      copy_file "views/users/_conversation.html.erb", "app/views/users/_conversation.html.erb"
+      copy_file "views/conversations/index.html.erb", "app/views/conversations/index.html.erb"
+      copy_file "views/conversations/_switcher.html.erb", "app/views/conversations/_switcher.html.erb"
+      copy_file "views/layouts/navbar/_ai_chat.html.erb", "app/views/layouts/navbar/_ai_chat.html.erb"
+      # Shadows the gem's bare conversation page, so the user's threads wear the
+      # switcher on the generic engagement route too.
+      copy_file "views/fusion/agent/engagements/show.html.erb",
+        "app/views/fusion/agent/engagements/show.html.erb"
+    end
+
+    def add_navbar_button
+      navbar = File.join(destination_root, "app/views/layouts/_navbar.html.erb")
+      unless File.exist?(navbar)
+        say_status :skip, "app/views/layouts/_navbar.html.erb not found — render layouts/navbar/ai_chat where the toggle belongs", :yellow
+        return
+      end
+      content = File.read(navbar)
+      return if content.include?("navbar/ai_chat")
+
+      # Both render spellings exist in the wild: an app's own navbar may use the
+      # short form, and `fusion new` apps use the partial: form.
+      anchor = /^\s*<%= render (?:partial: )?"layouts\/navbar\/user" %>\n/
+      unless content.match?(anchor)
+        say_status :skip, "no layouts/navbar/user anchor — render layouts/navbar/ai_chat where the toggle belongs", :yellow
+        return
+      end
+
+      inject_into_file "app/views/layouts/_navbar.html.erb",
+        %(    <%= render "layouts/navbar/ai_chat" %>\n), before: anchor
+    end
+
+    def draw_routes
+      routes = File.join(destination_root, "config/routes.rb")
+      return if File.read(routes).include?("resources :conversations")
+
+      inject_into_file "config/routes.rb", after: "Rails.application.routes.draw do\n" do
+        <<-RUBY
+  # The signed-in user's own AI chat threads: the list, and New — a conversation
+  # is just an engagement, so create forks a fresh thread.
+  resources :conversations, only: %i[index create]
+
+        RUBY
+      end
+    end
+
+    def report
+      say_status :next, "the chat lives at session_path (sessions#show); " \
+        "grant more resources on User and tools on Agents::SessionAgent as the app grows", :green
+    end
+  end
+end

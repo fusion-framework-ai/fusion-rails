@@ -1,0 +1,26 @@
+<%# locals: (failure:, engagement:) %>
+<%# A turn that broke, shown where the reply would have been. Not a message: it is this
+    row of the ledger drawn, so it leaves no trace in the transcript and the agent never
+    reads it back as words it said. Colours come from the error token rather than a fixed
+    red, so the light and dark themes each resolve their own; the tint is deliberately
+    quiet, because the pane around it is quiet too. %>
+<div class="mb-5 rounded-2xl border border-error/30 bg-error/5 px-4 py-3"
+     data-conversation-target="failure">
+  <div class="flex items-center gap-2 text-error font-semibold text-sm">
+    <%= icon "exclamation-triangle", size: :sm, variant: :solid %>
+    Something went wrong
+  </div>
+  <p class="mt-2 text-sm text-base-content/70">
+    Try sending your message again. If it keeps happening, let us know so we can look into it.
+  </p>
+  <%# The provider's own words, set apart in mono rather than woven into a sentence —
+      they are a quotation, and the person may well need to quote them on. %>
+  <p class="mt-2 font-mono text-xs text-base-content/60 break-words"><%= failure.detail %></p>
+  <div class="mt-3">
+    <%= button url: fusion_agent_engagement_failure_retry_path(engagement), method: :post,
+          variant: :outline, size: :sm do %>
+      <%= icon "arrow-path", size: :sm %>
+      Try again
+    <% end %>
+  </div>
+</div>

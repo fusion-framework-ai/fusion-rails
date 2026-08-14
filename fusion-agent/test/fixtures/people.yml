@@ -1,0 +1,8 @@
+# ringo belongs to priya — inside priya's tool scope. alice belongs to nobody,
+# so no grant reaches her: the stand-in for another tenant's record.
+ringo:
+  name: Ringo Starr
+  user: priya
+
+alice:
+  name: Alice

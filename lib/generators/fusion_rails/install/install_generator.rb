@@ -45,6 +45,14 @@ module FusionRails
       # Self-contained — it brings its own sign-in helper — but kept after fusion_user
       # so the sign-in page that helper drives exists by the time anyone runs a test.
       generate "fusion_system_tests:install", "--force"
+
+      # The agent layer is its own gem in this repository; an app that bundles it
+      # gets its install here too (last: its session-chat surface builds on the
+      # layouts, User, sessions controller and routes everything above put in place).
+      # The railtie, not the bare module: bundler evaluates every gemspec it finds
+      # in a path or git source, and the gemspec's require_relative defines
+      # FusionAgent::VERSION even in apps that never bundle the gem.
+      generate "fusion_agent:install", "--force" if defined?(FusionAgent::Railtie)
     end
 
     private

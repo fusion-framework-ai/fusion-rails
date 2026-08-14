@@ -1,0 +1,20 @@
+<%# locals: (engagement:) %>
+<%# One conversation as a page: the engager's own pane (morph-broadcast on every
+    turn), a live-forms region outside it (append-only, so an arriving reply never
+    wipes a half-edited form — the composer's own precedent), and the shared composer
+    posting to the generic messages route. Resolved proposals render inside the pane
+    as transcript lines. %>
+<%= turbo_stream_from engagement.engager %>
+
+<div class="max-w-3xl mx-auto">
+  <div class="flex flex-col lg:h-[calc(100vh-10rem)] min-h-0" data-controller="conversation">
+    <%= render(**engagement.engager.conversation_partial(engagement)) %>
+    <%= tag.div id: dom_id(engagement, :change_proposals), class: "shrink-0 space-y-3" do %>
+      <%# A form still awaiting the user re-renders on a fresh load; new ones arrive by broadcast. %>
+      <%= render engagement.change_proposals.order(:created_at).select(&:live?) %>
+    <% end %>
+    <% unless engagement.concluded? %>
+      <%= render "fusion/agent/engagements/composer", engagement: engagement %>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,139 @@
+# All nine agent tables in one migration, Active Storage-style: the schema is the
+# gem's (the models never appear in the app tree), but the migration is copied here
+# and belongs to the app — adapt it before running if your records need more (a
+# tenanted app adds its tenant column to every table but the model registry).
+class CreateFusionAgentTables < ActiveRecord::Migration[<%= ActiveRecord::Migration.current_version %>]
+  def change
+    primary_key_type, foreign_key_type = primary_and_foreign_key_types
+
+    # RubyLLM's model registry: one row per LLM. Global reference data.
+    create_table :fusion_agent_llm_models, id: primary_key_type do |t|
+      t.string :model_id, null: false
+      t.string :name, null: false
+      t.string :provider, null: false
+      t.string :family
+      t.datetime :model_created_at
+      t.integer :context_window
+      t.integer :max_output_tokens
+      t.date :knowledge_cutoff
+      t.jsonb :capabilities, default: []
+      t.jsonb :modalities, default: {}
+      t.jsonb :pricing, default: {}
+      t.jsonb :metadata, default: {}
+      t.timestamps
+
+      t.index [ :provider, :model_id ], unique: true
+      t.index :provider
+      t.index :family
+      t.index :capabilities, using: :gin
+      t.index :modalities, using: :gin
+    end
+
+    # One conversation (or machine run) between an engager and an agent.
+    create_table :fusion_agent_engagements, id: primary_key_type do |t|
+      t.references :engager, polymorphic: true, null: false, type: foreign_key_type
+      t.string :agent_type, null: false
+      t.references :model, foreign_key: { to_table: :fusion_agent_llm_models }, type: foreign_key_type
+      t.string :opening_tool_call
+      t.string :title
+      t.timestamps
+    end
+
+    create_table :fusion_agent_messages, id: primary_key_type do |t|
+      t.references :chat, null: false, foreign_key: { to_table: :fusion_agent_engagements }, type: foreign_key_type
+      t.string :role, null: false
+      t.text :content
+      t.jsonb :content_raw
+      t.jsonb :citations
+      t.string :finish_reason
+      t.references :model, foreign_key: { to_table: :fusion_agent_llm_models }, type: foreign_key_type
+      t.integer :input_tokens
+      t.integer :output_tokens
+      t.integer :cached_tokens
+      t.integer :cache_creation_tokens
+      t.integer :thinking_tokens
+      t.text :thinking_text
+      t.text :thinking_signature
+      t.timestamps
+
+      t.index :role
+    end
+
+    create_table :fusion_agent_tool_calls, id: primary_key_type do |t|
+      t.references :message, null: false, foreign_key: { to_table: :fusion_agent_messages }, type: foreign_key_type
+      t.string :tool_call_id, null: false
+      t.string :name, null: false
+      t.jsonb :arguments, default: {}
+      t.text :thought_signature
+      t.timestamps
+
+      t.index :tool_call_id
+      t.index :name
+    end
+
+    # A tool-result message answers a tool call — added after both tables exist,
+    # because each references the other.
+    add_reference :fusion_agent_messages, :tool_call,
+      foreign_key: { to_table: :fusion_agent_tool_calls }, type: foreign_key_type
+
+    create_table :fusion_agent_engagement_failures, id: primary_key_type do |t|
+      t.references :engagement, null: false, foreign_key: { to_table: :fusion_agent_engagements }, type: foreign_key_type
+      t.string :error_class, null: false
+      t.text :error_message
+      t.datetime :retried_at
+      t.timestamps
+    end
+
+    create_table :fusion_agent_engagement_conclusions, id: primary_key_type do |t|
+      t.references :engagement, null: false, index: { unique: true },
+        foreign_key: { to_table: :fusion_agent_engagements }, type: foreign_key_type
+      t.text :summary
+      t.timestamps
+    end
+
+    create_table :fusion_agent_engagement_change_proposals, id: primary_key_type do |t|
+      t.references :engagement, null: false, foreign_key: { to_table: :fusion_agent_engagements }, type: foreign_key_type
+      t.text :src, null: false
+      t.text :description, null: false
+      t.string :proposing, null: false
+      t.references :subject, polymorphic: true, type: foreign_key_type
+      t.string :outcome
+      t.timestamps
+    end
+
+    # The spend ledger. Deliberately no foreign keys off spender or cost centre —
+    # the row must survive whatever happens to them.
+    create_table :fusion_agent_token_spends, id: primary_key_type do |t|
+      t.references :spender, polymorphic: true, null: false, type: foreign_key_type
+      t.references :cost_center, polymorphic: true, type: foreign_key_type
+      t.string :provider, null: false
+      t.string :model, null: false
+      t.integer :input_tokens
+      t.integer :output_tokens
+      t.integer :cached_tokens
+      t.integer :cache_creation_tokens
+      t.integer :thinking_tokens
+      t.timestamps
+    end
+
+    create_table :fusion_agent_video_analyses, id: primary_key_type do |t|
+      t.references :analyzable, polymorphic: true, null: false, type: foreign_key_type
+      t.string :agent_type, null: false
+      t.string :status, null: false, default: "pending"
+      t.jsonb :response
+      t.text :error
+      t.integer :duration_seconds
+      t.string :upload_reference
+      t.timestamps
+    end
+  end
+
+  private
+    def primary_and_foreign_key_types
+      config = Rails.configuration.generators
+      setting = config.options[config.orm][:primary_key_type]
+      primary_key_type = setting || :primary_key
+      foreign_key_type = setting || :bigint
+      [ primary_key_type, foreign_key_type ]
+    end
+end

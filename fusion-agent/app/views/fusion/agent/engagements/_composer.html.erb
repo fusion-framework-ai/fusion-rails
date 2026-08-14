@@ -1,0 +1,27 @@
+<%# locals: (engagement:) %>
+<%# The reply form. Rendered outside the morphed conversation pane so broadcasts never
+    wipe a half-typed message; the conversation controller hides it on conclusion and
+    closes it while a turn is broken. A second message stacked on top of an unanswered
+    one only buries the first, so the way past a failure is Try again, not typing more —
+    this is the fresh-load half of that, the controller the broadcast half. %>
+<% broken = engagement.failed_turn.present? %>
+<%= form_with url: fusion_agent_engagement_messages_path(engagement), method: :post, class: "mt-3 shrink-0",
+      data: { conversation_target: "form", action: "turbo:submit-end->conversation#clear" } do |form| %>
+  <div class="rounded-2xl border border-base-300 bg-base-100 p-2 shadow-sm focus-within:border-base-content/30 transition-colors">
+    <%= form.text_area :content, rows: 3, placeholder: "Write a reply…  (Enter to send, Shift+Enter for a new line)",
+          autocomplete: "off", disabled: broken,
+          data: { conversation_target: "input", action: "keydown.enter->conversation#submitOnEnter" },
+          class: "textarea w-full resize-none border-0 bg-transparent focus:outline-none min-h-0 p-1 disabled:bg-transparent" %>
+    <div class="flex items-center justify-between gap-2 px-1 pt-1">
+      <%# Which model is answering, said and not asked. It was a picker over the whole
+          registry, which is every model the provider lists rather than every model this
+          app can run — hundreds of them, most unusable, and choosing one of those broke
+          the conversation it was chosen in. Nobody was asking to switch model mid-conversation. %>
+      <span class="text-xs text-base-content/50 px-1">
+        <%= (engagement.llm_model || Fusion::Agent::LlmModel.default)&.name %>
+      </span>
+      <%= button "Send", variant: :primary, size: :sm, type: "submit", disabled: broken,
+            data: { conversation_target: "send" } %>
+    </div>
+  </div>
+<% end %>

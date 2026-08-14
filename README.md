@@ -64,8 +64,16 @@ One gem carries the capabilities that used to be eleven:
 | [Users + one-time passcodes](guides/users.md) | installed into the host's own `User` |
 | [Email tracking](guides/email-tracking.md) | every outbound email logged as an `OutboundEmail` |
 | [Policy](guides/policy.md) | `policy do … end` on every model; Rails-free core |
+| [Mentions](lib/generators/fusion_mention/USAGE) | `Fusion::Mention::Token` — the `@[Type:id label]` grammar agents write, resolved into record chips |
+| [Agent layer](fusion-agent/guides/agent.md) | `include Fusion::Agent::Conversational` + `converses_with Agents::SessionAgent` — a second gem in this repo, `gem "fusion-agent"` |
 
-The one deliberately separate gem is multi-tenancy — a real axis of variation
+The agent layer is a sibling gemspec in this repository (`fusion-agent/`), the
+activestorage move: an opt-in `gem "fusion-agent"` line, resolving from the same
+git source at the same revision as fusion-rails — no version matrix, and
+`ruby_llm` only lands on apps that chat. Its models never enter the app tree;
+see [fusion-agent/README.md](fusion-agent/README.md).
+
+The one deliberately separate repository is multi-tenancy — a real axis of variation
 between apps.
 
 Each capability has a full guide under [guides/](guides/README.md) — the call-sites,

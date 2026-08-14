@@ -1,0 +1,55 @@
+<%# locals: (engagement:, opening_message: nil) %>
+<%# The reusable half of a conversation pane — bubbles, conclusion notice, waiting
+    spinner, broken turn — wrapped by the engager's own _conversation partial (see
+    Fusion::Agent::Conversational). Every conversation in the app comes through here, so what the
+    three endings look like is settled once. %>
+<div class="flex-1 overflow-y-auto pr-1" data-conversation-target="messages"
+     data-action="scroll->conversation#trackScroll">
+  <% if engagement %>
+    <% messages = engagement.messages.user_facing.to_a %>
+    <% failure = engagement.failed_turn %>
+    <% if messages.empty? %>
+      <% if opening_message %>
+        <%# The user speaks first; a UI-only opening prompt (not a stored message). %>
+        <div class="prose prose-sm max-w-none text-base-content/70 mb-5"><%= opening_message %></div>
+      <% end %>
+    <% else %>
+      <%# Resolved proposals interleave where they happened — the proposing is part
+          of the conversation; each row renders by its own to_partial_path (rendered
+          singly: a mixed collection render reuses the first row's template). The last
+          thing said went unanswered when the turn it asked for broke; the row is told so
+          it can say as much. A proposal is never the unanswered one, and its partial
+          takes no strict locals, so it simply ignores this. %>
+      <% stranded = messages.last if failure %>
+      <% (messages + engagement.change_proposals.reject(&:live?)).sort_by(&:created_at).each do |row| %>
+        <%= render row, unanswered: row == stranded %>
+      <% end %>
+    <% end %>
+    <%# How the exchange stands: broken, over, or still owed a reply. Outside the empty
+        check, because a first turn can break before anyone has spoken — a conversation
+        opened by a tool call has no visible message until the reply lands — and that is
+        exactly when unexplained silence is least forgivable. %>
+    <% if failure %>
+      <%# Full path — this renders from model broadcasts, which have no lookup context. %>
+      <%= render "fusion/agent/engagements/failure", failure: failure, engagement: engagement %>
+    <% elsif engagement.concluded? && messages.any? %>
+      <%# Arriving via broadcast, this also hides the composer (conversation controller). %>
+      <%# Says the conversation ended, not that its results have landed: a writer and
+          its editor can run after the concluding turn, so for a minute afterwards this
+          is true and "finished" is not. Whatever announces the result does so when it
+          is genuinely done. %>
+      <div class="prose prose-sm max-w-none text-base-content/50 mb-5" data-conversation-target="conclusion">
+        <%= engagement.conclusion.summary.presence || "The conversation has concluded." %>
+      </div>
+    <% elsif messages.last&.user? %>
+      <%# The dots say something is happening; the word says what — thinking, or the
+          half-minute research phase, from the same ledger every indicator reads. %>
+      <div class="mb-5 flex items-center gap-2 text-base-content/40">
+        <span class="loading loading-dots loading-md"></span>
+        <% if (label = agent_activity_label(engagement.current_activity)) %>
+          <span class="text-sm"><%= label %></span>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

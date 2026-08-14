@@ -1,0 +1,420 @@
+<!--
+  Tailwind safelist for fusion-agent.
+
+  Tailwind finds utility classes by scanning source files, and this gem's views
+  live outside the application they style, so nothing in them would be generated.
+  This file is those views, concatenated, copied into the app by the install
+  generator and never rendered — it exists only to be scanned.
+
+  Rebuild with: bin/rails fusion_agent:safelist
+  Do not edit by hand.
+-->
+module Fusion::Agent::EngagementsHelper
+  # The working phases (Fusion::Agent::Engagement#current_activity) in the words a human
+  # watches — short in the chat, subject-flavoured over the document. One vocabulary
+  # everywhere: the phases are the agent roles, so the status line teaches the
+  # system's real shape while it works.
+  def agent_activity_label(activity)
+    { thinking: "Thinking…", researching: "Researching…",
+      drafting: "Drafting…", polishing: "Polishing…" }[activity]
+  end
+
+  def agent_activity_message(activity, subject)
+    case activity
+    when :thinking    then "Thinking…"
+    when :researching then "Researching current facts…"
+    when :drafting    then "Drafting your #{subject}…"
+    when :polishing   then "Polishing the English…"
+    end
+  end
+end
+
+module Fusion::Agent::MessagesHelper
+  # The proposed form's own buttons speak in canned words (_change_proposal.html.erb),
+  # and the agent's rules already give those exact words their meaning — rendering
+  # recognises them the same way, so a proposal response reads as a status line with
+  # its outcome, not as something the user typed into the composer.
+  def proposal_response_kind(message)
+    return unless message.user?
+    case message.content
+    when /\AI saved / then :saved
+    when /\ACancel that — / then :cancelled
+    end
+  end
+end
+
+import { Controller } from "@hotwired/stimulus"
+import { Turbo } from "@hotwired/turbo-rails"
+
+// Gives the proposed form's own buttons their conversational meaning. Save: a
+// successful submission renders a confirmation marker into the frame
+// (auto/inline_created, auto/inline_updated), and the applied message posts as the
+// user's words. Cancel: the form's own Cancel link has nowhere to navigate inside
+// the chat, so its click posts the refusal instead. Either message resolves the
+// proposal (liveness is positional) and the server broadcasts the card away. A
+// validation error re-renders the form with no marker and no navigation — no
+// message, still live.
+//
+// The words are the proposal's, not ours: we report which proposal spoke and, on a
+// create, which record the marker says was made. The server turns that into the
+// sentence, so a new record is named by the one place that writes mention tokens.
+export default class extends Controller {
+  static targets = [ "frame" ]
+  static values = { messagesUrl: String, id: String }
+
+  #spoken = false
+
+  connect() {
+    this.element.addEventListener("turbo:frame-load", this.#confirmationLoaded)
+    this.element.addEventListener("click", this.#cancelClicked)
+  }
+
+  // Only our own frame finishing counts. A proposed form contains forms of its own — a
+  // belongs_to field's nested-new modal renders a turbo-frame inside it — and those loads
+  // bubble up here carrying a created-record marker for a record the user didn't propose.
+  // Reading one as our confirmation resolved the proposal and took the half-filled form
+  // off the page with it. Identity is the fix: moving this listener onto the frame would
+  // not help, because a nested frame's load bubbles through it just the same.
+  #confirmationLoaded = (event) => {
+    if (event.target !== this.frameTarget) return
+
+    const marker = this.frameTarget.querySelector("[data-created-display], [data-updated-display]")
+    if (!marker) return
+
+    this.#resolve("applied", marker.dataset.createdId ?? "")
+  }
+
+  // The inline form's Cancel is the nested-new modal's close button — there is no
+  // modal to close in the chat, so the click is ours; the full form's Cancel is a
+  // link with nowhere to navigate inside the frame.
+  //
+  // Which means a nested-new modal's own Cancel and ✕ look identical to ours. They are
+  // not: backing out of a nested form refuses nothing. Anything inside a dialog belongs
+  // to that modal, and our own form is never in one.
+  #cancelClicked = (event) => {
+    const cancel = event.target.closest('button[data-action~="nested-new#close"], form a')
+    if (!cancel || cancel.closest("dialog")) return
+
+    event.preventDefault()
+    this.#resolve("refused")
+  }
+
+  #resolve(outcome, createdId = "") {
+    if (this.#spoken) return
+    this.#spoken = true
+
+    const body = new FormData()
+    body.append("change_proposal_id", this.idValue)
+    body.append("outcome", outcome)
+    body.append("created_id", createdId)
+
+    const headers = { "Accept": "text/vnd.turbo-stream.html" }
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content
+    if (csrf) headers["X-CSRF-Token"] = csrf
+
+    fetch(this.messagesUrlValue, { method: "POST", headers, body })
+      .then(response => response.text())
+      .then(html => Turbo.renderStreamMessage(html))
+  }
+}
+
+import { Controller } from "@hotwired/stimulus"
+
+// Keeps the conversation scrolled to the latest message, submits on Enter (Shift+Enter
+// for a newline), and clears the composer after sending. Broadcasts morph the pane in
+// place — the messages target never reconnects — so a MutationObserver re-pins the
+// scroll when messages arrive, but only while the reader is already at the bottom:
+// scrolling up to reread must never be yanked away.
+export default class extends Controller {
+  static targets = ["messages", "input", "form", "conclusion", "failure", "send"]
+  // Whether concluding closes the composer. A questionnaire that concludes is finished,
+  // so its form goes. A document's interview is a
+  // declaration, not a lock (Fusion::Agent::Engagement#concluded?): the manager reads the whole
+  // draft for the first time at exactly that moment, and finding one wrong number
+  // should not cost them a new interview.
+  static values = { locksOnConclusion: { type: Boolean, default: true } }
+
+  messagesTargetConnected() {
+    this.shouldScrollToLastMessage = true
+    this.scrollToBottom()
+    this.messagesObserver = new MutationObserver(() => {
+      if (this.shouldScrollToLastMessage) this.scrollToBottom()
+    })
+    this.messagesObserver.observe(this.messagesTarget, { childList: true, subtree: true, characterData: true })
+  }
+
+  messagesTargetDisconnected() {
+    this.messagesObserver?.disconnect()
+  }
+
+  // The composer lives outside the morphed pane, so hide it when the conclusion
+  // notice arrives via broadcast (a fresh render omits the form server-side).
+  conclusionTargetConnected() {
+    if (this.locksOnConclusionValue && this.hasFormTarget) this.formTarget.hidden = true
+  }
+
+  // Same reason as the conclusion notice: the composer sits outside the morphed pane, so
+  // a failure arriving by broadcast has to reach it from here. Typing a second message on
+  // top of an unanswered one only buries the first, so while a turn is broken the way on
+  // is Try again — and when the retry lands a reply the block goes, this fires in
+  // reverse, and the composer comes back without a reload.
+  failureTargetConnected() {
+    this.setComposerDisabled(true)
+  }
+
+  failureTargetDisconnected() {
+    this.setComposerDisabled(false)
+  }
+
+  setComposerDisabled(disabled) {
+    if (this.hasInputTarget) this.inputTarget.disabled = disabled
+    if (this.hasSendTarget) this.sendTarget.disabled = disabled
+  }
+
+  trackScroll() {
+    const messages = this.messagesTarget
+    this.shouldScrollToLastMessage = messages.scrollTop + messages.clientHeight >= messages.scrollHeight - 48
+  }
+
+  submitOnEnter(event) {
+    if (event.shiftKey) return
+    event.preventDefault()
+    if (this.inputTarget.value.trim()) this.formTarget.requestSubmit()
+  }
+
+  clear() {
+    this.inputTarget.value = ""
+    this.inputTarget.focus()
+    this.shouldScrollToLastMessage = true
+    requestAnimationFrame(() => this.scrollToBottom())
+  }
+
+  scrollToBottom() {
+    if (this.hasMessagesTarget) this.messagesTarget.scrollTop = this.messagesTarget.scrollHeight
+  }
+}
+
+<%# A proposed record: the resource's own new/edit form, pre-filled through its permit
+    filter, loaded into the chat. Live, the user reviews, adjusts, and decides with
+    the form's own buttons — the change-proposal controller gives them their
+    conversational meaning through the messages route: Save speaks once the
+    confirmation marker renders, Cancel speaks instead of navigating nowhere. The
+    words themselves belong to the proposal (it knows what it drafted, and what a
+    submission created), so all this carries is which proposal is speaking.
+    Resolved, only the transcript line remains. The label sits outside the
+    turbo frame because the frame's contents are replaced when the src loads.
+    Rendered from a model broadcast (which merges the engager as a local), so no
+    strict locals. %>
+<% if change_proposal.live? %>
+  <%= tag.div id: dom_id(change_proposal, :card),
+        class: "rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm",
+        data: {
+          controller: "change-proposal",
+          change_proposal_messages_url_value: fusion_agent_engagement_messages_path(change_proposal.engagement),
+          change_proposal_id_value: change_proposal.id
+        } do %>
+    <div class="text-sm text-base-content/70 mb-2"><%= Fusion::Agent.phrase_renderer.call(self, change_proposal.phrase.upcase_first, change_proposal) %></div>
+    <%= turbo_frame_tag dom_id(change_proposal), src: change_proposal.src, loading: "lazy",
+          class: "block", data: { change_proposal_target: "frame" } %>
+  <% end %>
+<% else %>
+  <p class="mb-5 text-sm text-base-content/50">System proposed <%= Fusion::Agent.phrase_renderer.call(self, change_proposal.phrase, change_proposal) %>.</p>
+<% end %>
+
+<%# locals: (engagement:) %>
+<%# The reply form. Rendered outside the morphed conversation pane so broadcasts never
+    wipe a half-typed message; the conversation controller hides it on conclusion and
+    closes it while a turn is broken. A second message stacked on top of an unanswered
+    one only buries the first, so the way past a failure is Try again, not typing more —
+    this is the fresh-load half of that, the controller the broadcast half. %>
+<% broken = engagement.failed_turn.present? %>
+<%= form_with url: fusion_agent_engagement_messages_path(engagement), method: :post, class: "mt-3 shrink-0",
+      data: { conversation_target: "form", action: "turbo:submit-end->conversation#clear" } do |form| %>
+  <div class="rounded-2xl border border-base-300 bg-base-100 p-2 shadow-sm focus-within:border-base-content/30 transition-colors">
+    <%= form.text_area :content, rows: 3, placeholder: "Write a reply…  (Enter to send, Shift+Enter for a new line)",
+          autocomplete: "off", disabled: broken,
+          data: { conversation_target: "input", action: "keydown.enter->conversation#submitOnEnter" },
+          class: "textarea w-full resize-none border-0 bg-transparent focus:outline-none min-h-0 p-1 disabled:bg-transparent" %>
+    <div class="flex items-center justify-between gap-2 px-1 pt-1">
+      <%# Which model is answering, said and not asked. It was a picker over the whole
+          registry, which is every model the provider lists rather than every model this
+          app can run — hundreds of them, most unusable, and choosing one of those broke
+          the conversation it was chosen in. Nobody was asking to switch model mid-conversation. %>
+      <span class="text-xs text-base-content/50 px-1">
+        <%= (engagement.llm_model || Fusion::Agent::LlmModel.default)&.name %>
+      </span>
+      <%= button "Send", variant: :primary, size: :sm, type: "submit", disabled: broken,
+            data: { conversation_target: "send" } %>
+    </div>
+  </div>
+<% end %>
+
+<%# locals: (engagement:) %>
+<%# One conversation as a page: the engager's own pane (morph-broadcast on every
+    turn), a live-forms region outside it (append-only, so an arriving reply never
+    wipes a half-edited form — the composer's own precedent), and the shared composer
+    posting to the generic messages route. Resolved proposals render inside the pane
+    as transcript lines. %>
+<%= turbo_stream_from engagement.engager %>
+
+<div class="max-w-3xl mx-auto">
+  <div class="flex flex-col lg:h-[calc(100vh-10rem)] min-h-0" data-controller="conversation">
+    <%= render(**engagement.engager.conversation_partial(engagement)) %>
+    <%= tag.div id: dom_id(engagement, :change_proposals), class: "shrink-0 space-y-3" do %>
+      <%# A form still awaiting the user re-renders on a fresh load; new ones arrive by broadcast. %>
+      <%= render engagement.change_proposals.order(:created_at).select(&:live?) %>
+    <% end %>
+    <% unless engagement.concluded? %>
+      <%= render "fusion/agent/engagements/composer", engagement: engagement %>
+    <% end %>
+  </div>
+</div>
+
+<%# locals: (failure:, engagement:) %>
+<%# A turn that broke, shown where the reply would have been. Not a message: it is this
+    row of the ledger drawn, so it leaves no trace in the transcript and the agent never
+    reads it back as words it said. Colours come from the error token rather than a fixed
+    red, so the light and dark themes each resolve their own; the tint is deliberately
+    quiet, because the pane around it is quiet too. %>
+<div class="mb-5 rounded-2xl border border-error/30 bg-error/5 px-4 py-3"
+     data-conversation-target="failure">
+  <div class="flex items-center gap-2 text-error font-semibold text-sm">
+    <%= icon "exclamation-triangle", size: :sm, variant: :solid %>
+    Something went wrong
+  </div>
+  <p class="mt-2 text-sm text-base-content/70">
+    Try sending your message again. If it keeps happening, let us know so we can look into it.
+  </p>
+  <%# The provider's own words, set apart in mono rather than woven into a sentence —
+      they are a quotation, and the person may well need to quote them on. %>
+  <p class="mt-2 font-mono text-xs text-base-content/60 break-words"><%= failure.detail %></p>
+  <div class="mt-3">
+    <%= button url: fusion_agent_engagement_failure_retry_path(engagement), method: :post,
+          variant: :outline, size: :sm do %>
+      <%= icon "arrow-path", size: :sm %>
+      Try again
+    <% end %>
+  </div>
+</div>
+
+<%# locals: (engagement:, opening_message: nil) %>
+<%# The reusable half of a conversation pane — bubbles, conclusion notice, waiting
+    spinner, broken turn — wrapped by the engager's own _conversation partial (see
+    Fusion::Agent::Conversational). Every conversation in the app comes through here, so what the
+    three endings look like is settled once. %>
+<div class="flex-1 overflow-y-auto pr-1" data-conversation-target="messages"
+     data-action="scroll->conversation#trackScroll">
+  <% if engagement %>
+    <% messages = engagement.messages.user_facing.to_a %>
+    <% failure = engagement.failed_turn %>
+    <% if messages.empty? %>
+      <% if opening_message %>
+        <%# The user speaks first; a UI-only opening prompt (not a stored message). %>
+        <div class="prose prose-sm max-w-none text-base-content/70 mb-5"><%= opening_message %></div>
+      <% end %>
+    <% else %>
+      <%# Resolved proposals interleave where they happened — the proposing is part
+          of the conversation; each row renders by its own to_partial_path (rendered
+          singly: a mixed collection render reuses the first row's template). The last
+          thing said went unanswered when the turn it asked for broke; the row is told so
+          it can say as much. A proposal is never the unanswered one, and its partial
+          takes no strict locals, so it simply ignores this. %>
+      <% stranded = messages.last if failure %>
+      <% (messages + engagement.change_proposals.reject(&:live?)).sort_by(&:created_at).each do |row| %>
+        <%= render row, unanswered: row == stranded %>
+      <% end %>
+    <% end %>
+    <%# How the exchange stands: broken, over, or still owed a reply. Outside the empty
+        check, because a first turn can break before anyone has spoken — a conversation
+        opened by a tool call has no visible message until the reply lands — and that is
+        exactly when unexplained silence is least forgivable. %>
+    <% if failure %>
+      <%# Full path — this renders from model broadcasts, which have no lookup context. %>
+      <%= render "fusion/agent/engagements/failure", failure: failure, engagement: engagement %>
+    <% elsif engagement.concluded? && messages.any? %>
+      <%# Arriving via broadcast, this also hides the composer (conversation controller). %>
+      <%# Says the conversation ended, not that its results have landed: a writer and
+          its editor can run after the concluding turn, so for a minute afterwards this
+          is true and "finished" is not. Whatever announces the result does so when it
+          is genuinely done. %>
+      <div class="prose prose-sm max-w-none text-base-content/50 mb-5" data-conversation-target="conclusion">
+        <%= engagement.conclusion.summary.presence || "The conversation has concluded." %>
+      </div>
+    <% elsif messages.last&.user? %>
+      <%# The dots say something is happening; the word says what — thinking, or the
+          half-minute research phase, from the same ledger every indicator reads. %>
+      <div class="mb-5 flex items-center gap-2 text-base-content/40">
+        <span class="loading loading-dots loading-md"></span>
+        <% if (label = agent_activity_label(engagement.current_activity)) %>
+          <span class="text-sm"><%= label %></span>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+</div>
+
+<%# locals: (conversational:, working_label:, done_label:, done: false) %>
+<%# Turn-budget progress for any Fusion::Agent::Conversational engager: how far through the
+    expected exchanges the conversation is, and what it's producing. While the
+    machinery works, the strip works too — a small spinner beside the label and a
+    light pulse on the bar, both stilled the moment the pipeline settles. %>
+<% if conversational.expected_turns %>
+  <% working = !done && conversational.agents_working? %>
+  <div class="shrink-0 mb-3">
+    <div class="flex items-center justify-between text-xs text-base-content/60 mb-1">
+      <%# Concluding does not finish the work: a writer and its editor can run after
+          the concluding turn, so for a minute or so the conversation is over and its
+          result is still being written. Only `done` knows that, so only `done` may say so. %>
+      <span class="inline-flex items-center gap-2">
+        <% if working %><span class="loading loading-spinner loading-xs"></span><% end %>
+        <%= done ? done_label : working_label %>
+      </span>
+      <% unless done || conversational.conversation_concluded? %>
+        <span>~<%= conversational.turns_remaining %> <%= "exchange".pluralize(conversational.turns_remaining) %> left</span>
+      <% end %>
+    </div>
+    <%# The pulse rides a wrapper div: browsers paint <progress> through appearance-none
+        pseudo-elements and can ignore animations on the element itself. %>
+    <div class="<%= "working-pulse" if working %>">
+      <progress class="progress <%= done ? "progress-success" : "progress-primary" %> w-full block"
+                value="<%= [ conversational.turns_taken, conversational.expected_turns ].min %>"
+                max="<%= conversational.expected_turns %>"></progress>
+    </div>
+  </div>
+<% end %>
+
+<%# The generic conversation page, deliberately bare: the engagement and nothing
+    else. An app that dresses it — a thread switcher, chrome around the pane —
+    shadows this file at the same path and wins (the railtie appends the gem's
+    view path, so the host's copy is found first). %>
+<% content_for :title, @engagement.title.presence || "Conversation" %>
+<%= render "fusion/agent/engagements/engagement", engagement: @engagement %>
+
+<%# locals: (message:, unanswered: false) %>
+<%# unanswered: the turn this message asked for broke, so it never reached the agent. The
+    bubble fades to say so — a message that looks delivered and one that wasn't should not
+    look the same. %>
+<% assistant = message.role.to_s == "assistant" %>
+<% response_kind = proposal_response_kind(message) %>
+<%= tag.div id: dom_id(message), class: "mb-5 #{"flex justify-end" unless assistant || response_kind}", data: { role: message.role } do %>
+  <% if assistant %>
+    <div class="prose prose-sm max-w-none text-base-content"><%= Fusion::Agent.markdown_renderer.call(self, message.content, message) %></div>
+  <% elsif response_kind %>
+    <%# A proposal outcome, not chat: left-aligned, bold, no bubble — the tick or
+        cross says what the form's buttons did. %>
+    <div class="flex items-center gap-2">
+      <span class="<%= response_kind == :saved ? "text-success" : "text-error" %>">
+        <%= icon(response_kind == :saved ? "check-circle" : "x-circle", size: :sm, variant: :solid) %>
+      </span>
+      <div class="prose prose-sm max-w-none font-semibold text-base-content"><%= Fusion::Agent.markdown_renderer.call(self, message.content, message) %></div>
+    </div>
+  <% else %>
+    <%# Markdown here too — user-side rows render whatever the user typed. %>
+    <%# Faded whole, not recoloured: prose sets its own body colour on the text inside, so
+        a text-base-content/50 here would dim the border and leave the words untouched. %>
+    <% faded = "opacity-60" if unanswered %>
+    <div class="max-w-[85%] rounded-2xl rounded-br-md bg-base-100 border border-base-300 shadow-sm px-4 py-2.5 text-base-content prose prose-sm <%= faded %>"><%= Fusion::Agent.markdown_renderer.call(self, message.content, message) %></div>
+  <% end %>
+<% end %>
+
+

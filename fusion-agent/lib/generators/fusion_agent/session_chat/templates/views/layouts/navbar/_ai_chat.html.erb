@@ -1,0 +1,13 @@
+<%# The AI chat toggle: one button, two directions — everywhere it opens the
+    session's chat; on the chat page it renders active and points back out. A
+    refreshed chat page refers to itself — ignore that and fall back to home. %>
+<% if current_page?(session_path) %>
+  <% back = request.referer unless request.referer == request.original_url %>
+  <%= link_to back || root_path, class: "btn btn-ghost btn-circle btn-active", title: "Hide conversation" do %>
+    <%= heroicon "chat-bubble-oval-left-ellipsis" %>
+  <% end %>
+<% else %>
+  <%= link_to session_path, class: "btn btn-ghost btn-circle", title: "AI chat" do %>
+    <%= heroicon "chat-bubble-oval-left-ellipsis" %>
+  <% end %>
+<% end %>

@@ -1,0 +1,12 @@
+<%# locals: (url:, label:, visual:, sublabel:, sublabel_class:) %>
+<%# The auto-controller card's hover recipe, chip-sized: lift, deepen the shadow, wash
+    in the highlight. not-prose keeps the chat's link underline off the name. %>
+<%= link_to url,
+      class: "not-prose inline-flex items-center gap-2.5 align-middle rounded-full border border-base-content/12 bg-base-100 shadow-sm pl-1.5 pr-5 py-1.5 text-base-content no-underline transition-all duration-200 hover:bg-highlight hover:-translate-y-0.5 hover:shadow-md",
+      data: { turbo_frame: "_top" } do %>
+  <%= visual %>
+  <span class="flex flex-col text-left leading-tight">
+    <span class="text-sm font-semibold"><%= label %></span>
+    <span class="<%= sublabel_class %>"><%= sublabel %></span>
+  </span>
+<% end %>

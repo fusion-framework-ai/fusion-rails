@@ -1,0 +1,24 @@
+
+/* fusion-agent working states. The overlay
+   fades in after 250ms so sub-second transitions never flash; the late line appears
+   only when a wait has genuinely dragged; the pulse marks a strip whose machinery is
+   live right now. */
+@keyframes working-fade-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.working-overlay {
+  opacity: 0;
+  animation: working-fade-in 0.4s ease-out 0.25s forwards;
+}
+.working-late {
+  opacity: 0;
+  animation: working-fade-in 0.6s ease-out 18s forwards;
+}
+@keyframes working-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.55; }
+}
+.working-pulse {
+  animation: working-pulse 2s ease-in-out infinite;
+}

@@ -1,0 +1,26 @@
+<%# A proposed record: the resource's own new/edit form, pre-filled through its permit
+    filter, loaded into the chat. Live, the user reviews, adjusts, and decides with
+    the form's own buttons — the change-proposal controller gives them their
+    conversational meaning through the messages route: Save speaks once the
+    confirmation marker renders, Cancel speaks instead of navigating nowhere. The
+    words themselves belong to the proposal (it knows what it drafted, and what a
+    submission created), so all this carries is which proposal is speaking.
+    Resolved, only the transcript line remains. The label sits outside the
+    turbo frame because the frame's contents are replaced when the src loads.
+    Rendered from a model broadcast (which merges the engager as a local), so no
+    strict locals. %>
+<% if change_proposal.live? %>
+  <%= tag.div id: dom_id(change_proposal, :card),
+        class: "rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm",
+        data: {
+          controller: "change-proposal",
+          change_proposal_messages_url_value: fusion_agent_engagement_messages_path(change_proposal.engagement),
+          change_proposal_id_value: change_proposal.id
+        } do %>
+    <div class="text-sm text-base-content/70 mb-2"><%= Fusion::Agent.phrase_renderer.call(self, change_proposal.phrase.upcase_first, change_proposal) %></div>
+    <%= turbo_frame_tag dom_id(change_proposal), src: change_proposal.src, loading: "lazy",
+          class: "block", data: { change_proposal_target: "frame" } %>
+  <% end %>
+<% else %>
+  <p class="mb-5 text-sm text-base-content/50">System proposed <%= Fusion::Agent.phrase_renderer.call(self, change_proposal.phrase, change_proposal) %>.</p>
+<% end %>

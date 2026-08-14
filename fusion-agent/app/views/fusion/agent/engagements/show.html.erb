@@ -1,0 +1,6 @@
+<%# The generic conversation page, deliberately bare: the engagement and nothing
+    else. An app that dresses it — a thread switcher, chrome around the pane —
+    shadows this file at the same path and wins (the railtie appends the gem's
+    view path, so the host's copy is found first). %>
+<% content_for :title, @engagement.title.presence || "Conversation" %>
+<%= render "fusion/agent/engagements/engagement", engagement: @engagement %>

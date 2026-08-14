@@ -1,0 +1,15 @@
+Description:
+    Installs the fusion-agent capability, Active Storage-style: the Fusion::Agent
+    models stay in the gem (they never enter the app tree); the migrations (RubyLLM's
+    own tables, then the agent tables), the seams initializer, the RubyLLM config,
+    the Tailwind safelist, the routes line, and the bundle's skills land in the app
+    and belong to it.
+
+    Front door: bin/rails fusion_agent:install
+
+Example:
+    bin/rails fusion_agent:install
+    bin/rails db:migrate db:seed
+
+    Then set ANTHROPIC_API_KEY (the first turn cannot run without one) and, for the
+    signed-in user's chat, run bin/rails fusion_agent:session_chat.

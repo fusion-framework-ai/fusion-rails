@@ -1,0 +1,26 @@
+<% content_for :title, "Conversations" %>
+<div class="w-full">
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="font-bold text-2xl">Conversations</h1>
+    <%= button_to conversations_path, method: :post, class: "btn btn-primary btn-sm rounded-2xl" do %>
+      <%= render "auto/icons/plus" %>
+      New conversation
+    <% end %>
+  </div>
+
+  <%= table columns: [ "Title", "Last activity", "Turns" ] do %>
+    <% @engagements.each do |engagement| %>
+      <tr class="hover:bg-highlight cursor-pointer"
+          data-controller="row-link"
+          data-row-link-url-value="<%= fusion_agent_engagement_path(engagement) %>"
+          data-action="click->row-link#visit">
+        <th class="font-medium"><%= engagement.title.presence || "New conversation" %></th>
+        <td><%= relative_time(engagement.updated_at) %></td>
+        <td><%= engagement.turns_taken %></td>
+      </tr>
+    <% end %>
+    <% if @engagements.empty? %>
+      <tr><td colspan="3" class="text-center text-base-content/50 italic py-6">No conversations yet.</td></tr>
+    <% end %>
+  <% end %>
+</div>

@@ -1,0 +1,7 @@
+<%# locals: (user:, engagement: user.conversation, **options) %>
+<%# The convention partial Fusion::Agent::Conversational resolves for a User engager —
+    the thread's broadcasts morph-replace it on every turn. %>
+<%= tag.div id: (dom_id(engagement, :conversation) if engagement), class: "flex flex-col min-h-0 grow" do %>
+  <%= render "fusion/agent/engagements/messages", engagement: engagement,
+        opening_message: engagement&.agent_class&.opening_message_for(user) %>
+<% end %>
