@@ -46,6 +46,8 @@ module FusionRails
       # so the sign-in page that helper drives exists by the time anyone runs a test.
       generate "fusion_system_tests:install", "--force"
 
+      generate "fusion_skills:install", *skills_force
+
       # The agent layer is its own gem in this repository; an app that bundles it
       # gets its install here too (last: its session-chat surface builds on the
       # layouts, User, sessions controller and routes everything above put in place).

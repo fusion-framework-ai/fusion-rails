@@ -46,9 +46,12 @@ module FusionRails
     end
 
     # Eager-load models so has_auto_controller macros run before routes are drawn.
+    # Guarded: a host without app/models (a bare harness, a stripped-down app) must
+    # boot rather than trip Zeitwerk on a directory that isn't there.
     initializer "fusion_rails.to_prepare" do |app|
       app.config.to_prepare do
-        Rails.autoloaders.main.eager_load_dir(Rails.root.join("app/models"))
+        models = Rails.root.join("app/models")
+        Rails.autoloaders.main.eager_load_dir(models) if Dir.exist?(models)
       end
     end
 

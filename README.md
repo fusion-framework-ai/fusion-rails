@@ -48,7 +48,7 @@ bin/rails db:migrate
 The install overwrites `.claude/skills/` with the gem's copies — the gem is
 canonical, because skill improvements are upstreamed into it. Pass
 `--no-force-skills` when an app holds local skill edits not yet upstreamed: the
-skills installers then refuse on drift and name the files instead of overwriting.
+skills installer then refuses on drift and names the files instead of overwriting.
 
 ## What's inside
 

@@ -51,7 +51,10 @@ module FusionAgent
 
     def document_env_keys
       env = File.join(destination_root, ".env.example")
-      return unless File.exist?(env)
+      unless File.exist?(env)
+        say_status :skip, ".env.example not found — document ANTHROPIC_API_KEY (and friends) wherever this app keeps its keys", :yellow
+        return
+      end
       return if File.read(env).include?("ANTHROPIC_API_KEY")
 
       append_to_file ".env.example", File.read(File.join(self.class.source_root, "env.example"))
@@ -77,7 +80,7 @@ module FusionAgent
     end
 
     def install_skills
-      generate "fusion_agent_skills:install", "--force"
+      generate "fusion_skills:install", "--force"
     end
 
     def report

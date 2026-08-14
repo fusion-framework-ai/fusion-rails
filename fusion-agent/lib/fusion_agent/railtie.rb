@@ -58,11 +58,5 @@ module FusionAgent
     rake_tasks do
       load File.join(GEM_ROOT, "lib", "tasks", "fusion_agent.rake")
     end
-
-    # Said once at boot, in development only: `bundle update` moves the gem's
-    # skills and leaves the installed copies where they were.
-    config.after_initialize do
-      FusionAgentSkills.warn_if_installed_skills_are_behind(Rails.root) if Rails.env.development?
-    end
   end
 end

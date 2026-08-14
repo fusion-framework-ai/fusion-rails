@@ -1,0 +1,13 @@
+Description:
+    Installs every skill the bundled fusion gems registered into
+    `.claude/skills/`, where Claude Code reads them — one installer, one
+    manifest, however many gems ship skills.
+
+    Refuses when an installed skill was edited in the app (skills are edited in
+    their gem); --force overwrites once the edit has been moved where it
+    belongs. Development warns at boot when the installed copies fall behind
+    the bundle.
+
+Example:
+    bin/rails fusion_skills:install
+    bin/rails generate fusion_skills:install --only fusion-rails-conventions
