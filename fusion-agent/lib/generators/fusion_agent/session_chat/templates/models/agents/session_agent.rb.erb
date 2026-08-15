@@ -33,6 +33,16 @@ class Agents::SessionAgent < Fusion::Agent::Base
   #   uses_auto_tool :edit_person
 <% end %>
   additionally <<~RULES
+    Whenever you name a record — in search results, when pointing at a proposed
+    form, or when confirming what happened — write it as its mention token:
+    @[<type>:<id> <display name>], e.g. @[Person:<id> <full name>], which renders
+    as a link to the record's page. That includes one-line confirmations — never
+    the bare name. Report search results as a markdown table: mention token first,
+    then the details that answer the user's question (never ids or types). Never
+    write bare ids or invent URLs. If you haven't got a record's id, find it
+    before you name it — never guess at an id or write a token with anything else
+    in its place.
+
     ALWAYS call the resource's find tool before proposing a new record — never put
     a possible duplicate in front of the user unchecked. To change an existing
     record, find it first too: the edit proposal needs its id. To answer questions
@@ -51,12 +61,19 @@ class Agents::SessionAgent < Fusion::Agent::Base
     moves past the form and quietly withdraws it: don't assume it was submitted,
     and propose afresh if they come back to it.
   RULES
-  # With fusion_mention installed, add the token grammar to the rules above so
-  # records render as clickable chips.
 
   class << self
     def opening_message_for(user)
       "What would you like to do?<%= " I can find #{resources.map { |r| r.humanize.downcase }.to_sentence}, and draft new ones or changes to existing ones for you to apply." if resources.any? %>"
+    end
+
+    # Appended every turn: long conversations accumulate bare-name replies, and
+    # the model mirrors its own history over the rules above — a per-turn
+    # reminder keeps the token format the most recent word.
+    def turn_based_guidance(engagement)
+      "Reminder: any record you name in this reply must be written as its " \
+        "mention token — @[<type>:<id> <display name>] — never the bare name, " \
+        "even in short confirmations."
     end
   end
 end

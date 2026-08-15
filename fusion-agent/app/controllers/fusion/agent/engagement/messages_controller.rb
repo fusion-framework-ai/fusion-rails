@@ -1,4 +1,6 @@
 class Fusion::Agent::Engagement::MessagesController < ApplicationController
+  include FusionPolicy::Authorizable
+
   # Two things arrive here: the user typing a reply, and a proposed form resolving
   # through its own buttons. Either way we render the conversation back immediately so
   # the user's words and the waiting spinner appear at once — the agent's reply and the

@@ -1,4 +1,6 @@
 class Fusion::Agent::Engagement::FailureRetriesController < ApplicationController
+  include FusionPolicy::Authorizable
+
   # Another go at the turn a failure ended. Only the trailing failure can be retried, so a
   # double-click, a stale page, or a conversation that has since moved on asks for
   # nothing — and the pane comes straight back either way, showing the waiting spinner in

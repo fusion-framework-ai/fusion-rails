@@ -11,7 +11,7 @@
     <% if messages.empty? %>
       <% if opening_message %>
         <%# The user speaks first; a UI-only opening prompt (not a stored message). %>
-        <div class="prose prose-sm max-w-none text-base-content/70 mb-5"><%= opening_message %></div>
+        <div class="conversation-content text-base-content/70 mb-5"><%= opening_message %></div>
       <% end %>
     <% else %>
       <%# Resolved proposals interleave where they happened — the proposing is part
@@ -38,7 +38,7 @@
           its editor can run after the concluding turn, so for a minute afterwards this
           is true and "finished" is not. Whatever announces the result does so when it
           is genuinely done. %>
-      <div class="prose prose-sm max-w-none text-base-content/50 mb-5" data-conversation-target="conclusion">
+      <div class="conversation-content text-base-content/50 mb-5" data-conversation-target="conclusion">
         <%= engagement.conclusion.summary.presence || "The conversation has concluded." %>
       </div>
     <% elsif messages.last&.user? %>

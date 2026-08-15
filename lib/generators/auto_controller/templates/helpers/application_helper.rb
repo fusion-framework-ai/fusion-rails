@@ -1,4 +1,11 @@
 module ApplicationHelper
+  # Renders the relative-time-element web component; the exact timestamp rides
+  # the title for hover.
+  def relative_time(datetime)
+    return "" unless datetime
+    tag.relative_time(datetime.iso8601, title: datetime.strftime("%-d %b %Y %H:%M"), datetime: datetime.iso8601)
+  end
+
   def avatar_for(user, size: 32)
     email = user.email_address
     hash = Digest::MD5.hexdigest(email)

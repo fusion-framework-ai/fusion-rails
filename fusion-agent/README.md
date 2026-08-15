@@ -24,7 +24,8 @@ class User < ApplicationRecord
 end
 ```
 
-plus one persona:
+plus one persona (and Active Storage, which the installer brings if the app
+lacks it — message attachments ride it):
 
 ```ruby
 class Agents::SessionAgent < Fusion::Agent::Base

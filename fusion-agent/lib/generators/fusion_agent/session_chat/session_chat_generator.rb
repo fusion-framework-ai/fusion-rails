@@ -66,6 +66,11 @@ module FusionAgent
       inject_into_file "app/controllers/sessions_controller.rb",
         after: "class SessionsController < ApplicationController\n" do
         <<-RUBY
+  # The asking for the show gate below — a no-op where the app already
+  # authorizes app-wide. Inserted above allow_unauthenticated_access, whose
+  # skip exempts the sign-in surface from the verification net this brings.
+  include FusionPolicy::Authorizable
+
   # The chat page wears the app chrome; auth stays chromeless (one `layout` call —
   # a second clobbers the first).
   layout -> { action_name == "show" ? "auto" : "auth" }
@@ -133,9 +138,45 @@ module FusionAgent
       end
     end
 
+    # The proof ships with the scaffold. The canary replays a gem-recorded turn
+    # through the whole machine (no key needed); the round trip records this
+    # app's own journey on its first keyed run and replays thereafter.
+    def copy_agent_turn_test
+      copy_file "test/system/agent_turn_test.rb", "test/system/agent_turn_test.rb"
+      copy_file "test/vcr_cassettes/fusion_agent/canary.yml",
+        "test/vcr_cassettes/fusion_agent/canary.yml"
+    end
+
+    def copy_round_trip_test
+      if resources.empty?
+        say_status :skip, "assistant_round_trip_test — scaffold with resources to get the domain journey", :yellow
+        return
+      end
+      if round_trip_attribute.nil?
+        say_status :skip, "assistant_round_trip_test — #{resources.first} has no editable string attribute", :yellow
+        return
+      end
+
+      template "test/system/assistant_round_trip_test.rb.erb", "test/system/assistant_round_trip_test.rb"
+    end
+
     def report
       say_status :next, "the chat lives at session_path (sessions#show); " \
         "grant more resources on User and tools on Agents::SessionAgent as the app grows", :green
+      say_status :next, "run the shipped system tests — the canary replays keyless; " \
+        "the round trip records once against a real key, then replays", :green
     end
+
+    private
+      # The attribute the round trip edits: a plain string the resource's own form
+      # permits — the same filter that bounds what a proposal can pre-fill. A
+      # contact-shaped field first, so the recorded journey reads like a real edit.
+      def round_trip_attribute
+        model = resources.first.classify.constantize
+        strings = Fusion::Agent::Conversational.form_attributes_for(resources.first).select do |attribute|
+          model.columns_hash[attribute.to_s]&.type == :string && !attribute.to_s.end_with?("_id")
+        end
+        strings.find { |attribute| attribute.to_s.match?(/telephone|phone|mobile/) } || strings.first
+      end
   end
 end

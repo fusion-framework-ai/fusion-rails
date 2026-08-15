@@ -6,7 +6,7 @@
 <% response_kind = proposal_response_kind(message) %>
 <%= tag.div id: dom_id(message), class: "mb-5 #{"flex justify-end" unless assistant || response_kind}", data: { role: message.role } do %>
   <% if assistant %>
-    <div class="prose prose-sm max-w-none text-base-content"><%= Fusion::Agent.markdown_renderer.call(self, message.content, message) %></div>
+    <div class="conversation-content text-base-content"><%= Fusion::Agent.markdown_renderer.call(self, message.content, message) %></div>
   <% elsif response_kind %>
     <%# A proposal outcome, not chat: left-aligned, bold, no bubble — the tick or
         cross says what the form's buttons did. %>
@@ -14,13 +14,13 @@
       <span class="<%= response_kind == :saved ? "text-success" : "text-error" %>">
         <%= icon(response_kind == :saved ? "check-circle" : "x-circle", size: :sm, variant: :solid) %>
       </span>
-      <div class="prose prose-sm max-w-none font-semibold text-base-content"><%= Fusion::Agent.markdown_renderer.call(self, message.content, message) %></div>
+      <div class="conversation-content font-semibold text-base-content"><%= Fusion::Agent.markdown_renderer.call(self, message.content, message) %></div>
     </div>
   <% else %>
     <%# Markdown here too — user-side rows render whatever the user typed. %>
-    <%# Faded whole, not recoloured: prose sets its own body colour on the text inside, so
+    <%# Faded whole, not recoloured: conversation-content colours the text inside, so
         a text-base-content/50 here would dim the border and leave the words untouched. %>
     <% faded = "opacity-60" if unanswered %>
-    <div class="max-w-[85%] rounded-2xl rounded-br-md bg-base-100 border border-base-300 shadow-sm px-4 py-2.5 text-base-content prose prose-sm <%= faded %>"><%= Fusion::Agent.markdown_renderer.call(self, message.content, message) %></div>
+    <div class="max-w-[85%] rounded-2xl rounded-br-md bg-base-100 border border-base-300 shadow-sm px-4 py-2.5 text-base-content conversation-content <%= faded %>"><%= Fusion::Agent.markdown_renderer.call(self, message.content, message) %></div>
   <% end %>
 <% end %>

@@ -1,6 +1,9 @@
 # The signed-in user's own conversation threads — scoped to Current.user by
 # construction, gated by the same conversation audience as the panes.
 class ConversationsController < ApplicationController
+  # A no-op where the app already authorizes app-wide; the asking either way.
+  include FusionPolicy::Authorizable
+
   layout -> { request.headers["Turbo-Frame"].present? ? false : "auto" }
 
   def index

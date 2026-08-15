@@ -1,0 +1,39 @@
+
+require "vcr"
+
+VCR.configure do |config|
+  config.cassette_library_dir = "test/vcr_cassettes"
+  config.hook_into :webmock
+  config.allow_http_connections_when_no_cassette = false
+  # Playwright drives the app over localhost; only third-party HTTP is recorded.
+  config.ignore_localhost = true
+
+  # Keep secrets out of recorded cassettes.
+  config.filter_sensitive_data("<OPENAI_API_KEY>") { ENV["OPENAI_API_KEY"] }
+  config.filter_sensitive_data("<OPENAI_AUTHORIZATION>") do |interaction|
+    interaction.request.headers["Authorization"]&.first
+  end
+  config.filter_sensitive_data("<ANTHROPIC_API_KEY>") { ENV["ANTHROPIC_API_KEY"] }
+  config.filter_sensitive_data("<ANTHROPIC_API_KEY>") do |interaction|
+    interaction.request.headers["x-api-key"]&.first
+  end
+  config.filter_sensitive_data("<GEMINI_API_KEY>") { ENV["GEMINI_API_KEY"] }
+  config.filter_sensitive_data("<GEMINI_API_KEY>") do |interaction|
+    interaction.request.headers["X-Goog-Api-Key"]&.first
+  end
+
+  # A provider's response names the account that made the request: its organization,
+  # a cookie for its session and an id its support can trace. None is needed to replay.
+  unrecorded = %w[ anthropic-organization-id set-cookie request-id ]
+  config.before_record do |interaction|
+    interaction.response.headers.reject! { |name, _| unrecorded.include?(name.downcase) }
+  end
+end
+
+# VCR hooks webmock but doesn't install its minitest reset hook, so stubbed-request
+# history would otherwise accumulate across tests and break assert_requested counts.
+module ActiveSupport
+  class TestCase
+    teardown { WebMock.reset! }
+  end
+end

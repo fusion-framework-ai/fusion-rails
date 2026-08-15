@@ -37,7 +37,8 @@ module MentionsHelper
           sublabel_class: "text-xs text-base-content/60"
       else
         render "mentions/chip", url: url, label: breadcrumb_label(record),
-          visual: icon(controller.sidebar_icon || "link", size: :sm),
+          visual: tag.span(icon(controller.sidebar_icon || "link", size: :sm),
+            class: "w-8 h-8 rounded-full bg-base-content/10 shrink-0 inline-flex items-center justify-center"),
           sublabel: display_name_for(record.class),
           sublabel_class: "text-xs uppercase tracking-wide text-base-content/60"
       end

@@ -1,0 +1,50 @@
+require_relative "application_system_test_case"
+
+# The full journey through this app's own domain: ask about a record, ask for a
+# change, review the proposed form, save it as yourself, read the confirmation,
+# and follow the chip to the record. Recorded once against the live provider
+# (record: :once — the first run needs a real key in the environment; every run
+# after replays the cassette).
+class AssistantRoundTripTest < ApplicationSystemTestCase
+  include ActiveJob::TestHelper
+
+  test "ask, update, save, and follow the chip" do
+    subject = <%= resources.first.classify %>.first ||
+      skip("add a <%= resources.first.singularize %> fixture to run the round trip")
+    display = subject.public_send(Auto::ModelIntrospection.display_method(<%= resources.first.classify %>))
+
+    VCR.use_cassette("fusion_agent/round_trip", record: :once) do
+      sign_in_as users(:one)
+      visit session_path
+
+      # Ask — the reply names the record as a chip, not a bare name. The
+      # assertion inside the block matters: it holds the block open until the
+      # POST has round-tripped, so the turn's job is enqueued (and performed)
+      # before the block ends. The waits cover a live recording run; replays
+      # answer instantly.
+      perform_enqueued_jobs do
+        fill_in "content", with: "Tell me about #{display}."
+        click_on "Send"
+        assert_text "Tell me about #{display}.", wait: 30
+      end
+      assert_css "a", text: display, wait: 30
+
+      # Ask for a change — the agent proposes the record's own form, pre-filled.
+      perform_enqueued_jobs do
+        fill_in "content", with: "Update #{display}'s <%= round_trip_attribute.to_s.humanize.downcase %> to 01234 567890"
+        click_on "Send"
+        assert_text "01234 567890", wait: 30
+      end
+      assert_field "<%= resources.first.singularize %>[<%= round_trip_attribute %>]", with: "01234 567890", wait: 30
+
+      # Save it as yourself — the proposal speaks in the conversation.
+      click_on "Update <%= resources.first.singularize.humanize %>"
+      assert_text "I saved the change to", wait: 30
+
+      # Follow the chip to the record.
+      all(:link, text: display).last.click
+      assert_text "01234 567890"
+      assert_equal "01234 567890", subject.reload.<%= round_trip_attribute %>
+    end
+  end
+end

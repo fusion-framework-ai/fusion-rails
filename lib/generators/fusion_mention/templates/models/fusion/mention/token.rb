@@ -7,12 +7,14 @@
 # table cells, and a pipe is a cell delimiter there.
 #
 # The agent writes tokens (its find tools hand it ids); rendering turns them into
-# links (MentionsHelper). Resolution is explicitly scoped to what the viewer may
-# see (fusion-policy's for_user) and restricted to auto-controller-registered
-# models — a fabricated, invisible, deleted or malformed id degrades to the label
-# as plain text, so a token can never become a working link to a record its reader
-# may not reach. The label travels in the token precisely for that degraded case:
-# a record that has since been deleted still reads as its name.
+# links (MentionsHelper). Resolution is restricted to auto-controller-registered
+# models and follows each model's own declared posture — policy-scoped where it
+# declares visible_to, open where the app declares nothing (the same rule the
+# tool-scope convention states) — so a fabricated, invisible, deleted or malformed
+# id degrades to the label as plain text, and a token can never become a working
+# link to a record its reader may not reach. The label travels in the token
+# precisely for that degraded case: a record that has since been deleted still
+# reads as its name.
 #
 # Tokens are rendering only — deliberately not recorded. An AI naming a record in
 # prose isn't a mention in the intentional sense (a search for Jack "mentions" every
@@ -58,17 +60,17 @@ class Fusion::Mention::Token
 
   def resolve(visible_to:)
     return unless model && visible_to
-    model.for_user(visible_to).find_by(id: id)
+    reachable = model.respond_to?(:for_user) ? model.for_user(visible_to) : model.all
+    reachable.find_by(id: id)
   end
 
   private
-    # Linkable means: a real model, managed by a top-level auto-controller (so it has
-    # a page to link to), with a visibility policy (so viewer scoping is enforceable —
-    # for_user only exists on models that declare visible_to).
+    # Linkable means: a real model, managed by a top-level auto-controller (so it
+    # has a page to link to). Scoping follows the model's own declaration — see
+    # resolve.
     def model
       klass = type.safe_constantize
       return unless klass.is_a?(Class) && klass < ApplicationRecord
-      return unless AutoController.controller_for_model(klass)
-      klass if klass.respond_to?(:for_user)
+      klass if AutoController.controller_for_model(klass)
     end
 end

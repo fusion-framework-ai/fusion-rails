@@ -36,8 +36,39 @@ module FusionSystemTests
       say_status :remove, "selenium-webdriver from Gemfile", :green
     end
 
+    # Recorded third-party HTTP is core test kit, not any capability's private
+    # arrangement — a fusion app talks to providers sooner or later, and every
+    # app records and replays the same way.
+    def bring_vcr
+      gem "vcr", group: :test unless File.read(gemfile).match?(/^\s*gem ["']vcr["']/)
+      gem "webmock", group: :test unless File.read(gemfile).match?(/^\s*gem ["']webmock["']/)
+    end
+
     def install_the_driver_gem
       run "bundle install" unless options[:skip_bundle]
+    end
+
+    def configure_vcr
+      helper = File.join(destination_root, "test/test_helper.rb")
+      unless File.exist?(helper)
+        say_status :skip, "test/test_helper.rb not found — add the VCR configuration by hand", :yellow
+        return
+      end
+      return if File.read(helper).include?("VCR.configure")
+
+      append_to_file "test/test_helper.rb", File.read(File.join(self.class.source_root, "vcr.rb"))
+    end
+
+    # System tests run the app, its jobs, and the browser server in one process —
+    # exactly where the async adapter delivers for real. The :test adapter delivers
+    # nothing to a browser, which made a broadcast reply unassertable everywhere.
+    def deliver_broadcasts_under_test
+      cable = File.join(destination_root, "config/cable.yml")
+      return unless File.exist?(cable)
+      return unless File.read(cable).match?(/^test:\n  adapter: test\n/)
+
+      gsub_file "config/cable.yml", /^test:\n  adapter: test\n/,
+        "test:\n  adapter: async\n"
     end
 
     def copy_base_case

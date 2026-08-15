@@ -16,9 +16,30 @@ module FusionAgent
 
     source_root File.expand_path("templates", __dir__)
 
+    # Fusion::Agent::Message declares has_many_attached, so a turn dies
+    # mid-generate without Active Storage's tables — found live, on a host that
+    # had never needed them (PG::UndefinedTable, surfaced by the broken-turn UI
+    # doing its job). The gem's test harness always knew; now the installer does.
+    def install_active_storage
+      return if Dir.glob(File.join(destination_root, "db/migrate/*active_storage*")).any?
+      schema = File.join(destination_root, "db/schema.rb")
+      return if File.exist?(schema) && File.read(schema).include?("active_storage_attachments")
+
+      rails_command "active_storage:install"
+    end
+
     def copy_migration
       migration_template "migration/create_fusion_agent_tables.rb.erb",
         "db/migrate/create_fusion_agent_tables.rb"
+    end
+
+    # Chips are the default, not an option somebody wires: records the machinery
+    # or the agent names render as clickable mention chips, and the initializer
+    # below arrives with the seams already pointing at Fusion::Mention::Token.
+    def bring_mentions
+      return if File.exist?(File.join(destination_root, "app/models/fusion/mention/token.rb"))
+
+      generate "fusion_mention"
     end
 
     def copy_initializers
@@ -47,6 +68,20 @@ module FusionAgent
 
     def copy_model_fixture
       copy_file "fixtures/llm_models.yml", "test/fixtures/fusion/agent/llm_models.yml"
+    end
+
+    # The suite's counterpart of the env keys: opening a conversation stamps a
+    # model, and RubyLLM checks a key exists before resolving one — without this,
+    # the first test that touches a conversation fails on missing credentials.
+    def stub_test_keys
+      helper = File.join(destination_root, "test/test_helper.rb")
+      unless File.exist?(helper)
+        say_status :skip, "test/test_helper.rb not found — stub RubyLLM keys wherever this app configures its tests", :yellow
+        return
+      end
+      return if File.read(helper).include?("RubyLLM.config.anthropic_api_key")
+
+      append_to_file "test/test_helper.rb", File.read(File.join(self.class.source_root, "test_keys.rb"))
     end
 
     def document_env_keys

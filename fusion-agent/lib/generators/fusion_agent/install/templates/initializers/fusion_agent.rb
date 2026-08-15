@@ -14,15 +14,15 @@ Rails.application.config.to_prepare do
   # Extra URL options every generated proposal path needs (e.g. a tenant slug).
   # Fusion::Agent.default_tool_url_options = ->(engager) { {} }
 
-  # With fusion_mention installed, records the machinery names become tokens, and
-  # the chat views resolve them into clickable chips. `record` is the message or
-  # change proposal being rendered; either way its engagement's engager implements
-  # #user, which is who the chips must be visible to.
-  # Fusion::Agent.record_reference = ->(record) { Fusion::Mention::Token.reference(record) }
-  # Fusion::Agent.markdown_renderer = ->(view, text, record) {
-  #   view.markdown_with_mentions(text, visible_to: record.engagement.engager.try(:user))
-  # }
-  # Fusion::Agent.phrase_renderer = ->(view, text, record) {
-  #   view.substitute_mentions(view.send(:h, text), visible_to: record.engagement.engager.try(:user))
-  # }
+  # Records the machinery names become mention tokens, and the chat views resolve
+  # them into clickable chips (fusion_mention arrives with the install). `record`
+  # is the message or change proposal being rendered; either way its engagement's
+  # engager implements #user, which is who the chips must be visible to.
+  Fusion::Agent.record_reference = ->(record) { Fusion::Mention::Token.reference(record) }
+  Fusion::Agent.markdown_renderer = ->(view, text, record) {
+    view.markdown_with_mentions(text, visible_to: record.engagement.engager.try(:user))
+  }
+  Fusion::Agent.phrase_renderer = ->(view, text, record) {
+    view.substitute_mentions(ERB::Util.html_escape(text), visible_to: record.engagement.engager.try(:user))
+  }
 end
