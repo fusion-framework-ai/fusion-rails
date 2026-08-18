@@ -21,12 +21,19 @@ FusionSkills.register "fusion-rails", File.expand_path("../skills", __dir__),
 require "fusion_rails/railtie" if defined?(Rails::Railtie)
 
 module FusionRails
-  # The fusion mark as a file on disk, for the one reader that cannot use the partial:
-  # email, which carries no stylesheet and so cannot colour an inline svg. Mailers
-  # attach the mark rather than link to it, so a path is what they need — an asset URL
-  # would be a request the reader's client may never make.
-  # Redrawn from the partial by `bin/rails fusion_logo:rasterise`.
+  # The logo as a file on disk, for the one reader that cannot use the partial: email,
+  # which carries no stylesheet and so cannot colour an inline svg. Mailers attach the
+  # logo rather than link to it, so a path is what they need — an asset URL would be a
+  # request the reader's client may never make.
+  #
+  # An application's own wins, the way its views do: put the raster at
+  # app/assets/images/logo.png — `bin/rails fusion_logo:rasterise` draws it from the
+  # same partial the pages render — and email wears the brand the rest of the app
+  # already does. Until then it is the fusion mark.
   def self.logo_raster
+    app_raster = Rails.root&.join("app/assets/images/logo.png") if defined?(Rails.root)
+    return app_raster.to_s if app_raster&.exist?
+
     File.expand_path("../app/assets/images/fusion-logo.png", __dir__)
   end
 end
