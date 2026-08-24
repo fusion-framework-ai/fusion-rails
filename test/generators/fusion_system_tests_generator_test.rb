@@ -77,6 +77,50 @@ class FusionSystemTestsGeneratorTest < Rails::Generators::TestCase
     refute_match(/Set up Node/, read(".github/workflows/ci.yml"))
   end
 
+  test "requires the recording setup instead of pasting it in" do
+    write_test_helper
+
+    run_generator [ "--skip-bundle" ]
+
+    assert_file "test/test_helper.rb", %r{require "fusion_system_tests/vcr"}
+    refute_match(/VCR\.configure/, read("test/test_helper.rb"))
+  end
+
+  test "requires it once, however often it runs" do
+    write_test_helper
+
+    run_generator [ "--skip-bundle" ]
+    run_generator [ "--skip-bundle", "--force" ]
+
+    assert_equal 1, read("test/test_helper.rb").scan(%(require "fusion_system_tests/vcr")).length
+  end
+
+  test "tells an app still carrying the pasted block to take it out" do
+    write_test_helper %(VCR.configure do |config|\n  config.ignore_localhost = true\nend\n)
+
+    output = run_generator [ "--skip-bundle" ]
+
+    assert_match "configures VCR from an earlier install", output
+    refute_match(%r{require "fusion_system_tests/vcr"}, read("test/test_helper.rb"))
+  end
+
+  test "says so when package.json pins a playwright the driver gem does not speak" do
+    File.write(File.join(destination_root, "package.json"),
+      %({\n  "devDependencies": { "playwright": "1.2.3" }\n}\n))
+
+    output = run_generator [ "--skip-bundle" ]
+
+    assert_match %(pins playwright "1.2.3"), output
+    assert_match "9.9.9", output
+  end
+
+  test "says nothing when package.json already pins the version the driver gem speaks" do
+    File.write(File.join(destination_root, "package.json"),
+      %({\n  "devDependencies": { "playwright": "9.9.9" }\n}\n))
+
+    refute_match(/playwright "9\.9\.9";/, run_generator([ "--skip-bundle" ]))
+  end
+
   private
     def read(path)
       File.read(File.join(destination_root, path))
@@ -91,6 +135,12 @@ class FusionSystemTestsGeneratorTest < Rails::Generators::TestCase
           gem "selenium-webdriver"
         end
       RUBY
+    end
+
+    def write_test_helper(extra = "")
+      FileUtils.mkdir_p File.join(destination_root, "test")
+      File.write File.join(destination_root, "test/test_helper.rb"),
+        %(ENV["RAILS_ENV"] ||= "test"\n) + extra
     end
 
     def write_gitignore

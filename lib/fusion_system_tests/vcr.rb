@@ -1,3 +1,12 @@
+# frozen_string_literal: true
+
+# The recording setup every fusion app's suite shares, required from the host's
+# test_helper rather than pasted into it. Pasted, it was a copy with two owners:
+# a filter added here for a new provider reached exactly the apps somebody
+# remembered to carry it to. Required, `bundle update` delivers it.
+#
+# Loaded on purpose by the application, never by the railtie — vcr and webmock
+# are the app's test-group gems, and this gem must not assume them at boot.
 
 require "vcr"
 

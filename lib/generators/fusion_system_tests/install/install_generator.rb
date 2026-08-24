@@ -48,15 +48,31 @@ module FusionSystemTests
       run "bundle install" unless options[:skip_bundle]
     end
 
+    # One line, because the configuration itself is the gem's. It used to be pasted in
+    # whole, which made every later improvement to it — a filter for a new provider,
+    # say — a copy somebody had to carry into each app by hand.
+    REQUIRE_VCR = %(require "fusion_system_tests/vcr")
+
     def configure_vcr
       helper = File.join(destination_root, "test/test_helper.rb")
       unless File.exist?(helper)
-        say_status :skip, "test/test_helper.rb not found — add the VCR configuration by hand", :yellow
+        say_status :skip, "test/test_helper.rb not found — add `#{REQUIRE_VCR}` by hand", :yellow
         return
       end
-      return if File.read(helper).include?("VCR.configure")
 
-      append_to_file "test/test_helper.rb", File.read(File.join(self.class.source_root, "vcr.rb"))
+      configured = File.read(helper)
+      return if configured.include?(REQUIRE_VCR)
+
+      # An app that installed before the gem owned this has the whole block inline.
+      # It comes out by hand rather than here: the copy may have been edited, and this
+      # generator cannot tell an edit from the original.
+      if configured.include?("VCR.configure")
+        say_status :stale, "test/test_helper.rb configures VCR from an earlier install — " \
+          "replace that block, and the WebMock teardown under it, with `#{REQUIRE_VCR}`", :yellow
+        return
+      end
+
+      append_to_file "test/test_helper.rb", "\n#{REQUIRE_VCR}\n"
     end
 
     # System tests run the app, its jobs, and the browser server in one process —
@@ -90,10 +106,16 @@ module FusionSystemTests
         return
       end
 
-      if File.exist?(File.join(destination_root, "package.json"))
-        return if File.read(File.join(destination_root, "package.json")).include?('"playwright"')
+      package = File.join(destination_root, "package.json")
 
-        say_status :next, %(add "playwright": "#{compatible_playwright_version}" to package.json devDependencies), :yellow
+      if File.exist?(package)
+        pinned = File.read(package)[/"playwright"\s*:\s*"([^"]+)"/, 1]
+
+        if pinned.nil?
+          say_status :next, %(add "playwright": "#{compatible_playwright_version}" to package.json devDependencies), :yellow
+        elsif pinned != compatible_playwright_version
+          say_status :stale, %(package.json pins playwright "#{pinned}"; the driver gem speaks "#{compatible_playwright_version}"), :yellow
+        end
       else
         create_file "package.json", <<~JSON
           {
