@@ -13,9 +13,9 @@ class AutoController
       when ActiveRecord::Relation
         result
       when ApplicationRecord
-        result.public_send(association_name_on(result.class))
+        result.public_send(collection_name_on(result.class))
       when Class
-        parent_record ? parent_record.public_send(association_name_on(result)) : model.all
+        parent_record ? parent_record.public_send(collection_name_on(result)) : model.all
       else
         model.all
       end
@@ -31,9 +31,8 @@ class AutoController
       @parent_record ||= result.find(parent_id) if parent_id
     end
 
-    def association_name_on(parent_class)
-      parent_class.reflect_on_all_associations(:has_many)
-        .find { |a| a.klass == model }&.name
+    def collection_name_on(parent_class)
+      Auto::ModelIntrospection.collection_name_on(parent_class, holding: model)
     end
 
     def resource_params

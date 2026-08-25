@@ -77,8 +77,11 @@ class AutoController < ApplicationController
 
   def create
     authorize_creation!
-    self.resource = resource_scope.new(resource_params)
-    if resource.save
+    # Created through the scope rather than saved beside it: a record built off a
+    # many-to-many collection and then saved on its own persists with no join row,
+    # so it would leave its parent silently.
+    self.resource = resource_scope.create(resource_params)
+    if resource.persisted?
       if params[:inline].present?
         render :inline_created, layout: false
       else

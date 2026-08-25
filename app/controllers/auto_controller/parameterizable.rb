@@ -91,7 +91,7 @@ class AutoController
       when :index
         url_for(action: :index)
       when :parent
-        polymorphic_path(parent_record, tab: model.model_name.route_key)
+        polymorphic_path(parent_record, tab: collection_name_on(parent_record.class))
       else
         url_for(action: :show, id: resource)
       end
@@ -101,7 +101,7 @@ class AutoController
       if resource.persisted?
         url_for(action: :show, id: resource)
       elsif parent_record
-        polymorphic_path(parent_record, tab: model.model_name.route_key)
+        polymorphic_path(parent_record, tab: collection_name_on(parent_record.class))
       else
         url_for(action: :index)
       end

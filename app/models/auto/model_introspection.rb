@@ -41,6 +41,24 @@ module Auto
       end
     end
 
+    # The name of the collection on a parent that holds records of the child model,
+    # which is what a nested controller renders and searches. Every collection macro
+    # counts, not has_many alone: a cohort holding its students through
+    # has_and_belongs_to_many is the same nesting as a faculty holding its people,
+    # and the parent has no foreign key to find either way.
+    def self.collection_name_on(parent_class, holding:)
+      parent_class.reflect_on_all_associations
+        .find { |a| a.collection? && a.klass == holding }&.name
+    end
+
+    # Every collection a model holds, minus the ones its controller hides. Same
+    # reading as above: the macro that declared it does not decide whether it is one.
+    def self.collections_on(model, ignoring: [])
+      model.reflect_on_all_associations
+        .select(&:collection?)
+        .reject { |a| ignoring.include?(a.name) }
+    end
+
     def self.display_method(klass)
       %i[name title label].detect { |m| klass.method_defined?(m) || klass.column_names.include?(m.to_s) } || :id
     end

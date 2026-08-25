@@ -372,8 +372,7 @@ module Fusion::Agent::Conversational
     def agent_tool_record_children(record)
       controller = AutoController.controller_for_model(record.class)
       ignored = controller ? controller.ignore_has_many.map(&:to_sym) : []
-      children = record.class.reflect_on_all_associations(:has_many)
-        .reject { |reflection| ignored.include?(reflection.name) }
+      children = Auto::ModelIntrospection.collections_on(record.class, ignoring: ignored)
         .index_with do |reflection|
           related = record.public_send(reflection.name)
           { count: related.count,

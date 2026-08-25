@@ -47,18 +47,13 @@ module Auto
       when ActiveRecord::Relation
         result
       when ApplicationRecord
-        association = association_name_on(result.class, model)
+        association = ModelIntrospection.collection_name_on(result.class, holding: model)
         association ? result.public_send(association) : nil
       when Class
         nil
       else
         model.all
       end
-    end
-
-    def association_name_on(parent_class, child_model)
-      parent_class.reflect_on_all_associations(:has_many)
-        .find { |a| a.klass == child_model }&.name
     end
   end
 end

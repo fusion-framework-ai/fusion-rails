@@ -40,8 +40,8 @@ module AutoHelper
   end
 
   def has_many_associations
-    ignored = controller.class.ignore_has_many.map(&:to_sym)
-    controller_model.reflect_on_all_associations(:has_many).reject { |a| ignored.include?(a.name) }
+    Auto::ModelIntrospection.collections_on(controller_model,
+      ignoring: controller.class.ignore_has_many.map(&:to_sym))
   end
 
   # has_many associations whose collection the current user is allowed to view.

@@ -2,7 +2,7 @@ module Auto
   class DetailField
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :badge, :status_color, :render_as_badge?, :url_for, to: :view
+    delegate :content_tag, :link_to, :badge, :status_color, :render_as_badge?, :url_for, :auto_record_path, to: :view
 
     def initialize(view, record, attribute_name)
       @view = view
@@ -48,7 +48,8 @@ module Auto
       related = record.public_send(association.name)
       if related
         display = related.public_send(ModelIntrospection.display_method(related.class))
-        content_tag(:p, link_to(display, related, class: "link"), class: "mt-1 text-sm font-semibold")
+        path = auto_record_path(related)
+        content_tag(:p, path ? link_to(display, path, class: "link") : display, class: "mt-1 text-sm font-semibold")
       else
         content_tag(:p, "None", class: "mt-1 text-sm text-base-content/50 italic")
       end
