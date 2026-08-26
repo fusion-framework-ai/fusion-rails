@@ -31,7 +31,7 @@ module Auto
       scope = resolve_scope(resource)
       return [] unless scope
 
-      AutoController.search_in_scope(resource[:model], scope, query).limit(per_group).to_a
+      AutoController.search_in_scope(resource[:model], scope, query, through: resource[:controller].includes).limit(per_group).to_a
     rescue ActiveRecord::StatementInvalid, NoMethodError => e
       Rails.error.report(e, context: { component: "Auto::Search", resource: resource[:name] }, handled: true)
       []

@@ -216,6 +216,20 @@ class Fusion::Agent::Engagement < Fusion::Agent::Record
     nil
   end
 
+  # RubyLLM turns every message row into a RubyLLM::Message before it calls the
+  # provider, and for each row it reads three things that live in other tables:
+  # the tool calls the message made, the tool call it answers, and its attachments.
+  # It reads them one row at a time, so a turn costs three queries a message and
+  # grows with the thread. Loading all three for the whole thread first leaves
+  # RubyLLM nothing to fetch. Preloader rather than includes because messages is
+  # this record's association, already loaded, not a query being built. This
+  # belongs in RubyLLM's own to_llm; it lives here until it does.
+  def to_llm
+    ActiveRecord::Associations::Preloader.new(records: [ self ],
+      associations: { messages: [ :tool_calls, :parent_tool_call, { attachments_attachments: :blob } ] }).call
+    super
+  end
+
   # The conversation's end is a decision, not a derived state — the user could always
   # say more, so a party (the agent, the budget, the user) has to declare it over. The
   # Conclusion record carries when and why. It is a declaration, not a lock: the UI

@@ -7,16 +7,32 @@ class AutoController < ApplicationController
 
   # Every whitespace-separated term must match some searchable column: "jack black"
   # finds the person whose first_name holds jack and last_name holds black, where a
-  # single %jack black% pattern never could. One term behaves exactly as before.
-  def self.search_in_scope(model, scope, query)
-    searchable = model.columns.select { |c| c.type.in?(%i[string text]) && !c.array? }.map(&:name)
-    return scope if searchable.empty?
+  # single %jack black% pattern never could. The columns are the model's own string
+  # and text columns and those of the associations the index reads through
+  # (`includes:`), so a name that lives on the record's contact is searched where
+  # it is shown. A self-join is aliased by Rails and not reached.
+  def self.search_in_scope(model, scope, query, through: [])
+    columns = searchable_columns(model)
+    through.flat_map { |association| association.is_a?(Hash) ? association.keys : association }.each do |name|
+      reflection = model.reflect_on_association(name)
+      next if reflection.polymorphic? || reflection.klass.table_name == model.table_name
 
-    any_column_matches = searchable.map { |col| "LOWER(#{model.table_name}.#{col}) LIKE :term" }.join(" OR ")
+      columns += searchable_columns(reflection.klass)
+      scope = scope.left_joins(name)
+      scope = scope.distinct if reflection.collection?
+    end
+    return scope if columns.empty?
+
+    any_column_matches = columns.map { |column| "LOWER(#{column}) LIKE :term" }.join(" OR ")
     query.to_s.downcase.split.reduce(scope) do |narrowed, term|
       narrowed.where(any_column_matches, term: "%#{term}%")
     end
   end
+
+  def self.searchable_columns(model)
+    model.columns.select { |c| c.type.in?(%i[string text]) && !c.array? }.map { |c| "#{model.table_name}.#{c.name}" }
+  end
+  private_class_method :searchable_columns
 
   def self.searchable_resources
     root_routes.filter_map do |route|
@@ -51,6 +67,7 @@ class AutoController < ApplicationController
   def index
     authorize_index!
     scope = policy_scoped(resource_scope).all
+    scope = scope.includes(*includes) if includes.present?
     scope = search(scope, params[:q]) if params[:q].present?
     scope = filter_enums(scope)
 
@@ -170,7 +187,7 @@ class AutoController < ApplicationController
   end
 
   def search(scope, query)
-    self.class.search_in_scope(model, scope, query)
+    self.class.search_in_scope(model, scope, query, through: includes)
   end
 
   def resource_params

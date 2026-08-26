@@ -127,6 +127,19 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
     end
   end
 
+  test "assembling a turn does not query per message" do
+    VCR.use_cassette("agent/weather_multi_turn") do
+      engagement = @engager.engage_agent!(WeatherAgent, with_message: "What's the weather in Miami?")
+      perform_enqueued_jobs
+      after_one_exchange = queries_to_assemble(engagement)
+
+      engagement.reply_to_agent!("And what about Paris?")
+      perform_enqueued_jobs
+
+      assert_equal after_one_exchange, queries_to_assemble(engagement)
+    end
+  end
+
   test "the agent reads an image and answers the weather for the place it shows" do
     VCR.use_cassette("agent/weather_from_image") do
       # The user attaches a photo of a landmark and asks for the local weather.
@@ -794,4 +807,12 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
       "the empty completion must not outlive the turn it rode in on"
     assert_equal "That's everything I need.", conversation.agent_response.content
   end
+
+  private
+    def queries_to_assemble(engagement)
+      queries = 0
+      counter = ->(_name, _start, _finish, _id, payload) { queries += 1 unless payload[:name] == "SCHEMA" || payload[:cached] }
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { engagement.reload.to_llm }
+      queries
+    end
 end
