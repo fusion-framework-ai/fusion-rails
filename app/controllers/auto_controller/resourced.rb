@@ -36,7 +36,7 @@ class AutoController
     end
 
     def resource_params
-      params.require(model.model_name.param_key).permit(permitted_attributes)
+      params.require(model.model_name.param_key).permit(permitted_params)
     end
 
     def resource

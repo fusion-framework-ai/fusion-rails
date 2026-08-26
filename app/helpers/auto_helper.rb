@@ -214,7 +214,7 @@ def search_form_url(model, parent: nil)
 
   def child_attribute_names_for(association)
     child_controller = resolve_child_controller(association)
-    explicit_attributes = child_controller&.key_attributes.presence || child_controller&.permit.presence
+    explicit_attributes = child_controller&.key_attributes.presence || child_controller&.permitted_attributes.presence
     Auto::ModelIntrospection.for(association.klass).child_columns(association, controller_model, attribute_names: explicit_attributes)
   end
 

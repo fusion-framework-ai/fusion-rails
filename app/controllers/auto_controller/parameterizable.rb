@@ -52,7 +52,7 @@ class AutoController
       # by the same filter) read the contract without instantiating a controller.
       def permitted_attributes
         if permit
-          permit
+          permit.reject { |entry| entry.is_a?(Hash) }
         else
           excluded_fks = ignored_belongs_to_keys
           # inheritance_column is excluded for the same reason as id: an editable STI
@@ -69,6 +69,13 @@ class AutoController
 
           attrs | belongs_to_keys
         end
+      end
+
+      # The nested attributes an explicit permit: names — `engagements_attributes: [ :summary ]`
+      # for a form that writes a child through accepts_nested_attributes_for. Strong
+      # params allow them; the form and the detail views render only the attributes.
+      def nested_attributes
+        permit.to_a.grep(Hash)
       end
 
       # The columns the index table shows — the resource's own display curation.
@@ -88,11 +95,13 @@ class AutoController
     private
 
     def after_save_url
-      case self.class.after_save_redirect_to
+      case (destination = self.class.after_save_redirect_to)
       when :index
         url_for(action: :index)
       when :parent
         polymorphic_path(parent_record, tab: collection_name_on(parent_record.class))
+      when Proc
+        polymorphic_path(instance_exec(resource, &destination))
       else
         url_for(action: :show, id: resource)
       end
@@ -117,6 +126,10 @@ class AutoController
       else
         self.class.permitted_attributes
       end
+    end
+
+    def permitted_params
+      permitted_attributes + self.class.nested_attributes
     end
 
     def type_choices
