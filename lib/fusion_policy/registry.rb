@@ -7,8 +7,9 @@ module FusionPolicy
   # Controller action => verb. Both controller actions (show, update, ...) and
   # bare verb stems (editable, destroyable, publishable, ...) resolve here.
   ACTION_VERBS = {
-    show: :visible_to, index: :visible_to, new: :visible_to,
-    create: :editable_by, edit: :editable_by, update: :editable_by,
+    show: :visible_to, index: :visible_to,
+    new: :creatable_by, create: :creatable_by,
+    edit: :editable_by, update: :editable_by,
     destroy: :destroyable_by,
     visible: :visible_to, editable: :editable_by, destroyable: :destroyable_by
   }.freeze

@@ -70,9 +70,55 @@ class ModelTest < ActiveSupport::TestCase
     locked = Locked.new
 
     refute locked.visible_to?(@owner)
+    refute locked.creatable_by?(@owner)
     refute locked.editable_by?(@owner)
     refute locked.destroyable_by?(@owner)
     assert Locked.respond_to?(:for_user)
+  end
+
+  test 'editing does not imply creating' do
+    refute Note.new(owner: @owner).creatable_by?(@owner)
+  end
+
+  test 'keyword declarations define the predicates' do
+    klass = Class.new do
+      include FusionPolicy::Model
+
+      attr_accessor :owner
+
+      def self.name = 'Ticket'
+      policy visible_to: :anyone, editable_by: %i[owner manager]
+    end
+
+    ticket = klass.new
+    ticket.owner = @owner
+    assert ticket.visible_to?(@stranger)
+    assert ticket.editable_by?(@owner)
+    assert ticket.editable_by?(@manager)
+    refute ticket.editable_by?(@stranger)
+    refute ticket.creatable_by?(@admin)
+    refute ticket.destroyable_by?(@admin)
+  end
+
+  test 'keyword declarations and a block combine' do
+    klass = Class.new do
+      include FusionPolicy::Model
+
+      def self.name = 'Draft'
+      policy visible_to: :anyone, creatable_by: :manager do
+        publishable_by do
+          ruby { |user| user.admin? }
+          reason 'Only an admin publishes.'
+        end
+      end
+    end
+
+    draft = klass.new
+    assert draft.visible_to?(@stranger)
+    assert draft.creatable_by?(@manager)
+    refute draft.creatable_by?(@stranger)
+    assert draft.publishable_by?(@admin)
+    refute draft.publishable_by?(@manager)
   end
 
   test 'visible_to defines for_user and viewable_by? scopes; other models do not' do

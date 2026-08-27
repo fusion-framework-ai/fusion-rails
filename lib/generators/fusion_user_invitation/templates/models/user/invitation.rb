@@ -9,10 +9,7 @@ class User::Invitation < ApplicationRecord
 
   # No destroyable_by: the invitations are the record of who was asked in and whether
   # they ever came, so they are never deleted. Expiry retires one instead.
-  policy do
-    visible_to :admin
-    editable_by :admin
-  end
+  policy visible_to: :admin, creatable_by: :admin, editable_by: :admin
 
   has_auto_controller name: "User invitation",
     key_attributes: [ :email_address, :name, :status, :role ],

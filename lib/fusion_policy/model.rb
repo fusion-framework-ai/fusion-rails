@@ -9,7 +9,7 @@ module FusionPolicy
   module Model
     extend ActiveSupport::Concern
 
-    STANDARD_VERBS = %i[visible_to editable_by destroyable_by].freeze
+    STANDARD_VERBS = %i[visible_to creatable_by editable_by destroyable_by].freeze
 
     # Explicit, magic-free field viewer. nil ⇒ unguarded ⇒ fields readable.
     # Never reads Current.user — set it explicitly (e.g. record.viewed_by(user)).
@@ -45,8 +45,9 @@ module FusionPolicy
     end
 
     class_methods do
-      def policy(&block)
+      def policy(**declarations, &block)
         dsl = FusionPolicy::DSL.new
+        declarations.each { |verb, atoms| dsl.public_send(verb, *Array(atoms)) }
         dsl.instance_eval(&block) if block
 
         @_fusion_policy_rules = dsl.rules

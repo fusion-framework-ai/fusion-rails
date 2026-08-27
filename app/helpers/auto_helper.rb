@@ -81,9 +81,7 @@ module AutoHelper
   def authorized_to_create?(model)
     return authenticated? unless fusion_policy_enforced?(model)
 
-    probe = model.new
-    verb = probe.respond_to?(:creatable_by?) ? :creatable_by? : :editable_by?
-    probe.public_send(verb, Current.user)
+    model.new.creatable_by?(Current.user)
   end
 
   def authorized_to_edit?(record)
