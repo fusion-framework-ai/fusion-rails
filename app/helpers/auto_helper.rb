@@ -157,10 +157,11 @@ module AutoHelper
     ]
   end
 
+  # A controller drawing only new and create has no index to point at, so the
+  # collection is named rather than linked.
   def new_breadcrumbs
-    collection_label = resource_name_plural
     breadcrumb_base + [
-      [collection_label, url_for(action: :index)],
+      [resource_name_plural, (url_for(action: :index) if auto_action?(:index))],
       ["New", nil]
     ]
   end

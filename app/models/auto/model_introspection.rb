@@ -51,6 +51,16 @@ module Auto
         .find { |a| a.collection? && a.klass == holding }&.name
     end
 
+    # The association a parent declares to the child model, of either number: a
+    # parent holding one nests exactly as a parent holding many does, and the
+    # difference shows only in how the child is reached. belongs_to is excluded
+    # because a parent pointing at its child is the relationship upside down, and
+    # a polymorphic one cannot answer for its class at all.
+    def self.nested_reflection_on(parent_class, holding:)
+      parent_class.reflect_on_all_associations
+        .find { |a| %i[has_many has_one].include?(a.macro) && a.klass == holding }
+    end
+
     # Every collection a model holds, minus the ones its controller hides. Same
     # reading as above: the macro that declared it does not decide whether it is one.
     def self.collections_on(model, ignoring: [])
