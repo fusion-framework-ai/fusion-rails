@@ -12,7 +12,7 @@
 
     <div class="flex items-center justify-between mb-6">
       <h1 class="font-bold text-2xl"><%= resource_name_plural %> <span class="badge badge-sm bg-base-300 text-base-content border-0 ml-1"><%= number_with_delimiter(pagination[:total_count]) %></span></h1>
-      <% if authorized_to_create?(controller_model) %>
+      <% if auto_action?(:new) && authorized_to_create?(controller_model) %>
         <%= link_to url_for(action: :new), class: "btn btn-primary btn-sm rounded-2xl" do %>
           <%= render "auto/icons/plus" %>
           New <%= resource_name %>

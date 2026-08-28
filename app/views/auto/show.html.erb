@@ -15,10 +15,10 @@
     <% end %>
     <div class="flex items-center gap-2">
       <%= render "additional_action_buttons" %>
-      <% if authorized_to_edit?(resource) %>
+      <% if auto_action?(:edit) && authorized_to_edit?(resource) %>
         <%= button "Edit", url: url_for(action: :edit, id: resource), variant: :primary, size: :sm, icon: "edit" %>
       <% end %>
-      <% if authorized_to_destroy?(resource) %>
+      <% if auto_action?(:destroy) && authorized_to_destroy?(resource) %>
         <%= button "Delete", url: url_for(action: :destroy, id: resource), method: :delete, variant: [ :outline, :error ], size: :sm, icon: "trash", data: { turbo_confirm: "Are you sure?" } %>
       <% end %>
     </div>

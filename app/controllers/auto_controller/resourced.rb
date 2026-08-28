@@ -35,10 +35,6 @@ class AutoController
       Auto::ModelIntrospection.collection_name_on(parent_class, holding: model)
     end
 
-    def resource_params
-      params.require(model.model_name.param_key).permit(permitted_params)
-    end
-
     def resource
       instance_variable_get(:"@#{model.model_name.singular}")
     end

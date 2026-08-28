@@ -8,12 +8,12 @@ class AutoController
     end
 
     class_methods do
-      def register_root_route(name:, controller: nil, path: nil)
-        upsert_route(root_routes, name:, controller:, path:)
+      def register_root_route(name:, controller: nil, path: nil, only: nil)
+        upsert_route(root_routes, name:, controller:, path:, only:)
       end
 
-      def register_nested_route(parent_name, name:, mod:, controller: nil, path: nil)
-        upsert_route(nested_routes[parent_name], name:, module: mod, controller:, path:)
+      def register_nested_route(parent_name, name:, mod:, controller: nil, path: nil, only: nil)
+        upsert_route(nested_routes[parent_name], name:, module: mod, controller:, path:, only:)
       end
 
       def draw_routes(router)
@@ -29,12 +29,12 @@ class AutoController
 
           routes.each do |route|
             children = nested[route[:name]]
-            opts = route.slice(:controller, :path)
+            opts = route.slice(:controller, :path, :only)
 
             if children.present?
               resources(route[:name], **opts) do
                 children.each do |child|
-                  resources child[:name], **child.slice(:module, :controller, :path)
+                  resources child[:name], **child.slice(:module, :controller, :path, :only)
                 end
               end
             else

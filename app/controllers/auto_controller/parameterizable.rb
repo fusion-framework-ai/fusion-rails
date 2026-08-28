@@ -23,6 +23,9 @@ class AutoController
       class_attribute :ignore_belongs_to, instance_writer: false, default: []
       class_attribute :searchable, instance_writer: false, default: false
       class_attribute :scoped_views, instance_writer: false, default: false
+      # nil means the full seven. A list restricts both the routes drawn and the
+      # buttons offered — a view that linked to an undrawn action would raise.
+      class_attribute :auto_actions, instance_writer: false, default: nil
     end
 
     class_methods do

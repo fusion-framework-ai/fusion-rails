@@ -78,6 +78,13 @@ module AutoHelper
     model.viewable_by?(Current.user)
   end
 
+  # Whether the controller draws this action at all. `only:` narrows the routes,
+  # so a button offering an action outside that list would link nowhere.
+  def auto_action?(action)
+    actions = controller.class.try(:auto_actions)
+    actions.nil? || actions.include?(action)
+  end
+
   def authorized_to_create?(model)
     return authenticated? unless fusion_policy_enforced?(model)
 
