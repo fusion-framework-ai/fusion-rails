@@ -8,7 +8,7 @@ require_relative "../../../app/models/auto/model_introspection"
 # holding many reviews; only the way the child is reached differs, because a parent
 # holding one has no collection to ask.
 class AutoNestedReflectionTest < Minitest::Test
-  Association = Struct.new(:macro, :name, :foreign_key, :target, keyword_init: true) do
+  Association = Struct.new(:macro, :name, :foreign_key, :type, :target, keyword_init: true) do
     def collection? = macro == :has_many
     def klass = target
   end
@@ -21,13 +21,16 @@ class AutoNestedReflectionTest < Minitest::Test
 
   class Case; end
   class Deferral; end
+  class Closure; end
 
   class Review
     def self.reflect_on_all_associations
       [
         Polymorphic.new(macro: :belongs_to, name: :engagement_attemptable),
         Association.new(macro: :has_many, name: :deferrals, foreign_key: "review_id", target: Deferral),
-        Association.new(macro: :has_one, name: :case, foreign_key: "review_id", target: Case)
+        Association.new(macro: :has_one, name: :case, foreign_key: "review_id", target: Case),
+        Association.new(macro: :has_one, name: :closure, foreign_key: "closeable_id",
+                        type: "closeable_type", target: Closure)
       ]
     end
   end
@@ -56,6 +59,15 @@ class AutoNestedReflectionTest < Minitest::Test
   def test_only_a_collection_answers_the_collection_lookup
     assert_nil Auto::ModelIntrospection.collection_name_on(Review, holding: Case)
     assert_equal :deferrals, Auto::ModelIntrospection.collection_name_on(Review, holding: Deferral)
+  end
+
+  # A polymorphic child shares its foreign key with every other type, so the type
+  # column is half of finding it.
+  def test_a_polymorphic_holding_answers_with_its_type_column_too
+    reflection = Auto::ModelIntrospection.nested_reflection_on(Review, holding: Closure)
+
+    assert_equal "closeable_id", reflection.foreign_key
+    assert_equal "closeable_type", reflection.type
   end
 
   def test_a_parent_declaring_nothing_answers_nil

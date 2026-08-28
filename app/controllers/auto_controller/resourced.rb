@@ -28,7 +28,13 @@ class AutoController
       return unless result.is_a?(Class) && result < ApplicationRecord
 
       parent_id = params[:"#{result.model_name.param_key}_id"]
-      @parent_record ||= result.find(parent_id) if parent_id
+      @parent_record ||= parent_relation(result).find(parent_id) if parent_id
+    end
+
+    # The parents this controller will nest under. A parent outside it is not found,
+    # which is how a child that only exists for some of them says so.
+    def parent_relation(parent_class)
+      parent_scope ? instance_exec(parent_class, &parent_scope) : parent_class
     end
 
     # A parent holding many answers with its collection. A parent holding one has no
@@ -37,11 +43,12 @@ class AutoController
       reflection = Auto::ModelIntrospection.nested_reflection_on(parent_class, holding: model)
       raise ArgumentError, "#{parent_class.name} declares no association to #{model.name}" unless reflection
 
-      if reflection.collection?
-        parent_record.public_send(reflection.name)
-      else
-        model.where(reflection.foreign_key => parent_record.id)
-      end
+      return parent_record.public_send(reflection.name) if reflection.collection?
+
+      # A polymorphic has_one shares its foreign key with every other type, so the
+      # type is half the answer.
+      found = model.where(reflection.foreign_key => parent_record.id)
+      reflection.type ? found.where(reflection.type => parent_record.class.name) : found
     end
 
     def collection_name_on(parent_class)

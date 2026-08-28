@@ -24,7 +24,7 @@ module AutoControllable
       has_auto_controller(**options, only: only, sidebar: false, _skip_route_registration: true)
     end
 
-    def has_auto_controller(model: self, name: nil, submit_label: nil, scope: nil, permit: nil, key_attributes: [], includes: [], field_groups: nil, render_as_badge: [], ignore_has_many: [], ignore_belongs_to: [], allow_unauthenticated: [], after_save_redirect_to: :show, sidebar: true, searchable: false, scoped_views: false, include_concerns: [], controller_name: nil, layout: nil, path: nil, only: nil, _skip_route_registration: false)
+    def has_auto_controller(model: self, name: nil, submit_label: nil, scope: nil, parent_scope: nil, authorized_by_parent: nil, permit: nil, key_attributes: [], includes: [], field_groups: nil, render_as_badge: [], ignore_has_many: [], ignore_belongs_to: [], allow_unauthenticated: [], after_save_redirect_to: :show, sidebar: true, searchable: false, scoped_views: false, include_concerns: [], controller_name: nil, layout: nil, path: nil, only: nil, _skip_route_registration: false)
       custom_controller_name = controller_name.present?
       controller_name ||= "#{model.name.pluralize}Controller"
 
@@ -33,6 +33,8 @@ module AutoControllable
         self.display_name = name
         self.submit_label = submit_label
         self.scope = scope
+        self.parent_scope = parent_scope
+        self.authorized_by_parent = authorized_by_parent
         self.permit = permit
         self.after_save_redirect_to = after_save_redirect_to
         self.key_attributes = key_attributes
@@ -44,6 +46,7 @@ module AutoControllable
         self.searchable = searchable
         self.scoped_views = scoped_views
         self.auto_actions = only&.map(&:to_sym)
+        include AutoController::ParentAuthorizable if authorized_by_parent
         Array(include_concerns).each { |concern| include concern }
         layout(layout) if layout
       end
