@@ -185,6 +185,21 @@ class FusionUserGenerator < Rails::Generators::Base
       "flash.now[:alert] = \"Try another email or password.\"\n      @open_panel = \"password\"\n      render :new, status: :unprocessable_entity"
   end
 
+  # The stock sign-in test asserts the redirect the step above took away.
+  def inject_sessions_controller_test_create_failure
+    gsub_file "test/controllers/sessions_controller_test.rb",
+      /(test "create with invalid credentials" do\n[^\n]*\n\n\s*)assert_redirected_to new_session_path/,
+      '\1assert_response :unprocessable_entity'
+  end
+
+  # The stock reset test picks a three-letter password, which the minimum this
+  # generator puts on the model would reject.
+  def inject_passwords_controller_test_update
+    gsub_file "test/controllers/passwords_controller_test.rb",
+      'password: "new", password_confirmation: "new"',
+      'password: "a-new-long-password", password_confirmation: "a-new-long-password"'
+  end
+
   def inject_user_route
     routes_file = File.join(destination_root, "config/routes.rb")
     return if File.read(routes_file).include?("resource :user")

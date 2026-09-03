@@ -22,6 +22,16 @@ Gem::Specification.new do |spec|
   spec.metadata["homepage_uri"]    = spec.homepage
   spec.metadata["source_code_uri"] = spec.homepage
 
+  # The version alone cannot identify a build while main is the distribution
+  # channel: many commits share one number. Stamping the commit at build time is
+  # what lets `fusion -v` name the exact one an installed CLI came from.
+  # Uncommitted work gets marked: a build from a dirty tree is not the commit it
+  # names, and an unmarked stamp would be the same lie the version number tells.
+  revision = IO.popen(%w[git rev-parse --short HEAD], chdir: __dir__, err: IO::NULL, &:read).to_s.strip
+  dirty = IO.popen(%w[git status --porcelain], chdir: __dir__, err: IO::NULL, &:read).to_s.strip != ""
+  revision += "+dirty" if dirty
+  spec.metadata["build_revision"] = revision unless revision.empty?
+
   gemspec = File.basename(__FILE__)
   spec.files = IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL) do |ls|
     ls.readlines("\x0", chomp: true).reject do |f|

@@ -1,0 +1,105 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+# The generator stamps migrations, so this file needs the constant the rest of the
+# suite deliberately runs without.
+require 'active_record'
+require 'rails/generators'
+require 'rails/generators/testing/behavior'
+require 'rails/generators/testing/assertions'
+require 'rails/generators/test_unit/authentication/authentication_generator'
+require 'generators/fusion_user/fusion_user_generator'
+
+class FusionUserGeneratorTest < Rails::Generators::TestCase
+  tests FusionUserGenerator
+  destination File.expand_path('../tmp', __dir__)
+
+  setup do
+    prepare_destination
+    write_authentication_scaffold
+  end
+
+  test 'the sign-in failure re-renders the form, and its test expects that' do
+    run_generator
+
+    assert_file 'app/controllers/sessions_controller.rb', /render :new, status: :unprocessable_entity/
+    assert_file 'test/controllers/sessions_controller_test.rb' do |tests|
+      assert_match(/create with invalid credentials" do\n.*\n\n\s*assert_response :unprocessable_entity/, tests)
+      assert_equal 1, tests.scan('assert_redirected_to new_session_path').size, 'the sign-out test keeps its redirect'
+    end
+  end
+
+  test 'the reset test picks a password long enough for the minimum on the model' do
+    run_generator
+
+    assert_file 'app/models/user.rb', /validates :password, length: \{ minimum: 12 \}/
+    assert_file 'test/controllers/passwords_controller_test.rb' do |tests|
+      password = tests[/test "update" do.*?password: "([^"]+)", password_confirmation: "\1"/m, 1]
+      assert_operator password.length, :>=, 12
+    end
+  end
+
+  test 'a second run leaves the sign-out test alone' do
+    run_generator
+    run_generator ['--force']
+
+    assert_file 'test/controllers/sessions_controller_test.rb' do |tests|
+      assert_equal 1, tests.scan('assert_response :unprocessable_entity').size
+      assert_equal 1, tests.scan('assert_redirected_to new_session_path').size
+    end
+  end
+
+  private
+
+  # What `rails generate authentication` leaves for this generator to patch. The two
+  # tests are read from Rails' own templates, so the suite notices when a Rails
+  # upgrade moves the lines this generator rewrites.
+  def write_authentication_scaffold
+    write 'app/models/user.rb', <<~RUBY
+      class User < ApplicationRecord
+        has_secure_password
+        has_many :sessions, dependent: :destroy
+
+        normalizes :email_address, with: ->(e) { e.strip.downcase }
+      end
+    RUBY
+
+    write 'app/mailers/application_mailer.rb', <<~RUBY
+      class ApplicationMailer < ActionMailer::Base
+        default from: "from@example.com"
+        layout "mailer"
+      end
+    RUBY
+
+    write 'app/controllers/sessions_controller.rb', <<~RUBY
+      class SessionsController < ApplicationController
+        allow_unauthenticated_access only: %i[ new create ]
+
+        def new
+        end
+
+        def create
+          if user = User.authenticate_by(params.permit(:email_address, :password))
+            start_new_session_for user
+            redirect_to after_authentication_url
+          else
+            redirect_to new_session_path, alert: "Try another email address or password."
+          end
+        end
+      end
+    RUBY
+
+    write 'app/controllers/passwords_controller.rb', "class PasswordsController < ApplicationController\nend\n"
+    write 'config/routes.rb', "Rails.application.routes.draw do\nend\n"
+
+    stock = TestUnit::Generators::AuthenticationGenerator.source_root
+    write 'test/controllers/sessions_controller_test.rb', File.read(File.join(stock, 'test/controllers/sessions_controller_test.rb'))
+    write 'test/controllers/passwords_controller_test.rb', File.read(File.join(stock, 'test/controllers/passwords_controller_test.rb.tt'))
+  end
+
+  def write(path, content)
+    path = File.join(destination_root, path)
+    FileUtils.mkdir_p(File.dirname(path))
+    File.write(path, content)
+  end
+end

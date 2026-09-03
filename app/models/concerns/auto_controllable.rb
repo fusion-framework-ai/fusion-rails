@@ -38,7 +38,7 @@ module AutoControllable
         self.permit = permit
         self.after_save_redirect_to = after_save_redirect_to
         self.key_attributes = key_attributes
-        self.includes = includes
+        self.includes = Array.wrap(includes)
         self.field_groups = field_groups
         self.render_as_badge = render_as_badge
         self.ignore_has_many = ignore_has_many

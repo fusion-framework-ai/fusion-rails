@@ -4,7 +4,7 @@ require "rails/generators"
 
 module FusionRails
   # Runs every capability generator in the one order that works. The ordering
-  # knowledge lived as comments in fusion-works' app template when each capability
+  # knowledge lived as comments in the predecessor CLI fusion-works' app template when each capability
   # was its own gem; now the platform owns it, and an app — new or existing —
   # installs the whole stack with `bin/rails g fusion_rails:install`.
   #

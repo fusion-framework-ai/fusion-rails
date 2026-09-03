@@ -67,8 +67,8 @@ module FusionAgent
         after: "class SessionsController < ApplicationController\n" do
         <<-RUBY
   # The asking for the show gate below — a no-op where the app already
-  # authorizes app-wide. Inserted above allow_unauthenticated_access, whose
-  # skip exempts the sign-in surface from the verification net this brings.
+  # authorizes app-wide. It brings a verification net over every rendering
+  # action; the sign-in surface is exempted from it further down.
   include FusionPolicy::Authorizable
 
   # The chat page wears the app chrome; auth stays chromeless (one `layout` call —
@@ -83,6 +83,36 @@ module FusionAgent
     @engagement = Current.user.start_conversation!
   end
 
+        RUBY
+      end
+    end
+
+    # Authorizable's after_action asks that every rendering action ran a check.
+    # The sign-in surface renders with nobody to authorize, and the app's
+    # allow_unauthenticated_access skips only the authentication before_action —
+    # so the exemption is spelled out beside it, for the same actions.
+    def exempt_sign_in_from_verification
+      controller = File.join(destination_root, "app/controllers/sessions_controller.rb")
+      return unless File.exist?(controller)
+      content = File.read(controller)
+      return unless content.include?("FusionPolicy::Authorizable")
+      return if content.include?("skip_after_action :verify_fusion_authorization")
+
+      anchor = /^[ \t]*allow_unauthenticated_access\b[^\n]*\n/
+      unless content.match?(anchor)
+        say_status :skip, "no allow_unauthenticated_access in sessions_controller.rb — " \
+          "skip_after_action :verify_fusion_authorization for the sign-in actions by hand", :yellow
+        return
+      end
+
+      only = content[/allow_unauthenticated_access\b\s*(only:[^\n]*)/, 1]&.strip
+      exemption = [ "skip_after_action :verify_fusion_authorization", only ].compact.join(", ")
+
+      inject_into_file "app/controllers/sessions_controller.rb", after: anchor do
+        <<-RUBY
+  # The sign-in surface has nobody to authorize yet — exempt it from the
+  # Authorizable verification net that guards show.
+  #{exemption}
         RUBY
       end
     end

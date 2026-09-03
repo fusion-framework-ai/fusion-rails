@@ -22,7 +22,6 @@ bundle exec rake install
 **2. Create the app:**
 
 ```
-gem install fusion-rails
 fusion new myapp
 ```
 
