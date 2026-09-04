@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "json"
 require "rails/generators"
 
 module FusionSystemTests
@@ -112,7 +113,7 @@ module FusionSystemTests
         pinned = File.read(package)[/"playwright"\s*:\s*"([^"]+)"/, 1]
 
         if pinned.nil?
-          say_status :next, %(add "playwright": "#{compatible_playwright_version}" to package.json devDependencies), :yellow
+          add_playwright_to package
         elsif pinned != compatible_playwright_version
           say_status :stale, %(package.json pins playwright "#{pinned}"; the driver gem speaks "#{compatible_playwright_version}"), :yellow
         end
@@ -163,6 +164,14 @@ module FusionSystemTests
       # runs before the app is necessarily booted, and the two agree in practice anyway.
       def app_name
         File.basename(destination_root)
+      end
+
+      # Through the parser rather than a gsub, so the file comes out well-formed whether
+      # or not it had a devDependencies block.
+      def add_playwright_to(package)
+        manifest = JSON.parse(File.read(package))
+        (manifest["devDependencies"] ||= {})["playwright"] = compatible_playwright_version
+        create_file "package.json", JSON.pretty_generate(manifest) + "\n", force: true
       end
 
       def gemfile = File.join(destination_root, "Gemfile")

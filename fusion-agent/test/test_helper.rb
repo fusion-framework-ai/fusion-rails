@@ -178,27 +178,7 @@ Rails.application.routes.draw do
 end
 
 require "rails/test_help"
-require "vcr"
-
-VCR.configure do |config|
-  config.cassette_library_dir = File.expand_path("vcr_cassettes", __dir__)
-  config.hook_into :webmock
-  config.allow_http_connections_when_no_cassette = false
-
-  # Keep secrets out of recorded cassettes.
-  config.filter_sensitive_data("<OPENAI_API_KEY>") { ENV["OPENAI_API_KEY"] }
-  config.filter_sensitive_data("<OPENAI_AUTHORIZATION>") do |interaction|
-    interaction.request.headers["Authorization"]&.first
-  end
-  config.filter_sensitive_data("<ANTHROPIC_API_KEY>") { ENV["ANTHROPIC_API_KEY"] }
-  config.filter_sensitive_data("<ANTHROPIC_API_KEY>") do |interaction|
-    interaction.request.headers["x-api-key"]&.first
-  end
-  config.filter_sensitive_data("<GEMINI_API_KEY>") { ENV["GEMINI_API_KEY"] }
-  config.filter_sensitive_data("<GEMINI_API_KEY>") do |interaction|
-    interaction.request.headers["X-Goog-Api-Key"]&.first
-  end
-end
+require "fusion_system_tests/vcr"
 
 # The Gemini client reads its key from Rails config at call time; a dummy lets
 # webmock-stubbed tests run with no credentials.
@@ -209,10 +189,5 @@ module ActiveSupport
     self.fixture_paths = [ File.expand_path("fixtures", __dir__) ]
     self.file_fixture_path = File.expand_path("fixtures/files", __dir__)
     fixtures :all
-
-    # VCR hooks webmock but doesn't install its minitest reset hook, so
-    # stubbed-request history would otherwise accumulate across tests and break
-    # assert_requested counts.
-    teardown { WebMock.reset! }
   end
 end

@@ -169,8 +169,8 @@ module FusionAgent
     end
 
     # The proof ships with the scaffold. The canary replays a gem-recorded turn
-    # through the whole machine (no key needed); the round trip records this
-    # app's own journey on its first keyed run and replays thereafter.
+    # through the whole machine (no key needed); the round trip runs this
+    # app's own journey live, behind ANTHROPIC_API_KEY.
     def copy_agent_turn_test
       copy_file "test/system/agent_turn_test.rb", "test/system/agent_turn_test.rb"
       copy_file "test/vcr_cassettes/fusion_agent/canary.yml",
@@ -190,11 +190,32 @@ module FusionAgent
       template "test/system/assistant_round_trip_test.rb.erb", "test/system/assistant_round_trip_test.rb"
     end
 
+    CI_WORKFLOW = ".github/workflows/ci.yml"
+    SYSTEM_TEST_ENV = "      - name: Run System Tests\n        env:\n"
+    PROVIDER_KEY = "          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}\n"
+
+    # The round trip runs in CI only where the key is set, so the secret goes into
+    # the system-test step beside the env rails new wrote there. Anchored on that
+    # step's header; a workflow shaped differently is told, not rewritten.
+    def add_provider_key_to_ci
+      return unless File.exist?(File.join(destination_root, "test/system/assistant_round_trip_test.rb"))
+      return unless File.exist?(File.join(destination_root, CI_WORKFLOW))
+
+      workflow = File.read(File.join(destination_root, CI_WORKFLOW))
+      return if workflow.include?("ANTHROPIC_API_KEY")
+
+      if workflow.include?(SYSTEM_TEST_ENV)
+        inject_into_file CI_WORKFLOW, PROVIDER_KEY, after: SYSTEM_TEST_ENV
+      else
+        say_status :next, "add #{PROVIDER_KEY.strip} to the system-test step's env in #{CI_WORKFLOW}", :yellow
+      end
+    end
+
     def report
       say_status :next, "the chat lives at session_path (sessions#show); " \
         "grant more resources on User and tools on Agents::SessionAgent as the app grows", :green
       say_status :next, "run the shipped system tests — the canary replays keyless; " \
-        "the round trip records once against a real key, then replays", :green
+        "the round trip runs live where ANTHROPIC_API_KEY is set and skips elsewhere", :green
     end
 
     private

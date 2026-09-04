@@ -23,8 +23,9 @@ VCR.configure do |config|
     interaction.request.headers["Authorization"]&.first
   end
   config.filter_sensitive_data("<ANTHROPIC_API_KEY>") { ENV["ANTHROPIC_API_KEY"] }
+  # Header names reach VCR canonicalised by webmock, so the cassette holds X-Api-Key.
   config.filter_sensitive_data("<ANTHROPIC_API_KEY>") do |interaction|
-    interaction.request.headers["x-api-key"]&.first
+    interaction.request.headers["X-Api-Key"]&.first
   end
   config.filter_sensitive_data("<GEMINI_API_KEY>") { ENV["GEMINI_API_KEY"] }
   config.filter_sensitive_data("<GEMINI_API_KEY>") do |interaction|
@@ -44,5 +45,19 @@ end
 module ActiveSupport
   class TestCase
     teardown { WebMock.reset! }
+
+    # A test that talks to the provider for real, nothing recorded. Two doors: VCR
+    # refuses real HTTP outside a cassette while it is on, and with it off WebMock's
+    # own policy refuses instead — so this opens both for the block and shuts both
+    # after. Gate on the key first: without one the provider rejects the turn and
+    # every assertion waits out its timeout.
+    def live_provider
+      VCR.turned_off do
+        WebMock.allow_net_connect!
+        yield
+      ensure
+        WebMock.disable_net_connect!
+      end
+    end
   end
 end

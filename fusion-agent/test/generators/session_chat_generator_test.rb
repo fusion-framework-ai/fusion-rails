@@ -71,9 +71,49 @@ class SessionChatGeneratorTest < Rails::Generators::TestCase
     end
   end
 
+  test "puts the provider key beside the system-test env in CI once the round trip is in, once" do
+    write "app/controllers/sessions_controller.rb", scaffold_sessions_controller
+    write "test/system/assistant_round_trip_test.rb", "# the journey\n"
+    write ".github/workflows/ci.yml", scaffold_ci
+
+    run_generator
+    run_generator
+
+    assert_file ".github/workflows/ci.yml" do |workflow|
+      assert_equal 1, workflow.scan("ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}").size
+      assert_match(/Run System Tests\n        env:\n          ANTHROPIC_API_KEY/, workflow)
+    end
+  end
+
+  test "leaves CI alone when there is no round trip to run there" do
+    write "app/controllers/sessions_controller.rb", scaffold_sessions_controller
+    write ".github/workflows/ci.yml", scaffold_ci
+
+    run_generator
+
+    assert_file ".github/workflows/ci.yml" do |workflow|
+      assert_no_match(/ANTHROPIC_API_KEY/, workflow)
+    end
+  end
+
+  test "says so when the workflow has no system-test step to put the key in" do
+    write "app/controllers/sessions_controller.rb", scaffold_sessions_controller
+    write "test/system/assistant_round_trip_test.rb", "# the journey\n"
+    write ".github/workflows/ci.yml", "jobs:\n  test:\n    steps: []\n"
+
+    output = run_generator
+
+    assert_match(/secrets\.ANTHROPIC_API_KEY/, output)
+    assert_file ".github/workflows/ci.yml" do |workflow|
+      assert_no_match(/ANTHROPIC_API_KEY/, workflow)
+    end
+  end
+
   private
     def write(path, content)
-      File.write(File.join(destination_root, path), content)
+      path = File.join(destination_root, path)
+      FileUtils.mkdir_p(File.dirname(path))
+      File.write(path, content)
     end
 
     # The sessions controller as `fusion new` ships it.
@@ -94,5 +134,18 @@ class SessionChatGeneratorTest < Rails::Generators::TestCase
           end
         end
       RUBY
+    end
+
+    # The system-test step as rails new writes it.
+    def scaffold_ci
+      <<~YAML
+        jobs:
+          system-test:
+            steps:
+              - name: Run System Tests
+                env:
+                  RAILS_ENV: test
+                run: bin/rails db:test:prepare test:system
+      YAML
     end
 end

@@ -39,13 +39,16 @@ class FusionSystemTestsGeneratorTest < Rails::Generators::TestCase
     assert_file "package.json", /"playwright": "9\.9\.9"/
   end
 
-  test "leaves an existing package.json alone" do
-    File.write(File.join(destination_root, "package.json"), %({\n  "name": "already-here"\n}\n))
+  test "pins into an existing package.json and keeps what is there" do
+    File.write(File.join(destination_root, "package.json"),
+      %({\n  "name": "already-here",\n  "dependencies": { "bpmn-js": "1.0.0" }\n}\n))
 
     run_generator [ "--skip-bundle" ]
 
-    assert_file "package.json", /already-here/
-    refute_match(/playwright/, read("package.json"))
+    manifest = JSON.parse(read("package.json"))
+    assert_equal "already-here", manifest["name"]
+    assert_equal "1.0.0", manifest.dig("dependencies", "bpmn-js")
+    assert_equal "9.9.9", manifest.dig("devDependencies", "playwright")
   end
 
   test "ignores node_modules once, however often it runs" do
