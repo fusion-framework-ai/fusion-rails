@@ -1,0 +1,12 @@
+class Product < ApplicationRecord
+  belongs_to :organization
+
+  # The policy is the dummy's own, so a refusal has a subject.
+  policy visible_to: :admin, creatable_by: :admin, editable_by: :admin, destroyable_by: :admin
+
+  has_auto_controller key_attributes: [ :name, :sku, :category, :price, :status ], api: :simple
+
+  money :price
+  enum :category, { goods: "Goods", services: "Services", digital: "Digital", subscription: "Subscription" }
+  enum :status, { draft: "Draft", active: "Active", archived: "Archived" }, default: :draft
+end

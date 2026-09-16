@@ -77,9 +77,7 @@ module Fusion::Agent::Conversational
 
   # The association a foreign key stands for, or nil when the column is just a column.
   def self.belongs_to_behind(model, attribute)
-    model.reflect_on_all_associations(:belongs_to).find do |reflection|
-      !reflection.polymorphic? && reflection.foreign_key.to_s == attribute.to_s
-    end
+    Auto::ModelIntrospection.belongs_to_behind(model, attribute)
   end
 
   included do
@@ -348,18 +346,18 @@ module Fusion::Agent::Conversational
 
     # What the model sees for a found record: its id and type plus the columns the
     # resource's own index table shows (key_attributes falling back to the permit
-    # list) — chat parity with the index page, no per-model serializer. An
-    # association column resolves to the record's reference rather than a bare
-    # foreign key, so "who does Ringo work for" is already in the result.
+    # list) — chat parity with the index page and with the JSON API, which read the
+    # same Auto::Representation. An association column resolves to the record's
+    # reference rather than a bare foreign key, so "who does Ringo work for" is
+    # already in the result.
     def agent_tool_record_json(record)
-      controller = AutoController.controller_for_model(record.class)
-      attributes = controller ? controller.table_attributes : record.class.column_names
-      attributes.each_with_object({ id: record.id, type: record.class.name }) do |attribute, json|
-        if (association = Fusion::Agent::Conversational.belongs_to_behind(record.class, attribute))
-          associated = record.public_send(association.name)
-          json[association.name] = associated && agent_tool_record_display(associated)
+      representation = Auto::Representation.new(record)
+      references = representation.references
+      representation.attributes.each_with_object({ id: record.id, type: record.class.name }) do |(attribute, value), json|
+        if (reflection = references.keys.find { |r| r.foreign_key.to_s == attribute.to_s })
+          json[reflection.name] = references[reflection] && agent_tool_record_display(references[reflection])
         else
-          json[attribute] = record.public_send(attribute)
+          json[attribute] = value
         end
       end
     end

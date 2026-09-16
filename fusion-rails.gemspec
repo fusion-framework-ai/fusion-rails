@@ -44,6 +44,13 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
 
   spec.add_dependency "rails", ">= 8.0"
+  # json 3.0 (2026-09-07) takes parse options as keywords only, and Active Support
+  # 8.1.3.1 still hands JSON.parse a positional hash, so ActiveSupport::JSON.decode
+  # raises ArgumentError — and with it every jsonb read, JSON request body, and
+  # signed or encrypted cookie. Rails fixed the call (rails/rails#58601, on
+  # 8-1-stable since 2026-08-28) but has not released it; drop this cap once
+  # Rails 8.1.4 is out.
+  spec.add_dependency "json", "< 3"
   spec.add_dependency "importmap-rails"
   spec.add_dependency "propshaft"
   # The auto-controller's JSON templates. Every rails new app carries it already.
@@ -53,4 +60,9 @@ Gem::Specification.new do |spec|
   spec.add_dependency "nokogiri"
 
   spec.add_development_dependency "rake"
+  # The request suite boots test/dummy on an in-memory database, with a User that
+  # has_secure_password.
+  spec.add_development_dependency "sqlite3"
+  spec.add_development_dependency "bcrypt"
+  spec.add_development_dependency "turbo-rails"
 end

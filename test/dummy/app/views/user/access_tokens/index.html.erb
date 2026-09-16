@@ -1,0 +1,44 @@
+<div class="w-full">
+  <div class="flex items-center gap-4 mb-4">
+    <%= render "breadcrumbs", crumbs: [ [ "Home", auto_home_path ], [ "Access tokens", nil ] ] %>
+    <%= render "notice", inline: true %>
+  </div>
+
+  <div class="flex items-center justify-between mb-6">
+    <div>
+      <h2 class="text-xs font-normal text-base-content/60 uppercase tracking-wide">API</h2>
+      <h1 class="font-bold text-2xl">Access tokens</h1>
+    </div>
+    <%= link_to new_user_access_token_path, class: "btn btn-primary btn-sm rounded-2xl" do %>
+      <%= render "auto/icons/plus" %>
+      New token
+    <% end %>
+  </div>
+
+  <% if (token = flash[:access_token]) %>
+    <%= alert_box type: :success, class: "mb-5", id: "access-token" do %>
+      <div>
+        <p class="font-medium">Copy your new token now. It is not shown again.</p>
+        <code class="select-all break-all"><%= token %></code>
+        <p class="text-sm mt-2">Send it as <code>Authorization: Bearer &lt;token&gt;</code> with <code>Accept: application/json</code>.</p>
+      </div>
+    <% end %>
+  <% end %>
+
+  <% if @access_tokens.any? %>
+    <%= table columns: [ "Name", "Permission", "Issued", "" ] do %>
+      <% @access_tokens.each do |access_token| %>
+        <tr>
+          <th class="font-medium"><%= access_token.name %></th>
+          <td><%= badge access_token.permission_write? ? "Read and write" : "Read", color: access_token.permission_write? ? :warning : :neutral %></td>
+          <td><%= access_token.created_at.to_date %></td>
+          <td class="text-right"><%= button "Revoke", url: user_access_token_path(access_token), method: :delete, variant: [ :outline, :error ], size: :sm %></td>
+        </tr>
+      <% end %>
+    <% end %>
+  <% else %>
+    <%= section do %>
+      <p class="text-base-content/60">No tokens yet. An API client sends one as a bearer token in place of signing in.</p>
+    <% end %>
+  <% end %>
+</div>

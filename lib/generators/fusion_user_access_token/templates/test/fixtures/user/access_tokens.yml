@@ -1,0 +1,17 @@
+reading:
+  user: one
+  name: Reporting
+  permission: read
+  token: reading_token
+
+writing:
+  user: one
+  name: Integration
+  permission: write
+  token: writing_token
+
+someone_elses:
+  user: two
+  name: Other person's
+  permission: read
+  token: someone_elses_token

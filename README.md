@@ -56,6 +56,7 @@ One gem carries the capabilities that used to be eleven:
 | Capability | What the app writes |
 |---|---|
 | [Auto controller](guides/auto-controller.md) | `has_auto_controller scope: -> { … }, permit: [ … ]` |
+| [API](guides/api.md) | `has_auto_controller api: :simple` — JSON on the same routes, signed in by a bearer token |
 | [Change tracking](guides/change-tracking.md) | `include ChangeTrackable` (installed on ApplicationRecord) |
 | [Comments](guides/comments.md) | `include Commentable` |
 | [Money](guides/money.md) | `money :price` |

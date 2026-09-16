@@ -1,0 +1,37 @@
+<div class="w-full">
+  <div class="flex items-center gap-4 mb-4">
+    <%= render "breadcrumbs", crumbs: [ [ "Home", auto_home_path ], [ "Access tokens", user_access_tokens_path ], [ "New", nil ] ] %>
+  </div>
+
+  <div class="mb-6">
+    <h2 class="text-xs font-normal text-base-content/60 uppercase tracking-wide">API</h2>
+    <h1 class="font-bold text-2xl">New access token</h1>
+  </div>
+
+  <%= section do %>
+    <%= form_with model: @access_token, url: user_access_tokens_path, class: "space-y-4" do |form| %>
+      <% if @access_token.errors.any? %>
+        <%= alert_box type: :error do %>
+          <ul class="list-disc ml-5">
+            <% @access_token.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        <% end %>
+      <% end %>
+
+      <%= field label: "Name" do %>
+        <%= form.text_field :name, required: true, autofocus: true, placeholder: "What will use it", class: "input input-bordered w-full" %>
+      <% end %>
+
+      <%= field label: "Permission" do %>
+        <%= form.select :permission, [ [ "Read", "read" ], [ "Read and write", "write" ] ], {}, class: "select select-bordered w-full" %>
+      <% end %>
+
+      <div class="flex items-center gap-2 pt-2">
+        <%= button "Create token", type: :submit, variant: :primary %>
+        <%= button "Cancel", url: user_access_tokens_path, variant: :ghost %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

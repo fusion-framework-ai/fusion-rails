@@ -28,6 +28,8 @@ class AutoController
       # nil means the full seven. A list restricts both the routes drawn and the
       # buttons offered — a view that linked to an undrawn action would raise.
       class_attribute :auto_actions, instance_writer: false, default: nil
+      # nil means HTML only. :simple answers JSON on the same routes (see Api).
+      class_attribute :api, instance_writer: false, default: nil
     end
 
     class_methods do

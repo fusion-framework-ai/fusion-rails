@@ -236,6 +236,38 @@ def search_form_url(model, parent: nil)
     nil
   end
 
+  # The URL a JSON body carries for a record: the controller's own show route for its
+  # own model (record_path_for's reasoning — a custom-named or nested controller links
+  # through itself), the registered auto-controller route for any other record, nil
+  # when nothing routes there.
+  def record_url_for(record)
+    if record.is_a?(controller_model)
+      url_for(action: :show, id: record, only_path: false)
+    else
+      # A subclass is served by the controller its base registered.
+      klass = AutoController.controller_for_model(record.class) || AutoController.controller_for_model(record.class.base_class)
+      klass ? url_for(controller: "/#{klass.controller_path}", action: :show, id: record, only_path: false) : polymorphic_url(record)
+    end
+  rescue ActionController::UrlGenerationError, NoMethodError
+    nil
+  end
+
+  # A collection's URL only where a nested controller draws it; a link to nowhere is
+  # worse than none, so the caller leaves the key out on nil.
+  def nested_index_url_for(resource, association)
+    polymorphic_url([resource, association.klass])
+  rescue ActionController::UrlGenerationError, NoMethodError
+    nil
+  end
+
+  # The record partial a JSON template renders: the app's people/_person.json.jbuilder
+  # when it wrote one — the same place custom_item_partial_for looks for the HTML row —
+  # else the gem's derived shape.
+  def record_partial_for(record)
+    candidate = custom_item_partial_for(record.class)
+    lookup_context.exists?(candidate, [], true) ? candidate : "auto/record"
+  end
+
   def collection_frame_id_for(model)
     "auto-collection-#{model.model_name.route_key}"
   end

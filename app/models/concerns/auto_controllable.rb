@@ -24,12 +24,18 @@ module AutoControllable
       has_auto_controller(**options, only: only, sidebar: false, _skip_route_registration: true)
     end
 
-    def has_auto_controller(model: self, name: nil, submit_label: nil, scope: nil, parent_scope: nil, authorized_by_parent: nil, permit: nil, key_attributes: [], includes: [], field_groups: nil, render_as_badge: [], ignore_has_many: [], ignore_belongs_to: [], allow_unauthenticated: [], after_save_redirect_to: :show, sidebar: true, searchable: false, scoped_views: false, include_concerns: [], controller_name: nil, layout: nil, path: nil, only: nil, _skip_route_registration: false)
+    def has_auto_controller(model: self, name: nil, submit_label: nil, scope: nil, parent_scope: nil, authorized_by_parent: nil, permit: nil, key_attributes: [], includes: [], field_groups: nil, render_as_badge: [], ignore_has_many: [], ignore_belongs_to: [], allow_unauthenticated: [], after_save_redirect_to: :show, sidebar: true, searchable: false, scoped_views: false, include_concerns: [], controller_name: nil, layout: nil, path: nil, only: nil, api: nil, _skip_route_registration: false)
       custom_controller_name = controller_name.present?
       controller_name ||= "#{model.name.pluralize}Controller"
+      api = auto_api_style(api)
 
       controller_class = Class.new(AutoController) do
         self.model = model
+        self.api = api
+        # Rails' own wrapper folds a flat JSON body by column name, which loses an
+        # aggregation (a money column) and any virtual attribute. Api folds by what
+        # the form permits instead.
+        wrap_parameters false if api
         self.display_name = name
         self.submit_label = submit_label
         self.scope = scope
@@ -73,6 +79,21 @@ module AutoControllable
 
           AutoController.register_root_route(name: resource_name, controller: controller_option, path: path, only: only)
         end
+      end
+    end
+
+    private
+
+    # The JSON contract a resource exposes on its own routes. true is the plain
+    # shape; :jsonapi is reserved so a model can name it today and not redeclare
+    # when it lands. Anything else is a typo the DSL catches at boot.
+    def auto_api_style(api)
+      case api
+      when nil, false then nil
+      when true then :simple
+      when :jsonapi then raise NotImplementedError, "#{name}: api: :jsonapi is not implemented yet"
+      when *AutoController::API_STYLES then api
+      else raise ArgumentError, "#{name}: api: takes true, :simple or :jsonapi, not #{api.inspect}"
       end
     end
   end

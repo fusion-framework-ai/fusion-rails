@@ -1,0 +1,26 @@
+Description:
+    Lets a user issue access tokens to API clients, and lets a bearer token sign a
+    JSON request in. Adds User::AccessToken with read or write permission, a page
+    under /user/access_tokens to issue and revoke them, and patches the
+    Authentication concern and Current that `rails generate authentication` wrote.
+
+    Run after fusion_user. Safe to run again.
+
+Example:
+    bin/rails generate fusion_user_access_token
+
+    This will create:
+        app/models/user/access_token.rb
+        app/controllers/user/access_tokens_controller.rb
+        app/views/user/access_tokens/index.html.erb
+        app/views/user/access_tokens/new.html.erb
+        db/migrate/TIMESTAMP_create_user_access_tokens.rb
+        test/models/user/access_token_test.rb
+        test/controllers/user/access_tokens_controller_test.rb
+        test/fixtures/user/access_tokens.yml
+
+    And patch:
+        app/models/user.rb                             has_many :access_tokens
+        app/models/current.rb                          a user without a session
+        app/controllers/concerns/authentication.rb     the bearer branch
+        config/routes.rb                               namespace :user { resources :access_tokens }

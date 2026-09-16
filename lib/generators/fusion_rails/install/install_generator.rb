@@ -35,6 +35,11 @@ module FusionRails
       # resolves against, the Authentication concern, the auth layout.
       generate "fusion_user_invitation", "--force"
 
+      # After fusion_user too: hangs access tokens off that User and patches the
+      # Authentication concern and Current that generator leaves alone, so a bearer
+      # token signs a JSON request in.
+      generate "fusion_user_access_token", "--force"
+
       generate "fusion_email_tracking", "--force"
 
       # Last of the capability generators: the generated Comment ships with its

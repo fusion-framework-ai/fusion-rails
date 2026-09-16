@@ -16,12 +16,15 @@ class DeniableController
   include FusionPolicy::AccessDeniable
 
   attr_reader :rendered
-  attr_writer :inside_a_frame
+  attr_writer :inside_a_frame, :asking_for_json
 
   def turbo_frame_request? = @inside_a_frame
   def turbo_frame_request_id = 'invitations'
 
-  def render(template, **options)
+  # All the denial asks of the request is whether it wants JSON.
+  def request = Struct.new(:format).new(Struct.new(:json?).new(@asking_for_json))
+
+  def render(template = nil, **options)
     @rendered = options.merge(template: template)
   end
 
@@ -59,6 +62,17 @@ class AccessDeniableTest < ActiveSupport::TestCase
     assert_equal :forbidden, @controller.rendered[:status]
     assert_equal false, @controller.rendered[:layout]
     assert_equal 'invitations', @controller.denial_frame_id
+  end
+
+  test 'a refused JSON request gets the status and the reason, and no page' do
+    @controller.asking_for_json = true
+    @controller.inside_a_frame = true
+
+    @controller.deny 'Only an admin may do that.'
+
+    assert_nil @controller.rendered[:template]
+    assert_equal({ error: 'Only an admin may do that.' }, @controller.rendered[:json])
+    assert_equal :forbidden, @controller.rendered[:status]
   end
 
   test 'deny_access stays private, so it is never routable' do

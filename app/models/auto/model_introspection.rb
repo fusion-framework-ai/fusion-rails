@@ -69,6 +69,14 @@ module Auto
         .reject { |a| ignoring.include?(a.name) }
     end
 
+    # The association a foreign key column stands for, or nil when the column is just
+    # a column. A polymorphic key cannot answer for its class and is not one.
+    def self.belongs_to_behind(model, attribute)
+      model.reflect_on_all_associations(:belongs_to).find do |reflection|
+        !reflection.polymorphic? && reflection.foreign_key.to_s == attribute.to_s
+      end
+    end
+
     def self.display_method(klass)
       %i[name title label].detect { |m| klass.method_defined?(m) || klass.column_names.include?(m.to_s) } || :id
     end

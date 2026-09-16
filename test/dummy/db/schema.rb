@@ -1,0 +1,59 @@
+# Plain columns throughout, so the schema loads before any extension is consulted.
+ActiveRecord::Schema[8.1].define do
+  create_table :users, force: true do |t|
+    t.string :email_address, null: false
+    t.string :password_digest, null: false
+    t.string :role, null: false, default: "member"
+    t.timestamps
+  end
+  add_index :users, :email_address, unique: true
+
+  create_table :sessions, force: true do |t|
+    t.references :user, null: false
+    t.string :ip_address
+    t.string :user_agent
+    t.timestamps
+  end
+
+  create_table :user_access_tokens, force: true do |t|
+    t.references :user, null: false
+    t.string :name, null: false
+    t.string :permission, null: false, default: "read"
+    t.string :token, null: false
+    t.timestamps
+  end
+  add_index :user_access_tokens, :token, unique: true
+
+  create_table :organizations, force: true do |t|
+    t.string :name, null: false
+    t.timestamps
+  end
+
+  create_table :people, force: true do |t|
+    t.references :organization, null: false
+    t.string :type
+    t.string :title
+    t.string :first_name
+    t.string :last_name
+    t.string :email_address
+    t.string :telephone_number
+    t.timestamps
+  end
+
+  create_table :products, force: true do |t|
+    t.references :organization, null: false
+    t.string :name, null: false
+    t.string :sku
+    t.string :category
+    t.decimal :price_amount, precision: 12, scale: 2
+    t.string :price_currency
+    t.string :status, null: false, default: "Draft"
+    t.text :description
+    t.timestamps
+  end
+
+  create_table :tags, force: true do |t|
+    t.string :name, null: false
+    t.timestamps
+  end
+end

@@ -1,7 +1,10 @@
 class AutoController < ApplicationController
-  include AutoRoutable, Parameterizable, Resourced, Authorizable
+  include AutoRoutable, Parameterizable, Resourced, Authorizable, Api
 
-  layout -> { request.headers["Turbo-Frame"].present? ? false : "auto" }
+  API_STYLES = %i[ simple jsonapi ].freeze
+
+  # A frame and a JSON body both go out bare.
+  layout -> { request.headers["Turbo-Frame"].present? || request.format.json? ? false : "auto" }
 
   helper_method :resource, :resources, :permitted_attributes, :table_attributes, :cancel_url, :parent_record, :pagination
 
@@ -30,7 +33,8 @@ class AutoController < ApplicationController
   end
 
   def self.searchable_columns(model)
-    model.columns.select { |c| c.type.in?(%i[string text]) && !c.array? }.map { |c| "#{model.table_name}.#{c.name}" }
+    # array? is PostgreSQL's column asking; another adapter has no arrays to skip.
+    model.columns.select { |c| c.type.in?(%i[string text]) && !(c.respond_to?(:array?) && c.array?) }.map { |c| "#{model.table_name}.#{c.name}" }
   end
   private_class_method :searchable_columns
 
@@ -68,22 +72,27 @@ class AutoController < ApplicationController
     authorize_index!
     scope = policy_scoped(resource_scope).all
     scope = scope.includes(*includes) if includes.present?
+    scope = scope.includes(*reference_associations) if api_request? && reference_associations.any?
     scope = search(scope, params[:q]) if params[:q].present?
     scope = filter_enums(scope)
 
     page_size = self.class.per_page
-    current_page = [ params[:page].to_i, 1 ].max
+    # to_s first: ?page[]=1 is a client's mistake, not a 500.
+    current_page = [ params[:page].to_s.to_i, 1 ].max
 
     records = scope.limit(page_size + 1).offset((current_page - 1) * page_size).to_a
     has_next = records.size > page_size
     self.resources = has_next ? records.first(page_size) : records
     @pagination = { current_page: current_page, per_page: page_size, has_prev: current_page > 1, has_next: has_next, total_count: scope.count }
+    set_next_page_link if api_request?
   end
 
   def show
     self.resource = resource_scope.find(params[:id])
     authorize_resource!(:visible)
-    fresh_when(resource) if perform_caching
+    # The record and the records it names: a renamed parent changes the page and
+    # the body, though not the record's own timestamp.
+    fresh_when([ resource, *Auto::Representation.new(resource, controller: self.class).references.values.compact ]) if perform_caching || api_request?
   end
 
   def new
@@ -98,6 +107,10 @@ class AutoController < ApplicationController
     # many-to-many collection and then saved on its own persists with no join row,
     # so it would leave its parent silently.
     self.resource = resource_scope.create(resource_params)
+    if api_request?
+      return resource.persisted? ? render(:show, status: :created, location: helpers.record_url_for(resource)) : render_api_errors
+    end
+
     if resource.persisted?
       if params[:inline].present?
         render :inline_created, layout: false
@@ -132,7 +145,10 @@ class AutoController < ApplicationController
   def update
     self.resource = resource_scope.find(params[:id])
     authorize_resource!(:editable)
-    if resource.update(resource_params)
+    saved = resource.update(resource_params)
+    return(saved ? render(:show) : render_api_errors) if api_request?
+
+    if saved
       if params[:inline].present?
         render :inline_updated, layout: false
       else
@@ -160,6 +176,8 @@ class AutoController < ApplicationController
     self.resource = resource_scope.find(params[:id])
     authorize_resource!(:destroyable)
     resource.destroy!
+    return head :no_content if api_request?
+
     respond_to do |format|
       format.turbo_stream do
         if template_exists?(action_name, _prefixes, false, [], formats: [:turbo_stream])
@@ -192,7 +210,11 @@ class AutoController < ApplicationController
 
   def resource_params
     # A resource whose creation takes no input posts no params key of its own.
-    params.fetch(model.model_name.param_key, {}).permit(permitted_params).tap do |permitted|
+    body = params.fetch(model.model_name.param_key, {})
+    # A scalar under the key is a hand-crafted request, and the answer is 400.
+    raise ActionController::BadRequest, "#{model.model_name.param_key} must be an object" unless body.is_a?(ActionController::Parameters)
+
+    body.permit(permitted_params).tap do |permitted|
       # The form only offers descendants, so a base or garbage type here is a
       # hand-crafted request, not a person's mistake worth a validation message.
       if (type = permitted[model.inheritance_column]).present? && type_choices.none? { |_label, sti_name| sti_name == type }

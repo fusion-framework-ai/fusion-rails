@@ -78,4 +78,10 @@ class Money
   def inspect
     "#<Money #{self}>"
   end
+
+  # The shape a JSON body carries, stated rather than left to Object#as_json's
+  # instance variables. The amount is a string: a decimal that must not be rounded.
+  def as_json(*)
+    { amount: amount, currency: currency }.as_json
+  end
 end

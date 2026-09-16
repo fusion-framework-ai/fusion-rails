@@ -20,7 +20,11 @@ module FusionPolicy
     def deny_access(error)
       @denial_reason = error.reason
 
-      if turbo_frame_request?
+      # JSON first: an API client reads a status and a reason, and a host with no
+      # Turbo never gets asked about frames.
+      if request.format.json?
+        render json: { error: @denial_reason }, status: :forbidden
+      elsif turbo_frame_request?
         @denial_frame_id = turbo_frame_request_id
         render 'auto/forbidden_frame', layout: false, status: :forbidden
       else
