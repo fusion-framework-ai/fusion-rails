@@ -28,6 +28,7 @@
     <%= render "details", attribute_names: show_key_attributes, cols: show_key_attributes.size %>
   <% elsif !field_groups_provided? %>
     <%= render "details", cols: 2 %>
+    <%= render "system_info" %>
   <% end %>
 
   <%= render "tabs" if tabs_required? %>

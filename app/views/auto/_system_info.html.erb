@@ -1,0 +1,19 @@
+<% attribute_names = system_attributes_for(resource.class) %>
+<% if attribute_names.any? %>
+  <div class="card card-border bg-base-100 mt-6">
+    <div class="card-body p-0">
+      <details class="collapse collapse-arrow">
+        <summary class="collapse-title text-sm font-medium text-base-content/60 min-h-0 py-3 px-6">
+          System Information
+        </summary>
+        <div class="collapse-content px-6 pb-4">
+          <dl class="grid grid-cols-1 sm:grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-4 pt-2" style="--cols: <%= attribute_names.size %>">
+            <% attribute_names.each do |attribute_name| %>
+              <%= system_field(resource, attribute_name) %>
+            <% end %>
+          </dl>
+        </div>
+      </details>
+    </div>
+  </div>
+<% end %>

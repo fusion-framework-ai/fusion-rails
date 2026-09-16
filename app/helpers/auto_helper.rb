@@ -132,6 +132,14 @@ module AutoHelper
     Auto::DetailField.new(self, record, attribute_name).render
   end
 
+  def system_attributes_for(model)
+    Auto::SystemField.attributes_for(model)
+  end
+
+  def system_field(record, attribute_name)
+    Auto::SystemField.new(self, record, attribute_name).render
+  end
+
   def inline_new_url_for(klass)
     url_for(controller: "/#{klass.name.pluralize.underscore}", action: :new, inline: 1)
   rescue ActionController::UrlGenerationError
