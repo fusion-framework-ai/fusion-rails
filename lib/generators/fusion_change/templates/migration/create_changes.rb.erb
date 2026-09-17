@@ -8,7 +8,7 @@ class CreateChanges < ActiveRecord::Migration[<%= ActiveRecord::Migration.curren
       # refuses to let any user who has ever changed anything be deleted at all.
       t.references :user, null: true, foreign_key: { on_delete: :nullify }, type: foreign_key_type
       t.string :action, null: false
-      t.jsonb :record_changes, null: false, default: {}
+      t.json :record_changes, null: false, default: {}
 
       t.timestamps
     end

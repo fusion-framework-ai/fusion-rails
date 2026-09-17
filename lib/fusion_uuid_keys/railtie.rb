@@ -23,6 +23,15 @@ module FusionUuidKeys
     # layer (insert_all / upsert_all / raw SQL) must now supply an explicit
     # id; the column is NOT NULL with no DB default, so omitting id raises
     # rather than silently producing a UUIDv4.
+    # SQLite gets a uuid type of its own, so an app runs on either database with
+    # the same ids (see sqlite_uuid.rb).
+    initializer "fusion_uuid_keys.sqlite_uuid" do
+      ActiveSupport.on_load(:active_record_sqlite3adapter) do
+        require "fusion_uuid_keys/sqlite_uuid"
+        FusionUuidKeys::SqliteUuid.install
+      end
+    end
+
     initializer "fusion_uuid_keys.suppress_postgres_uuid_default" do
       ActiveSupport.on_load(:active_record_postgresqladapter) do
         ActiveRecord::ConnectionAdapters::PostgreSQL::ColumnMethods.prepend(

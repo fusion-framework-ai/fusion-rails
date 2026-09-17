@@ -11,8 +11,9 @@ db_namespace = namespace :db do
   task create_solid_schemas: :load_config do
     primary = ActiveRecord::Base.configurations.configs_for(env_name: Rails.env, name: "primary")
 
-    # Only apps on the schema-per-connection layout have anything to bootstrap.
-    if primary
+    # Only apps on the schema-per-connection layout have anything to bootstrap, and
+    # only Postgres has schemas: SQLite keeps each Solid store in its own file.
+    if primary && primary.adapter == "postgresql"
       ActiveRecord::Tasks::DatabaseTasks.create(primary)
       ActiveRecord::Base.establish_connection(primary)
       %w[solid_queue solid_cache solid_cable].each do |schema|

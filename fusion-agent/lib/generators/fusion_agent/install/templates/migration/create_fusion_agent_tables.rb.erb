@@ -16,17 +16,15 @@ class CreateFusionAgentTables < ActiveRecord::Migration[<%= ActiveRecord::Migrat
       t.integer :context_window
       t.integer :max_output_tokens
       t.date :knowledge_cutoff
-      t.jsonb :capabilities, default: []
-      t.jsonb :modalities, default: {}
-      t.jsonb :pricing, default: {}
-      t.jsonb :metadata, default: {}
+      t.json :capabilities, default: []
+      t.json :modalities, default: {}
+      t.json :pricing, default: {}
+      t.json :metadata, default: {}
       t.timestamps
 
       t.index [ :provider, :model_id ], unique: true
       t.index :provider
       t.index :family
-      t.index :capabilities, using: :gin
-      t.index :modalities, using: :gin
     end
 
     # One conversation (or machine run) between an engager and an agent.
@@ -43,8 +41,8 @@ class CreateFusionAgentTables < ActiveRecord::Migration[<%= ActiveRecord::Migrat
       t.references :chat, null: false, foreign_key: { to_table: :fusion_agent_engagements }, type: foreign_key_type
       t.string :role, null: false
       t.text :content
-      t.jsonb :content_raw
-      t.jsonb :citations
+      t.json :content_raw
+      t.json :citations
       t.string :finish_reason
       t.references :model, foreign_key: { to_table: :fusion_agent_llm_models }, type: foreign_key_type
       t.integer :input_tokens
@@ -63,7 +61,7 @@ class CreateFusionAgentTables < ActiveRecord::Migration[<%= ActiveRecord::Migrat
       t.references :message, null: false, foreign_key: { to_table: :fusion_agent_messages }, type: foreign_key_type
       t.string :tool_call_id, null: false
       t.string :name, null: false
-      t.jsonb :arguments, default: {}
+      t.json :arguments, default: {}
       t.text :thought_signature
       t.timestamps
 
@@ -120,7 +118,7 @@ class CreateFusionAgentTables < ActiveRecord::Migration[<%= ActiveRecord::Migrat
       t.references :analyzable, polymorphic: true, null: false, type: foreign_key_type
       t.string :agent_type, null: false
       t.string :status, null: false, default: "pending"
-      t.jsonb :response
+      t.json :response
       t.text :error
       t.integer :duration_seconds
       t.string :upload_reference

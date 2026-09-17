@@ -3,6 +3,12 @@ class UsersController < ApplicationController
   allow_unauthenticated_access only: %i[ new create ]
   rate_limit to: 10, within: 3.minutes, only: :create, with: -> { redirect_to new_user_url, alert: "Try again later." }
 
+  # The app's root: a signed-in person lands on their dashboard. An app with a home
+  # of its own changes the redirect, or the root route itself.
+  def show
+    redirect_to user_dashboard_path
+  end
+
   def new
     @user = User.new
   end

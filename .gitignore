@@ -3,7 +3,9 @@
 Gemfile.lock
 .DS_Store
 *.gem
+/tmp/
 /test/tmp/
+/test/app/bin/
 /test/dummy/log/
 /test/dummy/tmp/
 /fusion-agent/test/tmp/

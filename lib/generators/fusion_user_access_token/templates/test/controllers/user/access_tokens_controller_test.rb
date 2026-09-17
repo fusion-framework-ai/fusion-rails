@@ -10,7 +10,7 @@ class User::AccessTokensControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to user_access_tokens_path
 
     follow_redirect!
-    assert_select "#access-token code", text: users(:one).access_tokens.last.token
+    assert_select "#access-token code", text: users(:one).access_tokens.find_by!(name: "Script").token
 
     get user_access_tokens_path
     assert_select "#access-token", count: 0
@@ -29,9 +29,11 @@ class User::AccessTokensControllerTest < ActionDispatch::IntegrationTest
     end
     assert_redirected_to user_access_tokens_path
 
-    assert_raises ActiveRecord::RecordNotFound do
+    # Another person's token is not found — a 404, as the test environment renders one.
+    assert_no_difference -> { User::AccessToken.count } do
       delete user_access_token_path(user_access_tokens(:someone_elses))
     end
+    assert_response :not_found
   end
 
   test "the page lists only the signed-in person's tokens" do

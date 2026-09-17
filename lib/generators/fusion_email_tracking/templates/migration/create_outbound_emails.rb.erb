@@ -3,8 +3,8 @@ class CreateOutboundEmails < ActiveRecord::Migration[<%= ActiveRecord::Migration
     primary_key_type, _foreign_key_type = primary_and_foreign_key_types
 
     create_table :outbound_emails, id: primary_key_type do |t|
-      t.string :to,   array: true, default: []
-      t.string :from, array: true, default: []
+      string_array_column t, :to
+      string_array_column t, :from
       t.string :mailer_class
       t.string :mailer_action
       t.string :subject
@@ -23,5 +23,15 @@ class CreateOutboundEmails < ActiveRecord::Migration[<%= ActiveRecord::Migration
       primary_key_type = setting || :primary_key
       foreign_key_type = setting || :bigint
       [ primary_key_type, foreign_key_type ]
+    end
+
+    # Postgres holds a list of strings as an array; SQLite has no arrays and holds it
+    # as JSON. Either way the attribute is an Array in Ruby.
+    def string_array_column(t, name)
+      if connection.adapter_name == "PostgreSQL"
+        t.string name, array: true, default: []
+      else
+        t.json name, default: []
+      end
     end
 end

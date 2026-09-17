@@ -53,12 +53,12 @@ class AdminInvitesUserTest < ActionDispatch::IntegrationTest
 
   test "the sidebar offers invitations to an admin only" do
     sign_in_as users(:admin)
-    get root_url
+    get user_dashboard_url
     assert_select "a[href=?]", user_invitations_path
 
     sign_out
     sign_in_as users(:one)
-    get root_url
+    get user_dashboard_url
     assert_select "a[href=?]", user_invitations_path, count: 0
   end
 end

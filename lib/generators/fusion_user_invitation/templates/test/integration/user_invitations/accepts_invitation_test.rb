@@ -18,6 +18,9 @@ class AcceptsInvitationTest < ActionDispatch::IntegrationTest
     assert @invitation.reload.accepted?
     assert_equal @invitation.user, User.find_by(email_address: @invitation.email_address)
 
+    # Root sends a signed-in person on to their dashboard.
+    follow_redirect!
+    assert_redirected_to user_dashboard_url
     follow_redirect!
     assert_response :success
   end

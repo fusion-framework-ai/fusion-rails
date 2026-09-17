@@ -14,6 +14,10 @@ class FusionUserGenerator < Rails::Generators::Base
     copy_file "controllers/users_controller.rb", "app/controllers/users_controller.rb"
   end
 
+  def copy_dashboards_controller
+    copy_file "controllers/user/dashboards_controller.rb", "app/controllers/user/dashboards_controller.rb"
+  end
+
   def copy_one_time_passcodes_controller
     copy_file "controllers/user/one_time_passcodes_controller.rb", "app/controllers/user/one_time_passcodes_controller.rb"
   end
@@ -105,6 +109,7 @@ class FusionUserGenerator < Rails::Generators::Base
     copy_file "views/passwords/new.html.erb", "app/views/passwords/new.html.erb"
     copy_file "views/passwords/edit.html.erb", "app/views/passwords/edit.html.erb"
     copy_file "views/users/new.html.erb", "app/views/users/new.html.erb"
+    copy_file "views/user/dashboards/show.html.erb", "app/views/user/dashboards/show.html.erb"
     copy_file "views/user/one_time_passcodes/edit.html.erb", "app/views/user/one_time_passcodes/edit.html.erb"
     copy_file "views/user/one_time_passcode_mailer/send_code.html.erb", "app/views/user/one_time_passcode_mailer/send_code.html.erb"
     copy_file "views/user/one_time_passcode_mailer/send_code.text.erb", "app/views/user/one_time_passcode_mailer/send_code.text.erb"
@@ -215,6 +220,29 @@ class FusionUserGenerator < Rails::Generators::Base
 
     inject_into_file "config/routes.rb", after: "Rails.application.routes.draw do\n" do
       "  namespace :user do\n    resources :one_time_passcodes, only: [:create, :edit, :update]\n  end\n"
+    end
+  end
+
+  # The dashboard sits in the namespace the step above wrote.
+  def inject_dashboard_route
+    routes_file = File.join(destination_root, "config/routes.rb")
+    return if File.read(routes_file).include?("resource :dashboard")
+
+    inject_into_file "config/routes.rb", "    resource :dashboard, only: :show\n", after: "  namespace :user do\n"
+  end
+
+  # rails new leaves root commented out, and the Rails authentication generator sends
+  # a signed-in person to root_url. The user's page is the root until the app names
+  # one; an app that already has a root keeps it.
+  def inject_root_route
+    routes_file = File.join(destination_root, "config/routes.rb")
+    content = File.read(routes_file)
+    return if content.match?(/^\s*root\b/)
+
+    if content.include?("  # root \"posts#index\"\n")
+      gsub_file "config/routes.rb", "  # root \"posts#index\"\n", "  root \"users#show\"\n"
+    else
+      inject_into_file "config/routes.rb", "  root \"users#show\"\n", after: "Rails.application.routes.draw do\n"
     end
   end
 end
