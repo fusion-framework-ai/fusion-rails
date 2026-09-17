@@ -2,11 +2,11 @@ module Auto
   class DetailField
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :badge, :status_color, :render_as_badge?, :url_for, :auto_record_path, to: :view
+    delegate :content_tag, :link_to, :badge, :status_color, :render_as_badge?, :url_for, :auto_record_path, :viewed, :restricted?, to: :view
 
     def initialize(view, record, attribute_name)
       @view = view
-      @record = record
+      @record = view.viewed(record)
       @attribute_name = attribute_name
       @introspection = ModelIntrospection.for(record.class)
     end
@@ -46,6 +46,8 @@ module Auto
 
     def association_value(association)
       related = record.public_send(association.name)
+      return restricted_value(related) if restricted?(related)
+
       if related
         display = related.public_send(ModelIntrospection.display_method(related.class))
         path = auto_record_path(related)
@@ -55,11 +57,17 @@ module Auto
       end
     end
 
+    def restricted_value(sentinel)
+      content_tag(:p, sentinel.to_s, class: "mt-1 text-sm text-base-content/50 italic")
+    end
+
     def plain_value
       raw_value = record.public_send(attribute_name)
       column = record.class.columns_hash[attribute_name.to_s]
 
-      if raw_value.present? && render_as_badge?(record.class, attribute_name)
+      if restricted?(raw_value)
+        restricted_value(raw_value)
+      elsif raw_value.present? && render_as_badge?(record.class, attribute_name)
         content_tag(:p, badge(raw_value.to_s.titleize, color: status_color(record.class, raw_value)), class: "mt-1")
       elsif raw_value.present? && column&.type == :text
         content_tag(:div, raw_value, class: "mt-1 text-sm whitespace-pre-wrap")

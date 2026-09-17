@@ -20,7 +20,13 @@ module FusionRails
     class_option :force_skills, type: :boolean, default: true,
       desc: "Overwrite installed .claude/skills with the gem's copies"
 
+    source_root File.expand_path("templates", __dir__)
+
     def install
+      # Encryption keys from the environment, before any capability that encrypts a
+      # column (fusion_user's passcode) or logs one (fusion_change).
+      copy_file "config/initializers/active_record_encryption.rb", "config/initializers/active_record_encryption.rb"
+
       # First: later generators build on its layouts, icon helper, theme
       # controller, and daisyUI theme, and it injects AutoControllable into
       # ApplicationRecord.

@@ -16,6 +16,9 @@ module FusionPolicy
     attr_accessor :fusion_policy_viewer
 
     def viewed_by(user)
+      # Every association is declared by now, so a rule on a key or an association
+      # can reach its other half.
+      self.class.fusion_policy_install_field_readers
       self.fusion_policy_viewer = user
       self
     end
@@ -59,7 +62,7 @@ module FusionPolicy
         # Default-deny: any standard verb left undeclared answers false.
         (STANDARD_VERBS - dsl.rules.keys).each { |verb| _fusion_define_predicate(verb, nil) }
         _fusion_define_for_user(dsl.rules[:visible_to])
-        _fusion_define_field_readers(dsl.field_rules)
+        fusion_policy_install_field_readers
       end
 
       # The default owner-method scope, overridden by `owned_through`.
@@ -68,6 +71,45 @@ module FusionPolicy
       end
 
       def fusion_policy_defined? = @_fusion_policy_defined == true
+
+      def fusion_policy_field_rules
+        @_fusion_policy_field_rules ||
+          (superclass.respond_to?(:fusion_policy_field_rules) ? superclass.fusion_policy_field_rules : {})
+      end
+
+      # A rule on a belongs_to's foreign key covers the association it backs, and a
+      # rule on the association covers its key: they are one fact about the record,
+      # read by either name. Readers are installed for what the class knows at policy
+      # time and topped up at the first viewed_by, by which point every association
+      # is declared. A subclass installs on the class that declared the policy.
+      def fusion_policy_install_field_readers
+        declaring = self
+        until declaring.instance_variable_defined?(:@_fusion_policy_field_rules) || !declaring.superclass.respond_to?(:fusion_policy_field_rules)
+          declaring = declaring.superclass
+        end
+        declaring._fusion_install_field_readers
+      end
+
+      def _fusion_install_field_readers
+        installed = (@_fusion_policy_installed_readers ||= [])
+        pending = _fusion_expanded_field_rules.reject { |name, _rule| installed.include?(name) }
+        return if pending.empty?
+
+        installed.concat(pending.keys)
+        _fusion_define_field_readers(pending)
+      end
+
+      def _fusion_expanded_field_rules
+        rules = fusion_policy_field_rules.dup
+        return rules unless respond_to?(:reflect_on_all_associations)
+
+        reflect_on_all_associations(:belongs_to).each do |reflection|
+          key, name = reflection.foreign_key.to_sym, reflection.name.to_sym
+          rules[name] = rules[key] if rules.key?(key) && !rules.key?(name)
+          rules[key] = rules[name] if rules.key?(name) && !rules.key?(key)
+        end
+        rules
+      end
       def fusion_policy_rule(verb) = (@_fusion_policy_rules || {})[verb.to_sym]
 
       # Declare an inheritance graph over the model's role attribute and register a

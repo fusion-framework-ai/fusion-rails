@@ -2,11 +2,11 @@ module Auto
   class TableCell
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :status_color, :render_as_badge?, :url_for, to: :view
+    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :status_color, :render_as_badge?, :url_for, :viewed, :restricted?, to: :view
 
     def initialize(view, record, attribute_name, first_column: false)
       @view = view
-      @record = record
+      @record = view.viewed(record)
       @attribute_name = attribute_name
       @first_column = first_column
       @introspection = ModelIntrospection.for(record.class)
@@ -15,6 +15,8 @@ module Auto
     def render
       if introspection.attachment_for(attribute_name)
         attachment_cell
+      elsif restricted?(value)
+        restricted_cell(value)
       elsif first_column?
         content_tag(:th, value.present? ? value : "—", class: "font-medium")
       elsif (association = introspection.belongs_to_for(attribute_name))
@@ -40,6 +42,8 @@ module Auto
 
     def association_cell(association)
       related = record.public_send(association.name)
+      return restricted_cell(related) if restricted?(related)
+
       if related
         content_tag(:td, related.public_send(ModelIntrospection.display_method(association.klass)))
       else
@@ -49,6 +53,7 @@ module Auto
 
     def polymorphic_cell(polymorphic)
       related = record.public_send(polymorphic.name)
+      return restricted_cell(related) if restricted?(related)
       return empty_cell unless related
 
       display = related.public_send(ModelIntrospection.display_method(related.class))
@@ -64,6 +69,10 @@ module Auto
 
       content_tag(:td, link_to(value.filename.to_s, url_for(value), class: "link",
         onclick: "event.stopPropagation()"))
+    end
+
+    def restricted_cell(sentinel)
+      content_tag(first_column? ? :th : :td, sentinel.to_s, class: "text-base-content/50 italic")
     end
 
     def empty_cell

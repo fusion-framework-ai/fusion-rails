@@ -1,7 +1,7 @@
 <% heading = local_assigns.fetch(:heading, nil) %>
 <%= section heading do %>
   <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
-    <% form_attributes_for(controller_model, attribute_names).each do |attribute_name, association| %>
+    <% form_attributes_for(controller_model, attribute_names, record: resource).each do |attribute_name, association| %>
       <div>
         <% if association %>
           <%= render "association_field", form: form, association: association %>

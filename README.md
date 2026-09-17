@@ -57,13 +57,13 @@ One gem carries the capabilities that used to be eleven:
 |---|---|
 | [Auto controller](guides/auto-controller.md) | `has_auto_controller scope: -> { … }, permit: [ … ]` |
 | [API](guides/api.md) | `has_auto_controller api: :simple` — JSON on the same routes, signed in by a bearer token |
-| [Change tracking](guides/change-tracking.md) | `include ChangeTrackable` (installed on ApplicationRecord) |
+| [Change tracking](guides/change-tracking.md) | `include ChangeTrackable` (installed on ApplicationRecord); encrypted attributes logged as ciphertext |
 | [Comments](guides/comments.md) | `include Commentable` |
 | [Money](guides/money.md) | `money :price` |
 | [UUIDv7 keys](guides/uuid-keys.md) | nothing — every `rails g model` gets uuid primary keys |
 | [Users + one-time passcodes](guides/users.md) | installed into the host's own `User` |
 | [Email tracking](guides/email-tracking.md) | every outbound email logged as an `OutboundEmail` |
-| [Policy](guides/policy.md) | `policy do … end` on every model; Rails-free core |
+| [Policy](guides/policy.md) | `policy do … end` on every model; field rules reach every auto page, the JSON and the change log; Rails-free core |
 | [Mentions](lib/generators/fusion_mention/USAGE) | `Fusion::Mention::Token` — the `@[Type:id label]` grammar agents write, resolved into record chips |
 | [Agent layer](fusion-agent/guides/agent.md) | `include Fusion::Agent::Conversational` + `converses_with Agents::SessionAgent` — a second gem in this repo, `gem "fusion-agent"` |
 

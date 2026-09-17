@@ -91,8 +91,9 @@ class AutoController < ApplicationController
     self.resource = resource_scope.find(params[:id])
     authorize_resource!(:visible)
     # The record and the records it names: a renamed parent changes the page and
-    # the body, though not the record's own timestamp.
-    fresh_when([ resource, *Auto::Representation.new(resource, controller: self.class).references.values.compact ]) if perform_caching || api_request?
+    # the body, though not the record's own timestamp. The viewer too: a field
+    # policy makes the page theirs, so another viewer's tag must not validate it.
+    fresh_when([ resource, *Auto::Representation.new(resource, controller: self.class).references.values.compact, Current.user ]) if perform_caching || api_request?
   end
 
   def new
@@ -214,13 +215,28 @@ class AutoController < ApplicationController
     # A scalar under the key is a hand-crafted request, and the answer is 400.
     raise ActionController::BadRequest, "#{model.model_name.param_key} must be an object" unless body.is_a?(ActionController::Parameters)
 
-    body.permit(permitted_params).tap do |permitted|
+    body.permit(permitted_params).except(*unwritable_attributes).tap do |permitted|
       # The form only offers descendants, so a base or garbage type here is a
       # hand-crafted request, not a person's mistake worth a validation message.
       if (type = permitted[model.inheritance_column]).present? && type_choices.none? { |_label, sti_name| sti_name == type }
         raise ActionController::BadRequest, "#{type.inspect} is not a creatable type of #{model.name}"
       end
     end
+  end
+
+  # A field the viewer may not read is not theirs to write either: the form leaves
+  # it out, and a request that names it anyway is read as if it hadn't. The probe
+  # borrows the record and hands back whatever viewer it had, so a later save sees
+  # its fields as they are.
+  def unwritable_attributes
+    subject = resource || model.new
+    return [] unless subject.respond_to?(:viewed_by)
+
+    previous = subject.fusion_policy_viewer
+    seen = subject.viewed_by(Current.user)
+    permitted_attributes.select { |attribute| seen.public_send(attribute).is_a?(FusionPolicy::ForbiddenField) }.map(&:to_s)
+  ensure
+    subject.fusion_policy_viewer = previous if subject.respond_to?(:fusion_policy_viewer=)
   end
 
   # Pre-fill for the new and edit forms — a proposed record or change (e.g. an agent

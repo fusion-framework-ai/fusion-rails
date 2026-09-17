@@ -11,8 +11,11 @@ module Auto
     # controller: the class whose declarations shape the record — a nested controller
     # has its own key_attributes. Defaults to the model's registered root controller;
     # a model with none falls back to its columns.
-    def initialize(record, controller: AutoController.controller_for_model(record.class))
-      @record = record
+    # viewer: whose reading this is, so a field policy withholds a value here as on
+    # the page. The signed-in person by default; the agent, which reads in jobs
+    # where Current is unset, names the engager.
+    def initialize(record, controller: AutoController.controller_for_model(record.class), viewer: (Current.user if defined?(Current)))
+      @record = record.respond_to?(:viewed_by) ? record.viewed_by(viewer) : record
       @controller = controller
     end
 
@@ -28,7 +31,12 @@ module Auto
     def references
       table_attributes.filter_map do |attribute|
         reflection = ModelIntrospection.belongs_to_behind(record.class, attribute)
-        [ reflection, record.public_send(reflection.name) ] if reflection
+        next unless reflection
+
+        associated = record.public_send(reflection.name)
+        # A withheld association reads as absent, as its key does.
+        associated = nil if defined?(FusionPolicy::ForbiddenField) && associated.is_a?(FusionPolicy::ForbiddenField)
+        [ reflection, associated ]
       end.to_h
     end
 

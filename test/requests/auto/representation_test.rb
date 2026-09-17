@@ -15,6 +15,28 @@ class Auto::RepresentationTest < ActiveSupport::TestCase
     assert_equal({ name: "Ringo Starr", email_address: "ringo@example.com", telephone_number: nil, organization_id: @organization.id }, representation.attributes)
   end
 
+  # The agent reads records in jobs, where Current is unset; it names the viewer
+  # itself, and a field policy holds for that viewer as it does on the page.
+  test "a named viewer is held to the field policy without Current" do
+    @person.update!(telephone_number: "0151 496 0000")
+    member = User.create!(email_address: "member@example.com", password: "a-long-enough-password")
+    admin = User.create!(email_address: "admin@example.com", password: "a-long-enough-password", role: :admin)
+
+    assert_instance_of FusionPolicy::ForbiddenField, Auto::Representation.new(@person, viewer: member).attributes[:telephone_number]
+    assert_equal "0151 496 0000", Auto::Representation.new(@person, viewer: admin).attributes[:telephone_number]
+  end
+
+  test "a withheld association reads as absent, and so does its key" do
+    boss = @organization.people.create!(first_name: "Brian", last_name: "Epstein")
+    @person.update!(manager: boss)
+    member = User.create!(email_address: "member@example.com", password: "a-long-enough-password")
+
+    representation = Auto::Representation.new(@person, controller: nil, viewer: member)
+    assert_instance_of FusionPolicy::ForbiddenField, representation.attributes[:manager_id]
+    assert_nil representation.references.find { |reflection, _| reflection.name == :manager }.last
+    assert_equal @organization, representation.references.find { |reflection, _| reflection.name == :organization }.last
+  end
+
   test "references are keyed by the reflection behind a shown foreign key" do
     references = Auto::Representation.new(@person).references
 

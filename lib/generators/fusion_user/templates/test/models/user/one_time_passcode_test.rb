@@ -13,6 +13,12 @@ class User::OneTimePasscodeTest < ActiveSupport::TestCase
     assert one_time_passcode.expires_at.present?
   end
 
+  test "the change log holds the code as ciphertext" do
+    logged = one_time_passcode.change_log.last.record_changes["code"]
+    assert_not_equal one_time_passcode.code, logged
+    assert_equal one_time_passcode.code, User::OneTimePasscode.type_for_attribute("code").deserialize(logged)
+  end
+
   test "matching" do
     assert one_time_passcode.matches_code? one_time_passcode.code
     assert_not one_time_passcode.matches_code? "000000"

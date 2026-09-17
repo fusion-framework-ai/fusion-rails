@@ -22,9 +22,9 @@
         <% change.record_changes.each do |field, (old_val, new_val)| %>
           <p class="mt-0.5 text-sm opacity-70">
             <%= field.humanize %>
-            <del><%= old_val %></del>
+            <del><%= change.value_for(field, old_val, viewer: Current.user) %></del>
             &rarr;
-            <%= new_val %>
+            <%= change.value_for(field, new_val, viewer: Current.user) %>
           </p>
         <% end %>
       <% end %>

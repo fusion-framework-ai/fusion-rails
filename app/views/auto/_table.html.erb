@@ -7,8 +7,9 @@
         (record_path_for) and the column set both depend on which controller is rendering
         and whether it's nested. Without them, a model exposed by both a top-level and a
         nested auto-controller shares one cached <tr> across both — whichever renders first
-        wins, poisoning the other's links. %>
-    <% cache [ controller.controller_path, parent, record ] do %>
+        wins, poisoning the other's links. The viewer joins the key for a model
+        that guards fields, since a row then differs by who is looking. %>
+    <% cache [ controller.controller_path, parent, record, cache_viewer_for(model) ] do %>
       <% record_path = record_path_for(record, parent: parent) %>
       <tr class="<%= 'hover:bg-highlight cursor-pointer' if record_path %>" <% if record_path %>data-controller="row-link" data-row-link-url-value="<%= record_path %>" data-action="click->row-link#visit"<% end %>>
         <% column_names.each_with_index do |attribute_name, index| %>

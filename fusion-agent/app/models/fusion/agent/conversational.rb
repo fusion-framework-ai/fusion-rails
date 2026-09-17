@@ -351,7 +351,8 @@ module Fusion::Agent::Conversational
     # reference rather than a bare foreign key, so "who does Ringo work for" is
     # already in the result.
     def agent_tool_record_json(record)
-      representation = Auto::Representation.new(record)
+      # Read as the engager's user: a field policy holds in chat as on the page.
+      representation = Auto::Representation.new(record, viewer: user)
       references = representation.references
       representation.attributes.each_with_object({ id: record.id, type: record.class.name }) do |(attribute, value), json|
         if (reflection = references.keys.find { |r| r.foreign_key.to_s == attribute.to_s })

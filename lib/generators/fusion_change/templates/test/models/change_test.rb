@@ -1,0 +1,59 @@
+require "test_helper"
+
+# What a viewer may see of a logged change. A field policy withholds a value in the
+# log as it does on the page, encrypted or not; an encrypted value decrypts for a
+# viewer the policy allows; and a value logged before its column was encrypted still
+# reads.
+class ChangeTest < ActiveSupport::TestCase
+  # A passcode with a policy: only an admin may read the code or the attempts.
+  class GuardedPasscode < User::OneTimePasscode
+    policy visible_to: :member, creatable_by: :member, editable_by: :member, destroyable_by: :member do
+      field(:code) { visible_to :admin }
+      field(:attempts) { visible_to :admin }
+    end
+  end
+
+  setup do
+    Current.user = users(:admin)
+    @passcode = GuardedPasscode.create!(user: users(:one))
+    @passcode.update!(code: "999999", attempts: 3)
+    Current.user = nil
+    @update = @passcode.change_log.find_by!(action: "updated")
+  end
+
+  test "an encrypted, restricted field decrypts for an admin and is withheld from a member" do
+    before, after = @update.record_changes["code"]
+    assert_equal "999999", @update.value_for("code", after, viewer: users(:admin))
+    assert_not_equal "999999", after
+    assert_equal "[restricted]", @update.value_for("code", after, viewer: users(:one))
+    assert_equal "[restricted]", @update.value_for("code", before, viewer: users(:one))
+  end
+
+  test "a restricted field that is not encrypted is withheld too" do
+    before, after = @update.record_changes["attempts"]
+    assert_equal 3, @update.value_for("attempts", after, viewer: users(:admin))
+    assert_equal "[restricted]", @update.value_for("attempts", after, viewer: users(:one))
+  end
+
+  test "a destroy logs the code as ciphertext, withheld once the record is gone" do
+    id = @passcode.id
+    @passcode.destroy!
+    # A polymorphic type is the base class's name, however the record was subclassed.
+    entry = Change.find_by!(record_type: @passcode.class.polymorphic_name, record_id: id, action: "destroyed")
+    logged = entry.record_changes["code"]
+    assert_not_equal "999999", logged
+    assert_equal "999999", User::OneTimePasscode.type_for_attribute("code").deserialize(logged)
+    assert_equal "[restricted]", entry.value_for("code", logged, viewer: users(:admin))
+  end
+
+  test "a value logged before its column was encrypted still reads" do
+    legacy = Change.create!(record: @passcode, action: "updated", record_changes: { "code" => [ "111111", "222222" ] })
+    assert_equal "222222", legacy.value_for("code", "222222", viewer: users(:admin))
+  end
+
+  test "a passcode row written before encryption still reads" do
+    quoted = User::OneTimePasscode.connection.quote(@passcode.id)
+    User::OneTimePasscode.connection.execute("UPDATE user_one_time_passcodes SET code = '123456' WHERE id = #{quoted}")
+    assert_equal "123456", @passcode.reload.code
+  end
+end

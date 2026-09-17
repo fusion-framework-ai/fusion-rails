@@ -1,5 +1,13 @@
 class Person < ApplicationRecord
   belongs_to :organization
+  belongs_to :manager, class_name: "Person", optional: true
+
+  # The telephone number and the manager are for admins' eyes; everything else a
+  # member may do. The manager rule is on the association; it covers manager_id too.
+  policy visible_to: :member, creatable_by: :member, editable_by: :member, destroyable_by: :member do
+    field(:telephone_number) { visible_to :admin }
+    field(:manager) { visible_to :admin }
+  end
 
   KEY_ATTRIBUTES = [ :name, :email_address, :telephone_number, :organization_id ]
 

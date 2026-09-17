@@ -29,6 +29,10 @@ class FusionChangeGenerator < Rails::Generators::Base
     copy_file "views/changes/_change.html.erb", "app/views/changes/_change.html.erb"
   end
 
+  def copy_change_test
+    copy_file "test/models/change_test.rb", "test/models/change_test.rb"
+  end
+
   def copy_migration
     migration_template "migration/create_changes.rb.erb", "db/migrate/create_changes.rb"
   end

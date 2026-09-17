@@ -6,6 +6,10 @@ class User::OneTimePasscode < ApplicationRecord
 
   attribute :user_provided_code
 
+  # Found by uuid and compared in Ruby, never queried, so plain (non-deterministic)
+  # encryption is right. The change log holds its ciphertext, not the code.
+  encrypts :code
+
   before_create :generate_uuid_and_code_and_set_expiration
 
   scope :active, -> { where(used_at: nil).where("expires_at > ?", Time.current) }
