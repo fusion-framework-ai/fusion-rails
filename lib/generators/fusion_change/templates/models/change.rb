@@ -11,8 +11,9 @@ class Change < ApplicationRecord
   # The value a viewer may see for a logged field. A field the record's policy
   # withholds from the viewer renders as "[restricted]", encrypted or not; an
   # encrypted attribute is stored as ciphertext and decrypts for a viewer allowed
-  # to read it; anything else is as stored.
-  def value_for(field, stored, viewer:)
+  # to read it; anything else is as stored. The viewer is the signed-in person
+  # unless one is named.
+  def value_for(field, stored, viewer: nil)
     klass = record&.class || record_type.safe_constantize
     return stored unless klass
 
@@ -20,12 +21,10 @@ class Change < ApplicationRecord
     # policy or a cipher guarded stays withheld. The ciphertext itself is still here.
     return (guarded?(klass, field) || encrypted?(klass, field) ? "[restricted]" : stored) if record.nil?
 
-    if record.respond_to?(:viewed_by)
-      # The sentinel answers nil? to keep code paths safe, which also makes ERB drop
-      # it; its text is what the page should show.
-      probe = record.viewed_by(viewer).public_send(field)
-      return probe.to_s if probe.is_a?(FusionPolicy::ForbiddenField)
-    end
+    # The sentinel answers nil? to keep code paths safe, which also makes ERB drop
+    # it; its text is what the page should show.
+    probe = (viewer && record.respond_to?(:viewed_by) ? record.viewed_by(viewer) : record).public_send(field)
+    return probe.to_s if probe.is_a?(FusionPolicy::ForbiddenField)
 
     encrypted?(klass, field) ? klass.type_for_attribute(field).deserialize(stored) : stored
   end

@@ -32,7 +32,8 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
 
   spec.add_dependency "fusion-rails", ">= 0.5"
-  spec.add_dependency "ruby_llm", ">= 1.16"
+  # RubyLLM 2 removes the acts_as_* API this gem is built on; moving to it is its own work.
+  spec.add_dependency "ruby_llm", ">= 1.16", "< 2"
   # The chat pane is broadcast on the engager's stream; proposals append and
   # remove themselves. Rails apps carry turbo-rails anyway — declaring it keeps
   # the gem honest about calling broadcast_action_to from its models.

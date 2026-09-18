@@ -105,6 +105,37 @@ class HtmlFieldPolicyTest < ActionDispatch::IntegrationTest
     assert_equal boss, @person.manager
   end
 
+  # Search must not match on a field the viewer may not read (#118).
+  test "a member cannot find a person by digits of a number they may not read, and an admin can" do
+    sign_in sign_up
+    get people_path(q: "0151")
+    assert_response :ok
+    assert_no_match "Ringo Starr", response.body
+
+    reset!
+    sign_in sign_up("admin@example.com", role: :admin)
+    get people_path(q: "0151")
+    assert_match "Ringo Starr", response.body
+  end
+
+  # A rule with an owner atom needs the record to answer; search judges on a blank
+  # one and fails closed, so even the owner cannot search by that field.
+  test "an owner-atom rule keeps a field out of search even for the owner" do
+    owner = sign_up
+    @person.update!(owner: owner, title: "Drummer")
+
+    sign_in owner
+    get person_path(@person)
+    assert_match "Drummer", response.body
+    get people_path(q: "drummer")
+    assert_no_match "Ringo Starr", response.body
+
+    reset!
+    sign_in sign_up("admin@example.com", role: :admin)
+    get people_path(q: "drummer")
+    assert_match "Ringo Starr", response.body
+  end
+
   test "an admin sees the value" do
     sign_in sign_up("admin@example.com", role: :admin)
 

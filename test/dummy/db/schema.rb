@@ -32,6 +32,7 @@ ActiveRecord::Schema[8.1].define do
   create_table :people, force: true do |t|
     t.references :organization, null: false
     t.references :manager
+    t.references :owner
     t.string :type
     t.string :title
     t.string :first_name

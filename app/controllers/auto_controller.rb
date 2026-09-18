@@ -14,13 +14,16 @@ class AutoController < ApplicationController
   # and text columns and those of the associations the index reads through
   # (`includes:`), so a name that lives on the record's contact is searched where
   # it is shown. A self-join is aliased by Rails and not reached.
-  def self.search_in_scope(model, scope, query, through: [])
-    columns = searchable_columns(model)
+  # viewer: whose search this is; a column its field policy withholds from them is
+  # not matched, or a person could recover a number they may not read by searching
+  # for its digits. The signed-in person by default; nobody means every column.
+  def self.search_in_scope(model, scope, query, through: [], viewer: (Current.user if defined?(Current)))
+    columns = searchable_columns(model, viewer: viewer)
     through.flat_map { |association| association.is_a?(Hash) ? association.keys : association }.each do |name|
       reflection = model.reflect_on_association(name)
       next if reflection.polymorphic? || reflection.klass.table_name == model.table_name
 
-      columns += searchable_columns(reflection.klass)
+      columns += searchable_columns(reflection.klass, viewer: viewer)
       scope = scope.left_joins(name)
       scope = scope.distinct if reflection.collection?
     end
@@ -32,11 +35,24 @@ class AutoController < ApplicationController
     end
   end
 
-  def self.searchable_columns(model)
+  def self.searchable_columns(model, viewer: nil)
     # array? is PostgreSQL's column asking; another adapter has no arrays to skip.
-    model.columns.select { |c| c.type.in?(%i[string text]) && !(c.respond_to?(:array?) && c.array?) }.map { |c| "#{model.table_name}.#{c.name}" }
+    model.columns.select { |c| c.type.in?(%i[string text]) && !(c.respond_to?(:array?) && c.array?) }
+      .reject { |c| viewer && field_withheld_from?(model, c.name, viewer) }
+      .map { |c| "#{model.table_name}.#{c.name}" }
   end
   private_class_method :searchable_columns
+
+  # A field rule judged for the viewer on a blank record: a role answers as it would
+  # anywhere; an owner atom, which needs the record, fails closed and the column is
+  # not searched.
+  def self.field_withheld_from?(model, column, viewer)
+    return false unless model.respond_to?(:_fusion_expanded_field_rules)
+
+    rule = model._fusion_expanded_field_rules[column.to_sym]
+    rule && !FusionPolicy.evaluate_rule(model.new, rule, viewer)
+  end
+  private_class_method :field_withheld_from?
 
   def self.searchable_resources
     root_routes.filter_map do |route|
@@ -224,19 +240,13 @@ class AutoController < ApplicationController
     end
   end
 
-  # A field the viewer may not read is not theirs to write either: the form leaves
-  # it out, and a request that names it anyway is read as if it hadn't. The probe
-  # borrows the record and hands back whatever viewer it had, so a later save sees
-  # its fields as they are.
+  # A field the signed-in person may not read is not theirs to write either: the
+  # form leaves it out, and a request that names it anyway is read as if it hadn't.
   def unwritable_attributes
     subject = resource || model.new
-    return [] unless subject.respond_to?(:viewed_by)
+    return [] unless defined?(FusionPolicy::ForbiddenField)
 
-    previous = subject.fusion_policy_viewer
-    seen = subject.viewed_by(Current.user)
-    permitted_attributes.select { |attribute| seen.public_send(attribute).is_a?(FusionPolicy::ForbiddenField) }.map(&:to_s)
-  ensure
-    subject.fusion_policy_viewer = previous if subject.respond_to?(:fusion_policy_viewer=)
+    permitted_attributes.select { |attribute| subject.public_send(attribute).is_a?(FusionPolicy::ForbiddenField) }.map(&:to_s)
   end
 
   # Pre-fill for the new and edit forms — a proposed record or change (e.g. an agent

@@ -11,9 +11,25 @@ module FusionPolicy
 
     STANDARD_VERBS = %i[visible_to creatable_by editable_by destroyable_by].freeze
 
-    # Explicit, magic-free field viewer. nil ⇒ unguarded ⇒ fields readable.
-    # Never reads Current.user — set it explicitly (e.g. record.viewed_by(user)).
+    # Who a guarded field is read for: the viewer set with viewed_by, else the
+    # signed-in person (Current.user), else nobody — and with nobody the field reads
+    # as it is. So every read in a request is guarded without anyone saying so, and
+    # a job, the console or a fixture, where there is no Current.user, still works;
+    # code that renders for a person outside a request names the viewer itself.
     attr_accessor :fusion_policy_viewer
+
+    def fusion_policy_effective_viewer
+      fusion_policy_viewer || (Current.user if defined?(Current) && Current.respond_to?(:user))
+    end
+
+    # A validation judges the record's data, not what the viewer may see of it: a
+    # person who may not read a required field can still save the record.
+    def run_validations!
+      @_fusion_policy_unguarded = true
+      super
+    ensure
+      @_fusion_policy_unguarded = false
+    end
 
     def viewed_by(user)
       # Every association is declared by now, so a rule on a key or an association
@@ -190,7 +206,7 @@ module FusionPolicy
         field_rules.each do |name, rule|
           mod.define_method(name) do
             value = super()
-            viewer = fusion_policy_viewer
+            viewer = @_fusion_policy_unguarded ? nil : fusion_policy_effective_viewer
             if viewer && !FusionPolicy.evaluate_rule(self, rule, viewer)
               FusionPolicy::ForbiddenField.new
             else

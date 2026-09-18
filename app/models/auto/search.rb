@@ -31,10 +31,19 @@ module Auto
       scope = resolve_scope(resource)
       return [] unless scope
 
+      scope = policy_scoped(resource[:model], scope)
       AutoController.search_in_scope(resource[:model], scope, query, through: resource[:controller].includes).limit(per_group).to_a
     rescue ActiveRecord::StatementInvalid, NoMethodError => e
       Rails.error.report(e, context: { component: "Auto::Search", resource: resource[:name] }, handled: true)
       []
+    end
+
+    # A resource's visibility rule scopes the search as it scopes the index: what a
+    # person may not see on the index they may not find here either.
+    def policy_scoped(model, scope)
+      return scope unless defined?(FusionPolicy) && model.respond_to?(:fusion_policy_defined?) && model.fusion_policy_defined?
+
+      scope.merge(model.for_user(Current.user))
     end
 
     def resolve_scope(resource)

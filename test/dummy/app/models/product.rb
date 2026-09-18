@@ -4,7 +4,7 @@ class Product < ApplicationRecord
   # The policy is the dummy's own, so a refusal has a subject.
   policy visible_to: :admin, creatable_by: :admin, editable_by: :admin, destroyable_by: :admin
 
-  has_auto_controller key_attributes: [ :name, :sku, :category, :price, :status ], api: :simple
+  has_auto_controller key_attributes: [ :name, :sku, :category, :price, :status ], searchable: true, api: :simple
 
   money :price
   enum :category, { goods: "Goods", services: "Services", digital: "Digital", subscription: "Subscription" }

@@ -2,11 +2,11 @@ module Auto
   class DetailField
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :badge, :status_color, :render_as_badge?, :url_for, :auto_record_path, :viewed, :restricted?, to: :view
+    delegate :content_tag, :link_to, :badge, :status_color, :render_as_badge?, :url_for, :auto_record_path, :restricted?, to: :view
 
     def initialize(view, record, attribute_name)
       @view = view
-      @record = view.viewed(record)
+      @record = record
       @attribute_name = attribute_name
       @introspection = ModelIntrospection.for(record.class)
     end

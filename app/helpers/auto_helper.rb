@@ -108,14 +108,13 @@ module AutoHelper
     field(label: builder.label) { builder.input }
   end
 
-  # record: the one being edited; a field its policy withholds from the viewer is
-  # left out of the form, as it is left out of the page.
+  # record: the one being edited; a field its policy withholds from the signed-in
+  # person is left out of the form, as it is left out of the page.
   def form_attributes_for(model, permitted_attributes, record: nil)
     fields = Auto::ModelIntrospection.for(model).form_attributes(permitted_attributes)
     return fields unless record
 
-    seen = viewed(record)
-    fields.reject { |attribute_name, _association| restricted?(seen.public_send(attribute_name)) }
+    fields.reject { |attribute_name, _association| restricted?(record.public_send(attribute_name)) }
   end
 
   def table_columns_for(model, attribute_names)
@@ -132,12 +131,6 @@ module AutoHelper
 
   def card_cell(record, attribute_name)
     Auto::CardCell.new(self, record, attribute_name).render
-  end
-
-  # A record read through the signed-in person, so a field policy can withhold an
-  # attribute. A model without fusion-policy is returned as it is.
-  def viewed(record)
-    record.respond_to?(:viewed_by) && defined?(Current) ? record.viewed_by(Current.user) : record
   end
 
   # A row of a model that guards fields renders differently per viewer, so its cache

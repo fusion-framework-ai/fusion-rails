@@ -2,11 +2,11 @@ module Auto
   class TableCell
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :status_color, :render_as_badge?, :url_for, :viewed, :restricted?, to: :view
+    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :status_color, :render_as_badge?, :url_for, :restricted?, to: :view
 
     def initialize(view, record, attribute_name, first_column: false)
       @view = view
-      @record = view.viewed(record)
+      @record = record
       @attribute_name = attribute_name
       @first_column = first_column
       @introspection = ModelIntrospection.for(record.class)
