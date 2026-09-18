@@ -56,15 +56,16 @@ gem "fusion-agent", **fusion_source
 ```
 
 ```
-bin/rails fusion_agent:install       # migration, initializers, roster, safelist, skills
-bin/rails db:migrate db:seed
+bin/rails fusion_agent:install       # migrations, initializers, safelist, skills
+bin/rails db:migrate
 bin/rails generate fusion_agent:session_chat people organizations   # the user chat, granted its resources
 ```
 
 Set `ANTHROPIC_API_KEY` (and/or `OPENAI_API_KEY`; `GEMINI_API_KEY` for video
-analysis). A key must be present by the time a conversation is opened — ruby_llm
-resolves the provider when the engagement row is created, not when the first
-turn generates.
+analysis). A key must be present by the time a turn generates. The model each
+engagement runs on resolves as the engagement is created, from RubyLLM's catalogue
+in memory — its registry table only ever holds the models engagements use
+(`Fusion::Agent.models` names what the app offers).
 
 ## The shape
 
@@ -73,18 +74,32 @@ turn generates.
 | `include Fusion::Agent::Engagable` | `engage_agent!(AgentClass, with_message: …)` → an `Engagement` in the ledger |
 | `include Fusion::Agent::Conversational` | the above, plus a broadcast chat pane, `start_conversation!`, tool grants |
 | `include Fusion::Agent::VideoAnalyzable` | `analyze_video!(AgentClass, video: …)` → a `VideoAnalysis` in the ledger |
-| a `Fusion::Agent::Base` subclass | the persona: role, job, tools, budgets, editor/researcher pipelines |
+| a `Fusion::Agent::Base` subclass | the persona: role, job, tools, budgets, schema, thinking, caching, fallbacks, editor/researcher pipelines — a `RubyLLM::Agent` composed from the declarations |
 
 The seams an app implements are declarations too: `Fusion::Agent.default_tool_scope`
 (what an unscoped grant reaches — fusion-policy's `for_user` by convention),
 `default_cost_center`, `record_reference` / `markdown_renderer` / `phrase_renderer`
 (what record names and message text render as — wire `fusion_mention` for clickable
-chips), and per-engager overrides like `cost_center` and `after_agent_turn`. The
-records carry no tenancy; a tenanted host mixes its concern in through the
-`:fusion_agent_record` / `:fusion_agent_job` load hooks.
+chips), and per-engager overrides like `cost_center` and `after_agent_turn`. Spend is
+RubyLLM's usage rows, one per provider attempt and priced; each engagement is
+stamped with its cost centre at creation, and `Fusion::Agent::Engagement.spend_for`
+totals them. The records carry no tenancy; a tenanted host mixes its concern in
+through the `:fusion_agent_record` / `:fusion_agent_job` load hooks.
 
 The full guide: [guides/agent.md](guides/agent.md) — call-sites first, then every
 seam, then the machinery.
+
+An app installed on fusion-agent 0.1.x (RubyLLM 1.16) has a different schema:
+`fusion_agent_llm_models`, `fusion_agent_tool_calls` and `fusion_agent_token_spends`
+are gone, RubyLLM's own four tables arrive, engagements carry `ruby_llm_model_id`,
+`cancelled` and `cost_center`, and messages lose their model and token columns and
+gain `cache_until_here`, `server_tool_calls`, `raw_content` and `raw_reasoning`
+(the current install template is the reference for every column).
+There is no upgrade migration: nothing shipped on the old schema carried data
+worth keeping, so write one migration to the new shape (drop the three tables,
+render RubyLLM's records migration, alter the rest — or drop and re-run the
+install generator's migrations). Video analysis records no spend until it becomes
+an engagement (#121).
 
 ## Developing
 

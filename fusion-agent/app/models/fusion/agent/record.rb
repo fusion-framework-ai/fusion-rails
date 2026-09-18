@@ -3,7 +3,7 @@
 # hook, and the host mixes in whatever its records need:
 #
 #   ActiveSupport.on_load(:fusion_agent_record) do
-#     include Tenantable unless self == Fusion::Agent::LlmModel
+#     include Tenantable
 #   end
 class Fusion::Agent::Record < ApplicationRecord
   self.abstract_class = true

@@ -41,12 +41,9 @@ class HarnessApp < Rails::Application
   config.fusion_agent.default_model = "claude-opus-5"
 end
 
-# Before boot: ruby_llm consults this when it mixes acts_as into ActiveRecord.
 # Dummy keys pass provider config checks; VCR handles the real HTTP, and a real
 # key still wins when recording.
 RubyLLM.configure do |config|
-  config.use_new_acts_as = true
-  config.model_registry_class = "Fusion::Agent::LlmModel"
   config.default_model = "claude-opus-5"
   config.anthropic_api_key = ENV.fetch("ANTHROPIC_API_KEY", "test")
   config.openai_api_key = ENV.fetch("OPENAI_API_KEY", "test")
@@ -74,8 +71,15 @@ rescue ActiveRecord::NoDatabaseError
   ActiveRecord::Base.establish_connection(database)
 end
 
-# The schema, from the install generator's own migration template — evaluated
-# fresh every run so the template cannot drift from the models unnoticed.
+# The schema, from the migration templates the install generator renders —
+# RubyLLM's own for its four tables, this gem's for the agent tables — evaluated
+# fresh every run so neither can drift from the models unnoticed.
+require "generators/ruby_llm/generator_helpers"
+ruby_llm_template = File.join(Gem.loaded_specs["ruby_llm"].full_gem_path,
+  "lib/generators/ruby_llm/install/templates/create_ruby_llm_records_migration.rb.tt")
+ruby_llm_helpers = Object.new.extend(RubyLLM::Generators::GeneratorHelpers)
+eval ERB.new(File.read(ruby_llm_template), trim_mode: "-").result(ruby_llm_helpers.instance_eval { binding }), # rubocop:disable Security/Eval
+  binding, ruby_llm_template
 migration_template = File.expand_path(
   "../lib/generators/fusion_agent/install/templates/migration/create_fusion_agent_tables.rb.erb", __dir__)
 eval ERB.new(File.read(migration_template)).result, binding, migration_template # rubocop:disable Security/Eval
@@ -83,15 +87,16 @@ eval ERB.new(File.read(migration_template)).result, binding, migration_template 
 ActiveRecord::Migration.verbose = false
 ActiveRecord::Base.connection.tap do |connection|
   %w[ fusion_agent_engagement_change_proposals fusion_agent_engagement_conclusions
-      fusion_agent_engagement_failures fusion_agent_tool_calls fusion_agent_token_spends
-      fusion_agent_video_analyses fusion_agent_messages fusion_agent_engagements
-      fusion_agent_llm_models
+      fusion_agent_engagement_failures fusion_agent_video_analyses
+      fusion_agent_messages fusion_agent_engagements
+      ruby_llm_usages ruby_llm_tool_calls ruby_llm_batches ruby_llm_models
       active_storage_variant_records active_storage_attachments active_storage_blobs
       people users workspaces ].each do |table|
     connection.drop_table(table, if_exists: true, force: :cascade)
   end
 end
 
+CreateRubyLlmRecords.migrate(:up)
 CreateFusionAgentTables.migrate(:up)
 
 # The harness's stand-ins for a host's domain: an engager, a cost centre, and a
@@ -147,6 +152,8 @@ class Person < ApplicationRecord
   include Fusion::Agent::VideoAnalyzable
 
   belongs_to :user, optional: true
+  # Where an analysis pins the frames its response asks for.
+  has_many_attached :screenshots
 end
 
 class ChatAgent < Fusion::Agent::Base
@@ -183,6 +190,23 @@ require "fusion_system_tests/vcr"
 # The Gemini client reads its key from Rails config at call time; a dummy lets
 # webmock-stubbed tests run with no credentials.
 Rails.application.config.fusion_agent.gemini_api_key ||= "test"
+
+# RubyLLM's registry table, seeded once with the offered models — outside any test
+# transaction, so no test finds it empty and triggers RubyLLM's catalogue dump.
+Fusion::Agent.seed_model_registry
+
+# Reading and writing the destination a generator test runs against, shared by
+# every Rails::Generators::TestCase here.
+module GeneratorDestinationHelpers
+  private
+    def read(path) = File.read(File.join(destination_root, path))
+
+    def write(path, content)
+      full = File.join(destination_root, path)
+      FileUtils.mkdir_p File.dirname(full)
+      File.write full, content
+    end
+end
 
 module ActiveSupport
   class TestCase

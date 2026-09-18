@@ -3,7 +3,7 @@ require "test_helper"
 class Fusion::Agent::ToolTest < ActiveSupport::TestCase
   class GetWeatherForecast < Fusion::Agent::Tool
     description "Get the current weather in a given location"
-    param :location, desc: "The location name, e.g. San Francisco, CA"
+    parameter :location, desc: "The location name, e.g. San Francisco, CA"
     def execute(location:) = { location: location }
   end
 
@@ -21,7 +21,7 @@ class Fusion::Agent::ToolTest < ActiveSupport::TestCase
   test "description and params build a JSON schema" do
     assert_equal "Get the current weather in a given location", GetWeatherForecast.description
 
-    schema = GetWeatherForecast.new(@engager).params_schema
+    schema = GetWeatherForecast.new(@engager).parameters_schema
     assert_equal "object", schema["type"]
     assert schema["properties"].key?("location")
     assert_includes schema["required"], "location"

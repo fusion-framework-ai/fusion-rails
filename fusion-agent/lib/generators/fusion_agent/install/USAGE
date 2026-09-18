@@ -9,7 +9,7 @@ Description:
 
 Example:
     bin/rails fusion_agent:install
-    bin/rails db:migrate db:seed
+    bin/rails db:migrate
 
     Then set ANTHROPIC_API_KEY (the first turn cannot run without one) and, for the
     signed-in user's chat, run bin/rails fusion_agent:session_chat.

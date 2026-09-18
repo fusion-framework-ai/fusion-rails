@@ -13,11 +13,11 @@ class Fusion::Agent::GenerateResponseJob < ApplicationJob
   # LLM or otherwise — we record the failed turn where the user is looking and stop
   # rather than retrying: a silently failed job leaves the conversation's waiting
   # spinner hanging forever.
+  # No engagement (destroyed before the job ran, so its argument no longer
+  # deserializes) means nowhere to record; nothing else is swallowed, so a host's
+  # own failure in record_failure surfaces as a failed job rather than a silent one.
   discard_on StandardError do |job, error|
-    job.record_failure(error)
-  rescue StandardError
-    # The engagement itself is unreachable (e.g. destroyed before a deserialization
-    # retry) — there is nowhere to surface the failure.
+    job.record_failure(error) if job.engagement
   end
 
   def perform(engagement)

@@ -1,7 +1,9 @@
-# The three suites: the Rails-free unit suite, the dummy-app request suite, and the
-# generated-app suite on each database. The last two jobs share nothing with the
-# first two but a checkout: they bundle test/app/Gemfile, the Gemfile a generated
-# app runs on, and the rake task does the rest (see the Rakefile).
+# The four suites: the Rails-free unit suite, the dummy-app request suite, the
+# generated-app suite on each database, and fusion-agent's own suite. The
+# generated-app jobs share nothing with the first two but a checkout: they bundle
+# test/app/Gemfile, the Gemfile a generated app runs on, and the rake task does the
+# rest (see the Rakefile). fusion-agent bundles its own Gemfile in its own
+# directory and needs Postgres and ffmpeg, which its test helper assumes.
 name: CI
 
 on:
@@ -60,3 +62,28 @@ jobs:
         with:
           bundler-cache: true
       - run: bundle exec rake test:app
+
+  test-agent:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: fusion-agent
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: [ "5432:5432" ]
+        options: --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: postgres
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - uses: ruby/setup-ruby@v1
+        with:
+          working-directory: fusion-agent
+          bundler-cache: true
+      - run: bundle exec rake test

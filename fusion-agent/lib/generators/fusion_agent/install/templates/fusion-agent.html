@@ -241,7 +241,7 @@ export default class extends Controller {
           app can run — hundreds of them, most unusable, and choosing one of those broke
           the conversation it was chosen in. Nobody was asking to switch model mid-conversation. %>
       <span class="text-xs text-base-content/50 px-1">
-        <%= (engagement.llm_model || Fusion::Agent::LlmModel.default)&.name %>
+        <%= engagement.model&.name || engagement.model_id || Fusion::Agent.default_model %>
       </span>
       <%= button "Send", variant: :primary, size: :sm, type: "submit", disabled: broken,
             data: { conversation_target: "send" } %>

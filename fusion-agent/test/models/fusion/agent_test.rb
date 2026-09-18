@@ -6,7 +6,7 @@ class AgentTest < ActiveSupport::TestCase
 
   class WeatherTool < Fusion::Agent::Tool
     description "Get the weather"
-    param :location, desc: "City name"
+    parameter :location, desc: "City name"
     def execute(location:) = {}
   end
 
@@ -96,7 +96,7 @@ class AgentTest < ActiveSupport::TestCase
                             "items" => { "type" => "string" } },
         "conditions" => { "type" => "string", "description" => "The sky",
                           "enum" => %w[clear cloudy rain] } }
-    }, tool.params_schema)
+    }, tool.parameters_schema)
   end
 
   test "an auto tool calls the method on the engager, absorbing an explicit null array" do

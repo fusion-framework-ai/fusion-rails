@@ -5,7 +5,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
 
   class GetWeatherForecast < Fusion::Agent::Tool
     description "Get the current weather in a given location"
-    param :location, desc: "The location name, e.g. San Francisco, CA"
+    parameter :location, desc: "The location name, e.g. San Francisco, CA"
 
     def execute(location:)
       { location: location, temperature: "32C", weather: "Sunny" }
@@ -56,12 +56,6 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
     briefed_by Fusion::Agent::Agents::BackgroundResearchAgent
   end
 
-  class SearchingTooledAgent < Fusion::Agent::Base
-    has_role "You cannot exist"
-    searches_the_web
-    uses_tool GetWeatherForecast
-  end
-
   class SearchingAgent < Fusion::Agent::Base
     has_role "You are a researcher"
     searches_the_web
@@ -84,13 +78,13 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
       engagement.reload
 
       # The agent chose the weather tool and called it with the location it extracted.
-      tool_call = engagement.tool_calls.sole
+      tool_call = engagement.ruby_llm_tool_calls.sole
       assert_equal "get_weather_forecast", tool_call.name
       assert_equal({ "location" => "Miami, FL" }, tool_call.arguments)
 
       # The tool's return was fed back into the conversation as a "tool" message.
       tool_result = engagement.messages.find_by(role: "tool")
-      assert_equal %({location: "Miami, FL", temperature: "32C", weather: "Sunny"}), tool_result.content
+      assert_equal %({"location":"Miami, FL","temperature":"32C","weather":"Sunny"}), tool_result.content
 
       # The message back to the user is the agent's answer, built from that result.
       reply = engagement.messages.last
@@ -123,7 +117,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
       # The whole thread is preserved: both user questions, two tool calls.
       assert_equal [ "What's the weather in Miami?", "And what about Paris?" ],
         engagement.messages.where(role: "user").order(:created_at).pluck(:content)
-      assert_equal 2, engagement.tool_calls.count
+      assert_equal 2, engagement.ruby_llm_tool_calls.count
     end
   end
 
@@ -150,8 +144,8 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
       engagement.reload
 
       # The agent recognised the Sydney Opera House and called the tool for Sydney.
-      assert_equal "get_weather_forecast", engagement.tool_calls.sole.name
-      assert_equal({ "location" => "Sydney, Australia" }, engagement.tool_calls.sole.arguments)
+      assert_equal "get_weather_forecast", engagement.ruby_llm_tool_calls.sole.name
+      assert_equal({ "location" => "Sydney, Australia" }, engagement.ruby_llm_tool_calls.sole.arguments)
 
       # The message back to the user answers the weather for that city.
       assert_equal "That's the Sydney Opera House, and Sydney is sunny with a temperature of 32C.",
@@ -183,14 +177,30 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
     assert_empty engagement.messages.user_facing.where(role: :assistant)
   end
 
-  test "a turn carries the agent's instructions and engager context to the model" do
+  test "a turn carries the agent's instructions and engager context to the model, as one system message" do
     VCR.use_cassette("agent/grounded_context") do
       engagement = @engager.engage_agent!(GroundedAgent,
         with_message: "Who am I?", and_await_response: true)
 
-      assert_equal [ GroundedAgent.instructions, "The engager is #{@engager.email_address}." ],
-        engagement.messages.where(role: :system).order(:created_at).pluck(:content)
+      assert_equal [ "#{GroundedAgent.instructions}\n\nThe engager is #{@engager.email_address}." ],
+        engagement.messages.where(role: :system).pluck(:content)
     end
+  end
+
+  # RubyLLM cleans up after the transport's own errors and re-raises them as they
+  # are; an awaited turn's contract is that none of them reach the caller.
+  test "an awaited turn that times out at the provider is recorded, and never raises into the caller" do
+    retries = RubyLLM.config.max_retries
+    RubyLLM.config.max_retries = 0
+    engagement = VCR.turned_off(ignore_cassettes: true) do
+      WebMock.stub_request(:post, "https://api.anthropic.com/v1/messages").to_timeout
+      @engager.engage_agent!(TerseAgent, with_message: "Hi", and_await_response: true)
+    end
+
+    assert_nil engagement.agent_response
+    assert_match(/Timeout|Faraday/, engagement.failures.sole.error_class)
+  ensure
+    RubyLLM.config.max_retries = retries
   end
 
   test "concluding declares the end once, with the reason on the record" do
@@ -302,31 +312,22 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
     assert_nil @engager.engage_agent!(TerseAgent).briefing, "unbriefed agents have none"
   end
 
-  # with_params replaces the request's client tool list wholesale, so search and
-  # declared tools cannot ride the same agent — the turn refuses before the request,
-  # not after the tools silently vanish.
-  test "an agent cannot both search the web and declare tools" do
-    engagement = @engager.engage_agent!(SearchingTooledAgent)
-    engagement.messages.create!(role: :user, content: "Hello")
-
-    assert_raises(ArgumentError) { engagement.generate_agent_response! }
-  end
-
-  # The branch that makes briefed_by work at all: a drifted request shape fails only
-  # at the provider, and a researcher's failure is silent by design — so the suite,
-  # not production, has to notice. Asserted through the applied chat because the
-  # request itself only exists at the provider. The shape comes from the turn's own
-  # model — each provider spells its server tools differently.
-  test "a searching agent's turn rides its model's web-search params" do
+  # The branch that makes briefed_by work at all: a researcher's failure is silent by
+  # design, so the suite, not production, has to notice a turn that never asked for
+  # search. Asserted through the applied chat because the request itself only exists
+  # at the provider; RubyLLM spells the provider's server tool from here.
+  test "a searching agent's turn carries the provider's web search, capped" do
     engagement = @engager.engage_agent!(SearchingAgent)
     engagement.messages.create!(role: :user, content: "A statement to research")
     engagement.send(:apply_agent)
 
-    # The whole hash: with_params replaces rather than merges, so the search params and
-    # the output budget have to arrive in one call or one of them silently goes missing.
-    assert_equal({ max_tokens: 8_000,
-                   tools: [ { type: "web_search_20250305", name: "web_search", max_uses: 5 } ] },
-      engagement.to_llm.params)
+    search = engagement.to_llm.provider_tools.sole
+    assert_equal :web_search, search[:name]
+    assert_equal({ max_uses: 5 }, search[:options])
+    assert_equal 8_000, engagement.to_llm.max_output_tokens
+
+    engagement.send(:apply_agent)
+    assert_equal 1, engagement.to_llm.provider_tools.size, "applied twice, declared once"
   end
 
   # A clipped edit is the one failure that doesn't look like one: present, well-formed,
@@ -336,7 +337,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
     engagement = @engager.engage_agent!(EditedAgent)
     engagement.messages.create!(role: :assistant, content: "The whole finished document.")
     edit = engagement.engage_agent!(TidyingEditorAgent)
-    edit.messages.create!(role: :assistant, content: "The whole finish", output_tokens: 100)
+    edit.messages.create!(role: :assistant, content: "The whole finish", finish_reason: "max_tokens")
 
     assert edit.truncated?
     assert_equal "The whole finished document.", engagement.agent_output
@@ -346,23 +347,23 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
     engagement = @engager.engage_agent!(EditedAgent)
     engagement.messages.create!(role: :assistant, content: "The whole finished document.")
     edit = engagement.engage_agent!(TidyingEditorAgent)
-    edit.messages.create!(role: :assistant, content: "The whole edited document.", output_tokens: 40)
+    edit.messages.create!(role: :assistant, content: "The whole edited document.", finish_reason: "stop")
 
     assert_not edit.truncated?
     assert_equal "The whole edited document.", engagement.agent_output
   end
 
-  # Left to the provider, max_tokens is either ruby_llm's stale 4096 fallback or the
-  # model's architectural maximum — neither a budget anyone chose. An agent whose
+  # Left to the provider, the output cap is either a fallback or the model's
+  # architectural maximum — neither a budget anyone chose. An agent whose
   # deliverable is genuinely long raises its own; everything else takes the app's.
   test "every turn carries an output budget, the agent's own or the app's" do
     engagement = @engager.engage_agent!(TerseAgent)
     engagement.send(:apply_agent)
-    assert_equal({ max_tokens: 8_000 }, engagement.to_llm.params)
+    assert_equal 8_000, engagement.to_llm.max_output_tokens
 
     budgeted = @engager.engage_agent!(LongWindedAgent)
     budgeted.send(:apply_agent)
-    assert_equal({ max_tokens: 12_000 }, budgeted.to_llm.params)
+    assert_equal 12_000, budgeted.to_llm.max_output_tokens
   end
 
   # The append is the only path research reaches the model — deleting it left the
@@ -504,7 +505,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
     def conversation.complete = messages.create!(role: :assistant, content: "")
     assert_raises(Fusion::Agent::Engagement::EmptyReplyError) { conversation.generate_agent_response! }
 
-    assert_empty conversation.messages.where(role: :assistant, content: [ nil, "" ]).where.missing(:tool_calls),
+    assert_empty conversation.messages.where(role: :assistant, content: [ nil, "" ]).where.missing(:ruby_llm_tool_calls),
       "the empty reply must not survive its failed turn"
   end
 
@@ -515,7 +516,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
     conversation = users(:jack).start_conversation!
     assert_nil conversation.current_activity
 
-    conversation.create_user_message("Hello")
+    conversation.ask_later("Hello")
     assert_equal :thinking, conversation.current_activity
 
     conversation.messages.create!(role: :assistant, content: "A reply.")
@@ -538,10 +539,10 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
     conversation = users(:jack).start_conversation!
     conversation.ask_later("Yes — look it up")
     request = conversation.messages.create!(role: :assistant)
-    call = request.tool_calls.create!(tool_call_id: "call_r", name: "research", arguments: {})
+    call = request.ruby_llm_tool_calls.create!(tool_call_id: "call_r", name: "research", arguments: {})
     assert_equal :researching, conversation.current_activity
 
-    conversation.messages.create!(role: :tool, parent_tool_call: call, content: "Found.")
+    call.update!(result: conversation.messages.create!(role: :tool, content: "Found."))
     conversation.messages.create!(role: :assistant, content: "Here's what I found.")
     assert_nil conversation.current_activity
   end
@@ -736,8 +737,14 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
     conversation.instance_variable_set(:@canned, [
       "I'm ready to listen. Tell me about your product.",
       "So the diary double-books your peak weeks. Have I got that right?" ])
-    def conversation.complete = messages.create!(role: :assistant, content: @canned.shift)
-    def conversation.engage_agent_and_return_agent_output(**) = "NO"
+    # RubyLLM's chat is memoised on the record: a regeneration that still saw the
+    # destroyed reply would consider the turn complete and generate nothing.
+    def conversation.complete
+      raise "the chat still holds the destroyed reply" if to_llm.complete?
+      messages.create!(role: :assistant, content: @canned.shift)
+    end
+    def conversation.first_reply_verdict(*) = "no"
+    engager = conversation.engager
 
     conversation.generate_agent_response!
 
@@ -745,13 +752,31 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
       conversation.agent_response.content
     assert_equal 1, conversation.messages.where(role: :assistant).count,
       "the unheard reply must not survive alongside its replacement"
+    assert_same engager, conversation.engager,
+      "the engager carrying the current conversation must survive the regeneration"
+  end
+
+  # The judge answers on its schema; what comes back is read the way any schema
+  # answer is (Fusion::Agent::Message#parsed), and a judge that ignored the schema
+  # is still read.
+  test "the judge's verdict is read off its answer, on schema or in prose, and a failed judge is no verdict" do
+    judge = @engager.engage_agent!(Fusion::Agent::Agents::ResponsivenessJudgeAgent)
+    verdict = ->(content) { judge.send(:verdict_from, judge.messages.create!(role: :assistant, content: content)) }
+
+    assert_equal "no", verdict.call(%({"verdict":"no"}))
+    assert_equal "no", verdict.call(%({"verdict":"NO."}))
+    assert_equal "yes", verdict.call(%({"verdict":"yes"}))
+    assert_nil verdict.call("[]"), "valid JSON that is not the schema's object is no verdict"
+    assert_equal "no", verdict.call("NO, it greets and restarts.")
+    assert_equal "yes", verdict.call("Yes.")
+    assert_nil judge.send(:verdict_from, nil)
   end
 
   test "a responsive first reply stands" do
     conversation = users(:jack).start_conversation!
     conversation.ask_later("Our kennels double-books every peak week")
     def conversation.complete = messages.create!(role: :assistant, content: "So the diary double-books. Right?")
-    def conversation.engage_agent_and_return_agent_output(**) = "YES"
+    def conversation.first_reply_verdict(*) = "yes"
 
     conversation.generate_agent_response!
 
@@ -764,9 +789,9 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
     conversation = users(:jack).start_conversation!
     conversation.messages.create!(role: :user, content: "Earlier question")
     conversation.messages.create!(role: :assistant, content: "Earlier answer")
-    conversation.create_user_message("A follow-up")
+    conversation.ask_later("A follow-up")
     def conversation.complete = messages.create!(role: :assistant, content: "A reply")
-    def conversation.engage_agent_and_return_agent_output(**) = raise "judged a later turn"
+    def conversation.first_reply_verdict(*) = raise "judged a later turn"
 
     conversation.generate_agent_response!
 
@@ -779,10 +804,10 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
     conversation.ask_later("Hello")
     def conversation.complete
       request = messages.create!(role: :assistant, content: "Checking the register now.")
-      call = request.tool_calls.create!(tool_call_id: "call_x", name: "research", arguments: {})
-      messages.create!(role: :tool, parent_tool_call: call, content: "found")
+      call = request.ruby_llm_tool_calls.create!(tool_call_id: "call_x", name: "research", arguments: {})
+      call.update!(result: messages.create!(role: :tool, content: "found"))
     end
-    def conversation.engage_agent_and_return_agent_output(**) = raise "judged a tool turn"
+    def conversation.first_reply_verdict(*) = raise "judged a tool turn"
 
     conversation.generate_agent_response!
 
@@ -798,21 +823,25 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
     # row would poison every later completion if it survived the turn.
     def conversation.complete
       request = messages.create!(role: :assistant, content: "That's everything I need.")
-      request.tool_calls.create!(tool_call_id: "call_test", name: "conclude_conversation", arguments: {})
+      request.ruby_llm_tool_calls.create!(tool_call_id: "call_test", name: "conclude_conversation", arguments: {})
       messages.create!(role: :assistant, content: "")
     end
     conversation.generate_agent_response!
 
-    assert_empty conversation.messages.where(role: :assistant, content: [ nil, "" ]).where.missing(:tool_calls),
+    assert_empty conversation.messages.where(role: :assistant, content: [ nil, "" ]).where.missing(:ruby_llm_tool_calls),
       "the empty completion must not outlive the turn it rode in on"
     assert_equal "That's everything I need.", conversation.agent_response.content
   end
 
   private
+    # On a fresh instance each time: RubyLLM memoises the chat on the record, so
+    # a second assembly on the same instance would only re-sync it.
     def queries_to_assemble(engagement)
       queries = 0
       counter = ->(_name, _start, _finish, _id, payload) { queries += 1 unless payload[:name] == "SCHEMA" || payload[:cached] }
-      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { engagement.reload.to_llm }
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") do
+        Fusion::Agent::Engagement.find(engagement.id).to_llm
+      end
       queries
     end
 end

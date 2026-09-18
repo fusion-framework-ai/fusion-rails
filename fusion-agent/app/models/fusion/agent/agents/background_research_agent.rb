@@ -6,7 +6,7 @@
 # Agents do not call it. They declare it — Fusion::Agent::Base.briefed_by — and the first
 # thing said to them is researched in the background while their first reply
 # generates; every turn after that arrives already briefed
-# (Fusion::Agent::Engagement#apply_agent appends the finished briefing to the system prompt).
+# (Fusion::Agent::Base.system_prompt_for adds the finished briefing to the system prompt).
 class Fusion::Agent::Agents::BackgroundResearchAgent < Fusion::Agent::Base
   has_role "You are a background researcher"
   has_job "verify and bring current the public facts a statement touches, as a " \

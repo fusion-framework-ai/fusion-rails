@@ -1,7 +1,7 @@
 class Fusion::Agent::Tool < RubyLLM::Tool
   # The single seam where every tool gets the engager that owns the conversation,
   # plus app concerns (tenancy, authorization, instrumentation) when needed.
-  # Subclasses use RubyLLM's `description` / `param` / `execute` DSL.
+  # Subclasses use RubyLLM's `description` / `parameter` / `execute` DSL.
   #
   # A tool is three layers, each living with its owner:
   #
@@ -30,38 +30,43 @@ class Fusion::Agent::Tool < RubyLLM::Tool
   # do is a declaration on the agent (Fusion::Agent::Base.output_edited_by), never a tool it is
   # asked to remember.
 
-  # A param may name the values it accepts, which RubyLLM's own param has no room for:
-  # its Parameter carries a type and a description and nothing else, so an enum would be
-  # dropped on the way to the model. Held here and spent in #params_schema; everything
-  # else goes straight through.
-  def self.param(name, enum: nil, **options)
+  # RubyLLM's Parameter has no enum; it is kept here and written into
+  # #parameters_schema. `desc:` is the short form of `description:`.
+  def self.parameter(name, enum: nil, desc: nil, **options)
+    if desc && options.key?(:description)
+      raise ArgumentError, "#{name}: give desc: or description:, not both"
+    end
+
     allowed_values[name] = enum.map(&:to_s) if enum
-    super(name, **options)
+    super(name, **{ description: desc }.compact, **options)
   end
 
-  def self.allowed_values = @allowed_values ||= {}
+  # Inherited, as RubyLLM's declared parameters are.
+  def self.allowed_values
+    @allowed_values ||= superclass.respond_to?(:allowed_values) ? superclass.allowed_values.dup : {}
+  end
 
   # The schema the model is given for this tool's arguments. RubyLLM would derive one
   # from the same declarations, but only their types and descriptions survive that
   # trip — and it writes a `strict` key inside the schema, which isn't JSON Schema and
   # isn't where Anthropic reads it. So the declarations are spent here instead:
-  # allowed values reach the model, and a param the model can't guess says so.
-  def params_schema
+  # allowed values reach the model, and required parameters are marked as such.
+  def parameters_schema
     { "type" => "object", "additionalProperties" => false,
-      "properties" => parameters.to_h { |name, parameter| [ name.to_s, property_for(name, parameter) ] },
-      "required" => parameters.select { |_, parameter| parameter.required }.keys.map(&:to_s) }
+      "properties" => declared_parameters.to_h { |name, parameter| [ name.to_s, property_for(name, parameter) ] },
+      "required" => declared_parameters.select { |_, parameter| parameter.required }.keys.map(&:to_s) }
   end
 
   # Build a tool class that exposes one engager method to the model — the class
-  # behind Fusion::Agent::Base.uses_auto_tool. Each param spec is either a description
-  # string (a required string param) or a hash of param options (type:, required:,
-  # desc:, enum:). Declared, not introspected: `delegate` erases method signatures,
+  # behind Fusion::Agent::Base.uses_auto_tool. Each parameter spec is either a
+  # description string (a required string parameter) or a hash of options (type:,
+  # required:, desc:, enum:). Declared, not introspected: `delegate` erases method signatures,
   # so the declaration is the schema.
   def self.exposing(method_name, tool_description, **param_specs)
     Class.new(self) do
       description tool_description
       param_specs.each do |param_name, spec|
-        param param_name, **(spec.is_a?(Hash) ? spec : { desc: spec })
+        parameter param_name, **(spec.is_a?(Hash) ? spec : { desc: spec })
       end
 
       define_method(:execute) do |**arguments|
@@ -87,8 +92,6 @@ class Fusion::Agent::Tool < RubyLLM::Tool
   end
 
   private
-    # One param, as the model sees it. RubyLLM's type names are reused so a declaration
-    # describes itself the same way it always has; an array still says what it holds.
     def property_for(name, parameter)
       type = RubyLLM::Tool::SchemaDefinition.map_type(parameter.type)
       { "type" => type,
@@ -114,7 +117,7 @@ class Fusion::Agent::Tool < RubyLLM::Tool
       { error: error.message }
     end
 
-    # A declared enum is a promise only the schema holds the model to. #params_schema
+    # A declared enum is a promise only the schema holds the model to. #parameters_schema
     # tells it which values exist; nothing stops it sending another, and the domain
     # would then be called with a value nobody wrote down. Check here, so a param that
     # names a class is resolved from the declaration rather than from what arrived.
@@ -137,7 +140,7 @@ class Fusion::Agent::Tool < RubyLLM::Tool
     # method's keyword default — the tool absorbs that fallibility so the domain
     # never sees it. Absent params stay absent, so keyword defaults still apply.
     def absorb_null_arrays(arguments)
-      parameters.each_value do |parameter|
+      declared_parameters.each_value do |parameter|
         next unless parameter.type.to_s == "array" && arguments.key?(parameter.name)
         arguments[parameter.name] = Array(arguments[parameter.name])
       end

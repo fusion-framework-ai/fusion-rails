@@ -2,7 +2,10 @@ module Fusion::Agent::Engagable
   extend ActiveSupport::Concern
 
   included do
-    has_many :agent_engagements, class_name: "Fusion::Agent::Engagement", as: :engager, dependent: :destroy
+    # Ordered by creation, so `last` is the newest: the ids are uuids, and on them
+    # alone `last` would answer at random once there is more than one.
+    has_many :agent_engagements, -> { order(:created_at) },
+      class_name: "Fusion::Agent::Engagement", as: :engager, dependent: :destroy
   end
 
   # Engage an agent: create the engagement and, almost always, open with a message —
@@ -10,8 +13,8 @@ module Fusion::Agent::Engagable
   # asynchronously; pass `and_await_response: true` when you are a machine caller that
   # needs the answer before returning (read it with `agent_response` — nil if the LLM
   # failed; the failure is recorded on the engagement and never raises into your turn).
-  # Always returns the engagement. Pass `llm_model:` (an Fusion::Agent::LlmModel) only to
-  # override the agent's own model choice.
+  # Always returns the engagement. Pass `model:` (a RubyLLM model id) to override the
+  # agent's own choice; sub-engagements pass their parent's model_id.
   #
   # `opening_with_tool_call:` names one of the agent's declared tools to execute
   # deterministically as the conversation's first act — before the model's first
@@ -19,16 +22,19 @@ module Fusion::Agent::Engagable
   # instruction persists on the engagement (the turn runs later, in a job), and a
   # name the agent never declared raises here, not there.
   def engage_agent!(agent_class, with_message: nil, with: [], opening_with_tool_call: nil,
-                    and_await_response: false, llm_model: nil)
+                    and_await_response: false, model: nil)
     if opening_with_tool_call && agent_class.tool_names.exclude?(opening_with_tool_call.to_s)
       raise ArgumentError, "#{agent_class.name} declares no #{opening_with_tool_call} tool"
     end
 
-    engagement = agent_engagements.create!(agent_type: agent_class.name, llm_model: llm_model,
-      opening_tool_call: opening_with_tool_call)
+    # RubyLLM resolves the model when the row is created, and its own default may
+    # differ from the app's.
+    engagement = agent_engagements.create!(agent_type: agent_class.name,
+      opening_tool_call: opening_with_tool_call,
+      model: model || agent_class.model || Fusion::Agent.default_model)
     if with_message.present?
       if and_await_response
-        engagement.create_user_message(with_message, with: with.presence)
+        engagement.add_message(role: :user, content: with_message, attachments: with.presence)
         engagement.generate_agent_response
       else
         engagement.reply_to_agent!(with_message, with: with)
@@ -51,9 +57,9 @@ module Fusion::Agent::Engagable
   # engagement still holds the raw version; look there for what the agent actually said.
   #
   # `agent` takes the class, or the name of one.
-  def engage_agent_and_return_agent_output(agent:, with_message:, with: [], llm_model: nil)
+  def engage_agent_and_return_agent_output(agent:, with_message:, with: [], model: nil)
     engage_agent!(Fusion::Agent::Base.agent_class_for(agent), with_message: with_message,
-      with: with, and_await_response: true, llm_model: llm_model).agent_output
+      with: with, and_await_response: true, model: model).agent_output
   end
 
   def last_agent_engagement

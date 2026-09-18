@@ -23,6 +23,11 @@ module FusionAgent
       app.config.fusion_agent.default_model ||= ENV["DEFAULT_AGENT_MODEL"]
     end
 
+    # Before RubyLLM's initializer, which sets a store only when none is set.
+    initializer "fusion_agent.model_registry", before: "ruby_llm.active_record" do
+      RubyLLM.config.model_registry_store = FusionAgent::ModelCatalogue
+    end
+
     initializer "fusion_agent.autoload_paths", before: :set_autoload_paths do |app|
       %w[controllers models helpers jobs].each do |subdir|
         app.config.autoload_paths << File.join(APP_PATH, subdir)

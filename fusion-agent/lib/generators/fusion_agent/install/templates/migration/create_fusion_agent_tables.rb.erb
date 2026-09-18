@@ -1,78 +1,44 @@
-# All nine agent tables in one migration, Active Storage-style: the schema is the
-# gem's (the models never appear in the app tree), but the migration is copied here
-# and belongs to the app — adapt it before running if your records need more (a
-# tenanted app adds its tenant column to every table but the model registry).
+# The agent tables in one migration, Active Storage-style: the schema is the gem's
+# (the models never appear in the app tree), but the migration is copied here and
+# belongs to the app — adapt it before running if your records need more (a
+# tenanted app adds its tenant column to every table). RubyLLM's own tables are in
+# the migration before this one.
 class CreateFusionAgentTables < ActiveRecord::Migration[<%= ActiveRecord::Migration.current_version %>]
   def change
     primary_key_type, foreign_key_type = primary_and_foreign_key_types
-
-    # RubyLLM's model registry: one row per LLM. Global reference data.
-    create_table :fusion_agent_llm_models, id: primary_key_type do |t|
-      t.string :model_id, null: false
-      t.string :name, null: false
-      t.string :provider, null: false
-      t.string :family
-      t.datetime :model_created_at
-      t.integer :context_window
-      t.integer :max_output_tokens
-      t.date :knowledge_cutoff
-      t.json :capabilities, default: []
-      t.json :modalities, default: {}
-      t.json :pricing, default: {}
-      t.json :metadata, default: {}
-      t.timestamps
-
-      t.index [ :provider, :model_id ], unique: true
-      t.index :provider
-      t.index :family
-    end
 
     # One conversation (or machine run) between an engager and an agent.
     create_table :fusion_agent_engagements, id: primary_key_type do |t|
       t.references :engager, polymorphic: true, null: false, type: foreign_key_type
       t.string :agent_type, null: false
-      t.references :model, foreign_key: { to_table: :fusion_agent_llm_models }, type: foreign_key_type
+      # acts_as_chat fixes this column's name.
+      t.references :ruby_llm_model, foreign_key: { to_table: :ruby_llm_models }, type: foreign_key_type
+      # RubyLLM reads this before every generation.
+      t.boolean :cancelled, null: false, default: false
+      # Stamped at creation (Fusion::Agent.cost_center_for).
+      t.references :cost_center, polymorphic: true, type: foreign_key_type
       t.string :opening_tool_call
       t.string :title
       t.timestamps
     end
 
+    # RubyLLM writes whichever of these columns exist.
     create_table :fusion_agent_messages, id: primary_key_type do |t|
       t.references :chat, null: false, foreign_key: { to_table: :fusion_agent_engagements }, type: foreign_key_type
       t.string :role, null: false
       t.text :content
-      t.json :content_raw
-      t.json :citations
-      t.string :finish_reason
-      t.references :model, foreign_key: { to_table: :fusion_agent_llm_models }, type: foreign_key_type
-      t.integer :input_tokens
-      t.integer :output_tokens
-      t.integer :cached_tokens
-      t.integer :cache_creation_tokens
-      t.integer :thinking_tokens
+      t.boolean :cache_until_here, null: false, default: false
       t.text :thinking_text
       t.text :thinking_signature
+      t.json :citations
+      t.json :server_tool_calls
+      t.json :raw_content
+      t.json :raw_reasoning
+      t.string :finish_reason
       t.timestamps
 
       t.index :role
     end
-
-    create_table :fusion_agent_tool_calls, id: primary_key_type do |t|
-      t.references :message, null: false, foreign_key: { to_table: :fusion_agent_messages }, type: foreign_key_type
-      t.string :tool_call_id, null: false
-      t.string :name, null: false
-      t.json :arguments, default: {}
-      t.text :thought_signature
-      t.timestamps
-
-      t.index :tool_call_id
-      t.index :name
-    end
-
-    # A tool-result message answers a tool call — added after both tables exist,
-    # because each references the other.
-    add_reference :fusion_agent_messages, :tool_call,
-      foreign_key: { to_table: :fusion_agent_tool_calls }, type: foreign_key_type
 
     create_table :fusion_agent_engagement_failures, id: primary_key_type do |t|
       t.references :engagement, null: false, foreign_key: { to_table: :fusion_agent_engagements }, type: foreign_key_type
@@ -96,21 +62,6 @@ class CreateFusionAgentTables < ActiveRecord::Migration[<%= ActiveRecord::Migrat
       t.string :proposing, null: false
       t.references :subject, polymorphic: true, type: foreign_key_type
       t.string :outcome
-      t.timestamps
-    end
-
-    # The spend ledger. Deliberately no foreign keys off spender or cost centre —
-    # the row must survive whatever happens to them.
-    create_table :fusion_agent_token_spends, id: primary_key_type do |t|
-      t.references :spender, polymorphic: true, null: false, type: foreign_key_type
-      t.references :cost_center, polymorphic: true, type: foreign_key_type
-      t.string :provider, null: false
-      t.string :model, null: false
-      t.integer :input_tokens
-      t.integer :output_tokens
-      t.integer :cached_tokens
-      t.integer :cache_creation_tokens
-      t.integer :thinking_tokens
       t.timestamps
     end
 

@@ -9,8 +9,7 @@ class Fusion::Agent::RecordTest < ActiveSupport::TestCase
     announced = []
     ActiveSupport.on_load(:fusion_agent_record) { announced << self }
 
-    [ Fusion::Agent::Engagement, Fusion::Agent::Message, Fusion::Agent::ToolCall,
-      Fusion::Agent::LlmModel, Fusion::Agent::TokenSpend, Fusion::Agent::VideoAnalysis,
+    [ Fusion::Agent::Engagement, Fusion::Agent::Message, Fusion::Agent::VideoAnalysis,
       Fusion::Agent::Engagement::Failure, Fusion::Agent::Engagement::Conclusion,
       Fusion::Agent::Engagement::ChangeProposal ].each do |record_class|
       assert_includes announced, record_class

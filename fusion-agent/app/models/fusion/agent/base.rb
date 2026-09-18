@@ -1,7 +1,7 @@
 class Fusion::Agent::Base
   # A named agent: role, job, optional model, and a set of tools. Subclasses
-  # declare these with the DSL below; the agent configures a RubyLLM chat via
-  # Fusion::Agent::Engagement#apply_agent.
+  # declare these with the DSL below; from them the class composes a RubyLLM::Agent
+  # (ruby_llm_agent), which Fusion::Agent::Engagement#apply_agent applies to the turn.
   #
   # Where a subclass lives says who it belongs to:
   #
@@ -49,11 +49,48 @@ class Fusion::Agent::Base
     def output_edited_by(agent_class) = @output_editor = agent_class
 
     # Declare that this agent completes with the provider's web search available — for
-    # an agent whose job needs facts fresher than its training. The search rides the
-    # raw request (Fusion::Agent::Engagement#apply_agent), where it replaces the client tool
-    # list wholesale — so a searching agent declares no tools of its own, and
-    # apply_agent enforces that.
+    # an agent whose job needs facts fresher than its training. The composed
+    # RubyLLM::Agent adds the provider's server-side search tool; the agent may
+    # declare client tools as well.
     def searches_the_web = @searches_the_web = true
+
+    # Declare the shape of the agent's answer as a JSON schema (a Hash, or a
+    # Schematist::Schema). The provider constrains the reply to it, and
+    # Fusion::Agent::Message#parsed reads it back.
+    def answers_with_schema(schema) = declare { @answer_schema = schema }
+
+    # Declare how the model uses the agent's tools: `choice:` (:auto, :none,
+    # :required, or a tool name) and `calls:` (:many or :one).
+    def calls_tools(choice: nil, calls: nil)
+      unless choice.nil? || %i[auto none required].include?(choice) || choice.is_a?(String) || choice.is_a?(Class)
+        raise ArgumentError, "calls_tools choice: must be :auto, :none, :required, a tool name or a tool class, not #{choice.inspect}"
+      end
+      unless calls.nil? || %i[many one].include?(calls)
+        raise ArgumentError, "calls_tools calls: must be :many or :one, not #{calls.inspect}"
+      end
+
+      declare { @tool_options = { choice:, calls: }.compact }
+    end
+
+    # Declare provider prompt caching for the agent's turns, with the provider's
+    # options (`ttl:` for one).
+    def caches_prompt(**options) = declare { @prompt_caching = options }
+
+    # Declare the models a turn is retried on when its own fails; `on:` names the
+    # errors that trigger it (RubyLLM's default list otherwise).
+    def falls_back_to(*models, on: nil)
+      models = models.flatten
+      raise ArgumentError, "falls_back_to needs at least one model id" if models.empty?
+      unless models.all? { |model| model.is_a?(String) }
+        raise ArgumentError, "falls_back_to takes model ids, not #{models.inspect}"
+      end
+
+      declare { @fallbacks = { models: models, options: { on: on }.compact } }
+    end
+
+    # Declare extended thinking for the agent's turns, with the provider's
+    # options (`effort:`, `budget:`).
+    def thinks(**options) = declare { @thinking = options }
 
     # Declare that the first thing said to this agent gets researched: the statement
     # goes to the researcher in its own engagement and its own job, racing the first
@@ -189,6 +226,34 @@ class Fusion::Agent::Base
     end
 
     private
+      # RubyLLM validates thinking and caching when the agent is composed, so
+      # compose on each declaration: a bad one fails at class load, not on the
+      # first turn. The words RubyLLM checks only at request time are checked
+      # in their own declarations.
+      def declare
+        yield
+        @ruby_llm_agent = nil
+        compose_ruby_llm_agent
+      end
+
+      # The output budget is not declared here: Fusion::Agent.default_output_token_limit
+      # can change at runtime, and RubyLLM's max_output_tokens takes no block, so
+      # Fusion::Agent::Engagement#apply_agent sets it on each turn.
+      def compose_ruby_llm_agent
+        agent = self
+        Class.new(RubyLLM::Agent) do
+          inputs :engagement
+          instructions { agent.system_prompt_for(engagement) }
+          tools { agent.tools_for(engagement.engager) }
+          provider_tools { agent.searches_the_web? ? [ { name: :web_search, options: { max_uses: 5 } } ] : [] }
+          schema agent.answer_schema if agent.answer_schema
+          tool_options(**agent.tool_options) if agent.tool_options.present?
+          caching(**agent.prompt_caching) unless agent.prompt_caching.nil?
+          thinking(**agent.thinking) unless agent.thinking.nil?
+          fallbacks(*agent.fallbacks[:models], **agent.fallbacks[:options]) if agent.fallbacks
+        end
+      end
+
       # registered_tools may hold bare symbols — grants of engager-provided tools.
       # Resolve them to classes on first use (when providers and routes are loaded),
       # leaving the declaration record untouched.

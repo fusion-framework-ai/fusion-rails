@@ -7,6 +7,8 @@ require "rails/generators/testing/assertions"
 require "generators/fusion_agent/session_chat/session_chat_generator"
 
 class SessionChatGeneratorTest < Rails::Generators::TestCase
+  include GeneratorDestinationHelpers
+
   tests FusionAgent::SessionChatGenerator
   destination File.expand_path("../tmp/session_chat", __dir__)
 
@@ -110,12 +112,6 @@ class SessionChatGeneratorTest < Rails::Generators::TestCase
   end
 
   private
-    def write(path, content)
-      path = File.join(destination_root, path)
-      FileUtils.mkdir_p(File.dirname(path))
-      File.write(path, content)
-    end
-
     # The sessions controller as `fusion new` ships it.
     def scaffold_sessions_controller
       <<~RUBY

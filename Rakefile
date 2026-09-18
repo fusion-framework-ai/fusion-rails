@@ -20,6 +20,12 @@ Rake::TestTask.new("test:requests") do |t|
   t.test_files = FileList["test/requests/**/*_test.rb"]
 end
 
+# A command in another Gemfile's world: outside this process's bundle, in that
+# directory, failing the task when it fails.
+def unbundled_run(env, *command, chdir:)
+  Bundler.with_unbundled_env { system(env, *command, chdir: chdir, exception: true) }
+end
+
 # The generated-app suite. Once per run the gem's own template is applied with
 # `rails new` from this checkout and the app's own tests are run, the way railties
 # tests the Rails app generator (railties/test/isolation/abstract_unit.rb). The app
@@ -35,9 +41,7 @@ namespace :test do
     app = File.join(root, "tmp/fusion_app")
     database = ENV.fetch("DB", "sqlite3")
     env = { "BUNDLE_GEMFILE" => File.join(root, "test/app/Gemfile"), "FUSION_RAILS_PATH" => root }
-    run = ->(*command, chdir: root) do
-      Bundler.with_unbundled_env { system(env, *command, chdir: chdir, exception: true) }
-    end
+    run = ->(*command, chdir: root) { unbundled_run(env, *command, chdir: chdir) }
 
     rm_rf app
     mkdir_p File.dirname(app)
@@ -48,6 +52,17 @@ namespace :test do
     run.("bundle", "exec", "rails", "new", app, "-m", File.join(root, "lib/templates/fusion.rb"),
          "--database=#{database}", "--css=tailwind", "--force", "--no-rc")
     run.("bin/rails", "test", chdir: app)
+  end
+
+  # fusion-agent's own suite, on its own Gemfile in its own directory: the gem's
+  # Postgres-backed harness (see fusion-agent/test/test_helper.rb). Runs here so
+  # `rake` from the root exercises both gems, and in CI as its own job.
+  desc "Run fusion-agent's suite on its own Gemfile"
+  task :agent do
+    agent = File.join(__dir__, "fusion-agent")
+    env = { "BUNDLE_GEMFILE" => File.join(agent, "Gemfile") }
+    unbundled_run(env, "bundle", "install", "--quiet", chdir: agent)
+    unbundled_run(env, "bundle", "exec", "rake", "test", chdir: agent)
   end
 end
 

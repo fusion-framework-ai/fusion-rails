@@ -2,17 +2,25 @@
 
 require "rails/generators"
 require "rails/generators/active_record"
+require "generators/fusion_mention/fusion_mention_generator"
+require "generators/fusion_skills/install/install_generator"
+require "generators/ruby_llm/generator_helpers"
 
 module FusionAgent
   # Installs the agent capability the way Active Storage installs its own: the
   # models never land in the app tree (they autoload from the gem), the migration
-  # does — copied here and the app's thereafter. Everything else is the app-side
+  # does — copied here and the app's thereafter, after a migration for RubyLLM's
+  # own tables rendered from RubyLLM's template. Everything else is the app-side
   # surface a working agent layer needs: the seams initializer, the RubyLLM
-  # config, the model roster, the Tailwind safelist, and the skills.
+  # config, the Tailwind safelist, and the skills.
   #
   # Front door: `bin/rails fusion_agent:install`.
   class InstallGenerator < Rails::Generators::Base
     include ActiveRecord::Generators::Migration
+    include RubyLLM::Generators::GeneratorHelpers
+
+    RUBY_LLM_TEMPLATES = File.join(Gem.loaded_specs["ruby_llm"].full_gem_path,
+      "lib/generators/ruby_llm/install/templates")
 
     source_root File.expand_path("templates", __dir__)
 
@@ -28,6 +36,15 @@ module FusionAgent
       rails_command "active_storage:install"
     end
 
+    # RubyLLM's own template, so the schema matches the installed version. Before
+    # the agent tables, which reference the registry.
+    def copy_ruby_llm_records_migration
+      return if Dir.glob(File.join(destination_root, "db/migrate/*create_ruby_llm_records*")).any?
+
+      migration_template File.join(RUBY_LLM_TEMPLATES, "create_ruby_llm_records_migration.rb.tt"),
+        "db/migrate/create_ruby_llm_records.rb"
+    end
+
     def copy_migration
       migration_template "migration/create_fusion_agent_tables.rb.erb",
         "db/migrate/create_fusion_agent_tables.rb"
@@ -39,7 +56,7 @@ module FusionAgent
     def bring_mentions
       return if File.exist?(File.join(destination_root, "app/models/fusion/mention/token.rb"))
 
-      generate "fusion_mention"
+      invoke_sibling FusionMentionGenerator
     end
 
     def copy_initializers
@@ -56,23 +73,8 @@ module FusionAgent
       end
     end
 
-    def seed_model_roster
-      seeds = File.join(destination_root, "db/seeds.rb")
-      if File.exist?(seeds)
-        return if File.read(seeds).include?("Fusion::Agent::LlmModel")
-        append_to_file "db/seeds.rb", File.read(File.join(self.class.source_root, "seeds.rb"))
-      else
-        copy_file "seeds.rb", "db/seeds.rb"
-      end
-    end
-
-    def copy_model_fixture
-      copy_file "fixtures/llm_models.yml", "test/fixtures/fusion/agent/llm_models.yml"
-    end
-
-    # The suite's counterpart of the env keys: opening a conversation stamps a
-    # model, and RubyLLM checks a key exists before resolving one — without this,
-    # the first test that touches a conversation fails on missing credentials.
+    # RubyLLM checks that a provider key is configured before sending a request,
+    # cassette replay included.
     def stub_test_keys
       helper = File.join(destination_root, "test/test_helper.rb")
       unless File.exist?(helper)
@@ -115,12 +117,31 @@ module FusionAgent
     end
 
     def install_skills
-      generate "fusion_skills:install", "--force"
+      invoke_sibling FusionSkills::InstallGenerator, force: true
     end
 
     def report
-      say_status :next, "run bin/rails db:migrate && bin/rails db:seed, set ANTHROPIC_API_KEY, " \
+      say_status :next, "run bin/rails db:migrate, set ANTHROPIC_API_KEY, " \
         "then bin/rails generate fusion_agent:session_chat <resources> for a user chat", :green
     end
+
+    private
+      # The sibling generators this one leans on are file copiers, so they run in
+      # this process through Thor's invoke — the parent's shell, options (--pretend,
+      # --skip, --quiet) and destination reach them, and no Rails application is
+      # needed, which is what lets the whole install run under a generator test.
+      # `generate` shelled out to bin/rails instead, and aborted the install when
+      # the shell-out failed. A real install only: neither sibling is built to be
+      # revoked (the skills installer's revoke would take every gem's skills with
+      # it), the skills installer writes its manifest outside Thor's actions so
+      # --pretend would not hold it back, and `generate` reached them in neither
+      # case either.
+      def invoke_sibling(generator, **extra)
+        return unless behavior == :invoke && !options[:pretend]
+
+        # Thor takes the hash it is given in place of the parent's options, so the
+        # parent's are merged in by hand for --skip and --quiet to carry through.
+        invoke generator, [], options.to_h.merge(extra)
+      end
   end
 end

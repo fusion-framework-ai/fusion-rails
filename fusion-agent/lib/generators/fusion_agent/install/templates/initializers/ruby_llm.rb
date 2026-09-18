@@ -6,7 +6,5 @@ RubyLLM.configure do |config|
   # the fallback here is the app's own choice of house model.
   config.default_model = Rails.application.config.fusion_agent.default_model.presence || "claude-opus-5"
 
-  config.use_new_acts_as = true
-  config.model_registry_class = "Fusion::Agent::LlmModel"
   config.logger = Rails.logger
 end

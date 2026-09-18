@@ -1,11 +1,5 @@
 class Fusion::Agent::Message < Fusion::Agent::Record
-  include Fusion::Agent::TokenSpender
-
-  # The model association is named llm_model to match Fusion::Agent::Engagement's — the gem
-  # persists each message's model under the chat's association name.
-  acts_as_message chat_class: "Fusion::Agent::Engagement", chat_foreign_key: "chat_id",
-    tool_call_class: "Fusion::Agent::ToolCall", tool_calls_foreign_key: "message_id",
-    model: :llm_model, model_class: "Fusion::Agent::LlmModel", model_foreign_key: "model_id"
+  acts_as_message chat_class: "Fusion::Agent::Engagement", chat_foreign_key: "chat_id"
 
   has_many_attached :attachments
 
@@ -29,12 +23,6 @@ class Fusion::Agent::Message < Fusion::Agent::Record
   # buttons is already accounted for by the time its words land.
   after_create_commit :withdraw_outstanding_proposals, if: :user?
 
-  # The gem persists an assistant turn in two phases: an empty placeholder create,
-  # then one save! that lands the token counts and the model together — the moment
-  # the spend is known, and the commit this guard singles out.
-  after_save_commit :record_spend,
-    if: -> { assistant? && saved_change_to_input_tokens? && llm_model.present? }
-
   def user? = role.to_s == "user"
   def assistant? = role.to_s == "assistant"
 
@@ -52,12 +40,12 @@ class Fusion::Agent::Message < Fusion::Agent::Record
   # A message whose attachments are all video sends only its text: the attachment is
   # the ledger's reference to the evidence — agents reach footage through tools
   # (Fusion::Agent::VideoAnalyzable) — and without this the gem would download it to a
-  # tempfile and inline it base64 on every turn, hundreds of megabytes into a model
-  # that cannot accept it. Any other attachment mix flows exactly as the gem intends.
-  def extract_content
-    return super unless attachments.attached? && attachments.all? { |attachment| attachment.video? }
+  # tempfile and send it on every turn: hundreds of megabytes to a model that
+  # cannot accept it. Any other attachment mix is handled by RubyLLM as usual.
+  def extract_attachments
+    return [] if attachments.attached? && attachments.all? { |attachment| attachment.video? }
 
-    content
+    super
   end
 
   private
@@ -71,13 +59,5 @@ class Fusion::Agent::Message < Fusion::Agent::Record
 
     def withdraw_outstanding_proposals
       chat.change_proposals.live.each(&:withdraw!) if chat
-    end
-
-    def record_spend
-      record_token_spend!(provider: llm_model.provider, model: llm_model.model_id,
-        cost_center: chat&.cost_center,
-        input_tokens: input_tokens, output_tokens: output_tokens,
-        cached_tokens: cached_tokens, cache_creation_tokens: cache_creation_tokens,
-        thinking_tokens: thinking_tokens)
     end
 end

@@ -8,8 +8,12 @@ Rails.application.config.to_prepare do
   Fusion::Agent.default_tool_scope = ->(engager, model) { model.for_user(engager.user) }
 
   # Which bucket an engager's spend charges to when the engager doesn't say.
-  # Engagers that know better override #cost_center.
+  # Engagers that know better override #cost_center. Total a cost centre's spend
+  # with Fusion::Agent::Engagement.spend_for(cost_center).
   # Fusion::Agent.default_cost_center = ->(engager) { }
+
+  # The models this app offers, by RubyLLM model id. Nil offers the default only.
+  # Fusion::Agent.models = %w[claude-opus-5 claude-sonnet-5]
 
   # Extra URL options every generated proposal path needs (e.g. a tenant slug).
   # Fusion::Agent.default_tool_url_options = ->(engager) { {} }

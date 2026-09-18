@@ -1,5 +1,5 @@
 # Answers one question about a reply: does it engage with the message it answers?
-# Knows no domain — a message and a reply go in, YES or NO comes back — so any app
+# Knows no domain — a message and a reply go in, a verdict comes back — so any app
 # can engage it.
 #
 # Nobody calls it in conversation. Fusion::Agent::Engagement#generate_agent_response! runs it
@@ -12,12 +12,19 @@ class Fusion::Agent::Agents::ResponsivenessJudgeAgent < Fusion::Agent::Base
   has_role "You are a reviewer"
   has_job "judge whether a reply engages with the message it answers"
 
-  expects_output <<~OUTPUT
-    ONLY the word YES or the word NO. YES when the reply engages with the substance
-    of what the person said — even partially, even imperfectly. NO only when the
-    reply ignores them: it greets and restarts, asks for what they just gave, or
-    answers something they never said. When unsure, YES.
-  OUTPUT
+  additionally <<~RULES
+    The verdict is yes when the reply engages with the substance of what the person
+    said — even partially, even imperfectly. It is no only when the reply ignores
+    them: it greets and restarts, asks for what they just gave, or answers something
+    they never said. When unsure, yes.
+  RULES
+
+  answers_with_schema({
+    type: "object",
+    properties: { verdict: { type: "string", enum: %w[yes no] } },
+    required: %w[verdict],
+    additionalProperties: false
+  })
 
   class << self
     def model
