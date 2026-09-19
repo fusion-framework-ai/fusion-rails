@@ -73,7 +73,7 @@ in memory — its registry table only ever holds the models engagements use
 |---|---|
 | `include Fusion::Agent::Engagable` | `engage_agent!(AgentClass, with_message: …)` → an `Engagement` in the ledger |
 | `include Fusion::Agent::Conversational` | the above, plus a broadcast chat pane, `start_conversation!`, tool grants |
-| `include Fusion::Agent::VideoAnalyzable` | `analyze_video!(AgentClass, video: …)` → a `VideoAnalysis` in the ledger |
+| `include Fusion::Agent::VideoAnalyzable` | `analyze_video!(AgentClass, video: …)` → an `Engagement` whose reply is the analysis |
 | a `Fusion::Agent::Base` subclass | the persona: role, job, tools, budgets, schema, thinking, caching, fallbacks, editor/researcher pipelines — a `RubyLLM::Agent` composed from the declarations |
 
 The seams an app implements are declarations too: `Fusion::Agent.default_tool_scope`
@@ -93,8 +93,9 @@ An app installed on fusion-agent 0.1.x (RubyLLM 1.16) has a different schema:
 `fusion_agent_llm_models`, `fusion_agent_tool_calls` and `fusion_agent_token_spends`
 are gone, RubyLLM's own four tables arrive, engagements carry `ruby_llm_model_id`,
 `cancelled` and `cost_center`, and messages lose their model and token columns and
-gain `cache_until_here`, `server_tool_calls`, `raw_content` and `raw_reasoning`
-(the current install template is the reference for every column).
+gain `cache_until_here`, `server_tool_calls`, `raw_content`, `raw_reasoning`,
+`provider_file_id`, `provider_file_source` and `provider_file_expires_at` (the
+current install template is the reference for every column).
 There is no upgrade migration: nothing shipped on the old schema carried data
 worth keeping, so write one migration to the new shape (drop the three tables,
 render RubyLLM's records migration, alter the rest — or drop and re-run the

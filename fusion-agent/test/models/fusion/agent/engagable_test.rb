@@ -131,6 +131,16 @@ class Fusion::Agent::EngagableTest < ActiveSupport::TestCase
     Rails.application.config.fusion_agent.default_model = default
   end
 
+  # RubyLLM builds each message's attachments as it assembles a turn; a provider
+  # file the provider has reaped is sent as text only rather than failing the turn.
+  test "a message whose provider file has expired sends only its text" do
+    engagement = @engager.engage_agent!(ChatAgent)
+    message = engagement.messages.create!(role: :user, content: "Watch this",
+      provider_file_id: "files/gone", provider_file_source: "sha", provider_file_expires_at: 1.day.ago)
+
+    assert_empty message.extract_attachments
+  end
+
   test "an opening tool call the agent never declared is refused at the door" do
     error = assert_raises(ArgumentError) do
       @engager.engage_agent!(GreetingAgent, opening_with_tool_call: :farewell)

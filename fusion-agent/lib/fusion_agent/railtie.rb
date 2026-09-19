@@ -16,7 +16,6 @@ module FusionAgent
     config.fusion_agent = ActiveSupport::OrderedOptions.new
 
     initializer "fusion_agent.defaults" do |app|
-      app.config.fusion_agent.gemini_api_key ||= ENV["GEMINI_API_KEY"]
       # The model engagements fall back to when neither the engagement nor the agent
       # chooses one — also what the library's own agents (researcher, judge, editor)
       # pin themselves to.

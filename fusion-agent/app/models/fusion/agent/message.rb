@@ -37,16 +37,24 @@ class Fusion::Agent::Message < Fusion::Agent::Record
   # merged flow.
   def to_partial_path = "fusion/agent/messages/message"
 
-  # A message whose attachments are all video sends only its text: the attachment is
-  # the ledger's reference to the evidence — agents reach footage through tools
-  # (Fusion::Agent::VideoAnalyzable) — and without this the gem would download it to a
-  # tempfile and send it on every turn: hundreds of megabytes to a model that
-  # cannot accept it. Any other attachment mix is handled by RubyLLM as usual.
+  # A message with a provider file sends that (RubyLLM persists no provider-file
+  # attachment of its own), or only its text once the provider has reaped the file.
+  # A message whose attachments are all video sends only its
+  # text: the attachment is the ledger's reference to the evidence — agents reach
+  # footage through Fusion::Agent::VideoAnalyzable — and without this the gem would
+  # download it to a tempfile and send it on every turn. Any other attachment mix is
+  # handled by RubyLLM as usual.
   def extract_attachments
+    return [] if provider_file? && provider_file_expired?
+    return [ RubyLLM::Attachment.new(RubyLLM::UploadedFile.find(provider_file_id, provider: chat.provider.to_sym)) ] if provider_file?
     return [] if attachments.attached? && attachments.all? { |attachment| attachment.video? }
 
     super
   end
+
+  # Guarded: an app installed before these columns existed has messages without them.
+  def provider_file? = has_attribute?(:provider_file_id) && provider_file_id.present?
+  def provider_file_expired? = provider_file_expires_at.present? && provider_file_expires_at <= 1.minute.from_now
 
   private
     def touch_engagement

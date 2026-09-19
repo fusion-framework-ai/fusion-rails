@@ -35,6 +35,12 @@ class CreateFusionAgentTables < ActiveRecord::Migration[<%= ActiveRecord::Migrat
       t.json :raw_content
       t.json :raw_reasoning
       t.string :finish_reason
+      # A file at the provider (its Files API) sent in place of an attachment:
+      # video analysis uploads the footage once and sends its reference. The
+      # source is the footage's checksum, so a retry reuses the same footage's upload.
+      t.string :provider_file_id
+      t.string :provider_file_source
+      t.datetime :provider_file_expires_at
       t.timestamps
 
       t.index :role
@@ -62,17 +68,6 @@ class CreateFusionAgentTables < ActiveRecord::Migration[<%= ActiveRecord::Migrat
       t.string :proposing, null: false
       t.references :subject, polymorphic: true, type: foreign_key_type
       t.string :outcome
-      t.timestamps
-    end
-
-    create_table :fusion_agent_video_analyses, id: primary_key_type do |t|
-      t.references :analyzable, polymorphic: true, null: false, type: foreign_key_type
-      t.string :agent_type, null: false
-      t.string :status, null: false, default: "pending"
-      t.json :response
-      t.text :error
-      t.integer :duration_seconds
-      t.string :upload_reference
       t.timestamps
     end
   end

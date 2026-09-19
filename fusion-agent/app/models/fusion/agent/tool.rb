@@ -101,8 +101,8 @@ class Fusion::Agent::Tool < RubyLLM::Tool
     end
 
     # Every tool answers the model with a serializable result, never an exception:
-    # domain refusals and the video pipeline's taxonomy become { error: } payloads the
-    # agent can reason about (transient ones invite one retry); genuine bugs still raise.
+    # domain refusals and the video pipeline's errors become { error: } payloads the
+    # agent can reason about; genuine bugs still raise.
     def guarding
       yield.as_json
     rescue ArgumentError => error
@@ -111,8 +111,6 @@ class Fusion::Agent::Tool < RubyLLM::Tool
       { error: error.record.errors.full_messages }
     rescue ActiveRecord::RecordNotFound
       { error: "No record with that id is visible to this user" }
-    rescue Fusion::Agent::VideoAnalysisAgent::RetryableError => error
-      { error: error.message, transient: true }
     rescue Fusion::Agent::VideoAnalysisAgent::Error => error
       { error: error.message }
     end
