@@ -9,9 +9,9 @@ module FusionUuidKeys
   #
   # Mirrors the mechanism Basecamp/37signals use in Fizzy, adapted for Postgres'
   # native uuid column type. The user_default fires through ActiveRecord's
-  # attribute layer, so it covers .create / .save AND insert_all / upsert_all.
-  # It does not cover raw connection.execute("INSERT …") — anything bypassing
-  # AR entirely will still need to supply an id.
+  # attribute layer, so it covers .create / .save. BulkInsertDefault covers
+  # insert_all / upsert_all, which bypass that layer. Raw connection.execute("INSERT …")
+  # still needs to supply an id.
   #
   # When Postgres 18's native uuidv7() function is available app-wide, this
   # module can be retired in favour of a DB-side `default: -> { "uuidv7()" }`
