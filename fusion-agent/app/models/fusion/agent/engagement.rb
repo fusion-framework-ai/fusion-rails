@@ -232,13 +232,6 @@ class Fusion::Agent::Engagement < Fusion::Agent::Record
     touch
   end
 
-  def generate_agent_response
-    generate_agent_response!
-  rescue *TURN_ERRORS => error
-    record_failure(error)
-    nil
-  end
-
   # The conversation's end is a decision, not a derived state — the user could always
   # say more, so a party (the agent, the budget, the user) has to declare it over. The
   # Conclusion record carries when and why. It is a declaration, not a lock: the UI

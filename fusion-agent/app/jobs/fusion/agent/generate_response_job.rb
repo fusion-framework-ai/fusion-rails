@@ -5,7 +5,7 @@ class Fusion::Agent::GenerateResponseJob < ApplicationJob
   # idempotent, so two turns of one conversation must never race — and under a shared
   # key when the agent declares one (Fusion::Agent::Base.limits_concurrency): agents whose
   # tools run ffmpeg and provider uploads serialize globally instead.
-  limits_concurrency to: 1,
+  limits_concurrency to: 1, group: "fusion_agent_turns",
     key: ->(engagement) { engagement.agent_class.concurrency_key || engagement.id }
 
   # RubyLLM already retries transient HTTP errors within a single turn. Generating a

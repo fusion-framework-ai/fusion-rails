@@ -71,7 +71,7 @@ class MoneyTest < ActiveSupport::TestCase
     assert_instance_of Money::Sum, result
     assert_equal Money.new(15, 'USD'), result
   end
-  
+
   test "+ nil returns the original" do
     result = Money.new(10, 'USD') + nil
     assert_equal Money.new(10, 'USD'), result
@@ -101,6 +101,23 @@ class MoneyTest < ActiveSupport::TestCase
     converted = result.to_money(target_currency: 'USD', rates: { 'GBP' => '1.25' })
 
     assert_equal Money.new(22.5, 'USD'), converted
+  end
+
+  test 'sum adds a list of money' do
+    prices = [Money.new(10, 'USD'), Money.new(5, 'USD')]
+
+    assert_equal Money.new(15, 'USD'), prices.sum
+    assert_equal Money.new(15, 'USD'), prices.sum(&:itself)
+  end
+
+  test 'sum keeps one amount for each currency' do
+    total = [Money.new(10, 'USD'), Money.new(5, 'GBP')].sum
+
+    assert_equal({ 'USD' => BigDecimal('10'), 'GBP' => BigDecimal('5') }, total.amounts)
+  end
+
+  test 'a number other than zero cannot be added to money' do
+    assert_raises(TypeError) { 5 + Money.new(10, 'USD') }
   end
 
   test '+ raises TypeError for non-Money' do

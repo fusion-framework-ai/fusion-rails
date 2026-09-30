@@ -122,6 +122,16 @@ class Money::SumTest < ActiveSupport::TestCase
     assert_equal({ 'USD' => BigDecimal('5') }, sum.amounts)
   end
 
+  test 'sum adds a list of sums' do
+    sums = [Money.new(10, 'USD') + Money.new(5, 'GBP'), Money.new(1, 'USD') + Money.new(1, 'GBP')]
+
+    assert_equal({ 'USD' => BigDecimal('11'), 'GBP' => BigDecimal('6') }, sums.sum.amounts)
+  end
+
+  test 'a number other than zero cannot be added to a sum' do
+    assert_raises(TypeError) { 5 + Money::Sum.new('USD' => BigDecimal('10')) }
+  end
+
   test '+ raises TypeError for non-Money/Sum' do
     sum = Money::Sum.new('USD' => BigDecimal('10'))
     assert_raises(TypeError) { sum + 5 }

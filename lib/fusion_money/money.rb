@@ -42,6 +42,13 @@ class Money
     Money.new(amount * other, currency)
   end
 
+  # sum starts from 0, so 0 + money has to work for line_items.sum(&:price).
+  def coerce(other)
+    raise TypeError, "#{other.class} can't be coerced into Money" unless other.is_a?(Numeric) && other.zero?
+
+    [Money::Sum.new, self]
+  end
+
   def <=>(other)
     if other.is_a?(Money::Sum)
       begin

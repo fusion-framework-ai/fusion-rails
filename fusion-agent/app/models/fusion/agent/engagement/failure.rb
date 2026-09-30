@@ -13,6 +13,6 @@ class Fusion::Agent::Engagement::Failure < Fusion::Agent::Record
   # again writes a fresh unstamped row, so the error comes back.
   def retry!
     update!(retried_at: Time.current)
-    engagement.generate_agent_response_later
+    engagement.retry_turn_later
   end
 end

@@ -33,6 +33,12 @@ class Money::Sum
     end
   end
 
+  def coerce(other)
+    raise TypeError, "#{other.class} can't be coerced into Money" unless other.is_a?(Numeric) && other.zero?
+
+    [Money::Sum.new, self]
+  end
+
   def to_money(target_currency: nil, rates: nil)
     if amounts.size == 1
       currency, amount = amounts.first
