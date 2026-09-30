@@ -11,6 +11,10 @@ module FusionMoney
       require 'rails/generators/generated_attribute'
       require 'fusion_money/generated_attribute'
       Rails::Generators::GeneratedAttribute.singleton_class.prepend(FusionMoney::GeneratedAttribute)
+      Rails::Generators::GeneratedAttribute.prepend(FusionMoney::MoneyAttribute)
+
+      require 'rails/generators/active_record/model/model_generator'
+      FusionMoney::ModelGenerator.install(ActiveRecord::Generators::ModelGenerator)
     end
   end
 end
