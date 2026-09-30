@@ -115,6 +115,13 @@ class Money::SumTest < ActiveSupport::TestCase
     refute_equal Money.new(10, 'USD'), sum
   end
 
+test 'comparing a multi-currency sum raises CurrencyMismatchError' do
+  sum = Money.new(10, 'USD') + Money.new(5, 'GBP')
+
+  assert_raises(Money::CurrencyMismatchError) { sum > Money.new(1, 'USD') }
+  assert_raises(Money::CurrencyMismatchError) { Money.new(1, 'USD') > sum }
+end
+
   test 'zeroed-out currencies are stripped' do
     sum = Money.new(5, 'USD') + Money.new(5, 'GBP') - Money.new(5, 'GBP')
 

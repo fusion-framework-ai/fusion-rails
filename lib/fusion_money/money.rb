@@ -49,17 +49,22 @@ class Money
     [Money::Sum.new, self]
   end
 
+  # Comparable turns <=> into <, >, between? and sort. Two currencies have no order,
+  # so comparing them raises CurrencyMismatchError, not the ArgumentError Comparable
+  # gives for nil. == is the exception: two currencies are unequal, never an error.
   def <=>(other)
-    if other.is_a?(Money::Sum)
-      begin
-        other = other.to_money
-      rescue Money::CurrencyMismatchError
-        return nil
-      end
-    end
-    return nil unless other.is_a?(Money) && currency == other.currency
+    other = other.to_money if other.is_a?(Money::Sum)
+    return nil unless other.is_a?(Money)
+    raise CurrencyMismatchError, "#{currency} cannot be compared with #{other.currency}" unless currency == other.currency
 
     amount <=> other.amount
+  end
+
+  def ==(other)
+    other = other.to_money if other.is_a?(Money::Sum)
+    other.is_a?(Money) && currency == other.currency && amount == other.amount
+  rescue CurrencyMismatchError
+    false
   end
 
   def eql?(other)

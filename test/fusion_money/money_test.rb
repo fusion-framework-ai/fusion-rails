@@ -22,9 +22,16 @@ class MoneyTest < ActiveSupport::TestCase
     assert_equal Money.new(100, 'USD'), Money.new(100, 'USD')
   end
 
-  test 'not comparable with different currencies' do
-    assert_nil Money.new(100, 'USD') <=> Money.new(100, 'GBP')
-  end
+test 'comparing different currencies raises CurrencyMismatchError' do
+  assert_raises(Money::CurrencyMismatchError) { Money.new(100, 'USD') <=> Money.new(100, 'GBP') }
+  assert_raises(Money::CurrencyMismatchError) { Money.new(100, 'USD') < Money.new(100, 'GBP') }
+  assert_raises(Money::CurrencyMismatchError) { [Money.new(100, 'USD'), Money.new(100, 'GBP')].max }
+end
+
+test 'different currencies are unequal, and not an error' do
+  assert_not_equal Money.new(100, 'USD'), Money.new(100, 'GBP')
+  assert_not_equal Money.new(100, 'USD'), 100
+end
 
   test 'to_s formats with symbol' do
     assert_equal '$100', Money.new(100, 'USD').to_s

@@ -70,8 +70,6 @@ class Money::Sum
 
   def <=>(other)
     to_money <=> other
-  rescue Money::CurrencyMismatchError
-    nil
   end
 
   def to_s
