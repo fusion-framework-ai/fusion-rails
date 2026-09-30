@@ -1,7 +1,5 @@
 class Change < ApplicationRecord
-  skip_callback :create, :after, :record_create_change
-  skip_callback :update, :after, :record_update_change
-  skip_callback :destroy, :after, :record_destroy_change
+  skip_change_tracking
 
   belongs_to :record, polymorphic: true
   belongs_to :user, optional: true
@@ -27,6 +25,27 @@ class Change < ApplicationRecord
     return probe.to_s if probe.is_a?(FusionPolicy::ForbiddenField)
 
     encrypted?(klass, field) ? klass.type_for_attribute(field).deserialize(stored) : stored
+  end
+
+  # The changes as the log shows them. A money attribute is logged as its two columns,
+  # price_amount and price_currency, and reads as one amount, £1,300 → €1,450, the way
+  # the record shows it. A change logged with one column and not the other reads as it is.
+  def presented_changes
+    klass = record&.class || record_type.safe_constantize
+    return record_changes unless klass.respond_to?(:reflect_on_all_aggregations)
+
+    presented = record_changes.dup
+    klass.reflect_on_all_aggregations.each do |aggregation|
+      next unless aggregation.klass == Money
+
+      columns = aggregation.options[:mapping].to_h.invert
+      amount_column, currency_column = columns["amount"], columns["currency"]
+      next unless presented.key?(amount_column) && presented.key?(currency_column)
+
+      amounts, currencies = presented.delete(amount_column), presented.delete(currency_column)
+      presented[aggregation.name.to_s] = amounts.zip(currencies).map { |amount, currency| Money.new(amount, currency).to_s }
+    end
+    presented
   end
 
   private

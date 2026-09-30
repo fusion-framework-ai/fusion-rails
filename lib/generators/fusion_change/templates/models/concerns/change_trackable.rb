@@ -9,6 +9,15 @@ module ChangeTrackable
     after_destroy :record_destroy_change
   end
 
+  class_methods do
+    # For a model whose changes are not worth a log, such as the log itself.
+    def skip_change_tracking
+      skip_callback :create, :after, :record_create_change
+      skip_callback :update, :after, :record_update_change
+      skip_callback :destroy, :after, :record_destroy_change
+    end
+  end
+
   private
 
   def record_create_change
@@ -19,7 +28,7 @@ module ChangeTrackable
     changes = saved_changes.except("updated_at").reject { |_, (old_val, new_val)| old_val.to_s == new_val.to_s }
     return if changes.empty?
 
-    change_log.create!(user: Current.user, action: "updated", record_changes: tracked(changes))
+    change_log.create!(user: Current.user, action: "updated", record_changes: tracked(with_currencies(changes)))
   end
 
   def record_destroy_change
@@ -44,6 +53,26 @@ module ChangeTrackable
       end
     end
   end
+
+# A money attribute is two columns. A change to one is logged with the other, so the
+# log can show the amount with its currency as it stood at the time.
+def with_currencies(changes)
+  money_columns.each do |amount_column, currency_column|
+    [ [ amount_column, currency_column ], [ currency_column, amount_column ] ].each do |changed, other|
+      changes[other] = [ self[other], self[other] ] if changes.key?(changed) && !changes.key?(other)
+    end
+  end
+  changes
+end
+
+def money_columns
+  return [] unless self.class.respond_to?(:reflect_on_all_aggregations)
+
+  self.class.reflect_on_all_aggregations.select { |aggregation| aggregation.klass == Money }.map do |aggregation|
+    columns = aggregation.options[:mapping].to_h.invert
+    [ columns["amount"], columns["currency"] ]
+  end
+end
 
   def encrypted_attribute_names
     Array(self.class.encrypted_attributes).map(&:to_s)

@@ -19,7 +19,7 @@
         <span><%= change.action %> <%= time_ago_in_words(change.created_at) %> ago</span>
       </p>
       <% unless %w[created destroyed].include?(change.action) %>
-        <% change.record_changes.each do |field, (old_val, new_val)| %>
+        <% change.presented_changes.each do |field, (old_val, new_val)| %>
           <p class="mt-0.5 text-sm opacity-70">
             <%= field.humanize %>
             <del><%= change.value_for(field, old_val) %></del>

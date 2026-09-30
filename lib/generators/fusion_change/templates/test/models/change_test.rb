@@ -46,6 +46,13 @@ class ChangeTest < ActiveSupport::TestCase
     assert_equal "[restricted]", entry.value_for("code", logged, viewer: users(:admin))
   end
 
+  test "a model that skips change tracking logs nothing of its own" do
+    # One row for the change, and none for the creation of that row.
+    assert_difference "Change.count", 1 do
+      Change.create!(record: @passcode, action: "updated", record_changes: {})
+    end
+  end
+
   test "a value logged before its column was encrypted still reads" do
     legacy = Change.create!(record: @passcode, action: "updated", record_changes: { "code" => [ "111111", "222222" ] })
     assert_equal "222222", legacy.value_for("code", "222222", viewer: users(:admin))
