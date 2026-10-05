@@ -36,6 +36,17 @@ class SessionChatGeneratorTest < Rails::Generators::TestCase
     end
   end
 
+  test "the chat page wears the application's chrome: one layout call, for every action" do
+    write "app/controllers/sessions_controller.rb", scaffold_sessions_controller
+
+    run_generator
+
+    assert_file "app/controllers/sessions_controller.rb" do |controller|
+      assert_equal 1, controller.scan(/^\s*layout /).length
+      assert_match(/layout -> \{ action_name == "show" \? "auto" : "auth" \}/, controller)
+    end
+  end
+
   test "an unqualified allow_unauthenticated_access gets an unqualified exemption" do
     write "app/controllers/sessions_controller.rb",
       scaffold_sessions_controller.sub("allow_unauthenticated_access only: %i[ new create ]", "allow_unauthenticated_access")

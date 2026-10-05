@@ -63,6 +63,11 @@ module FusionAgent
       content = File.read(controller)
       return if content.include?("start_conversation!")
 
+      # fusion_user gave the controller `layout "auth", only: %i[ new create ]`. A
+      # second layout call replaces the first, so with that line left in place the
+      # chat page would fall to the application layout; the lambda below covers both.
+      gsub_file "app/controllers/sessions_controller.rb", /^[ \t]*layout "auth", only: %i\[ new create \]\n/, ""
+
       inject_into_file "app/controllers/sessions_controller.rb",
         after: "class SessionsController < ApplicationController\n" do
         <<-RUBY
