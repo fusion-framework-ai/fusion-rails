@@ -83,7 +83,7 @@ class Money
     negative = amount.negative?
     whole, decimal = amount.abs.to_s('F').split('.')
     formatted = whole.reverse.gsub(/(\d{3})(?=\d)/, '\\1,').reverse
-    formatted = "#{formatted}.#{decimal}" if decimal && decimal != '0'
+    formatted = "#{formatted}.#{decimal.ljust(2, '0')}" if decimal && decimal != '0'
     "#{'−' if negative}#{prefix}#{formatted}"
   end
 

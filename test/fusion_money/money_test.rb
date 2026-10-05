@@ -39,6 +39,12 @@ end
     assert_equal '€50,000', Money.new(50_000, 'EUR').to_s
   end
 
+  test 'to_s shows a fractional amount to two places' do
+    assert_equal '$12.50', Money.new(12.5, 'USD').to_s
+    assert_equal '$8.05', Money.new(8.05, 'USD').to_s
+    assert_equal '$12', Money.new(12, 'USD').to_s
+  end
+
   test 'to_s with unknown currency uses code prefix' do
     assert_equal 'CHF 100', Money.new(100, 'CHF').to_s
   end
