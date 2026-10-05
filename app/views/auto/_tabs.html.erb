@@ -1,16 +1,20 @@
+<%# A replaced page picks its tabs: render "tabs", only: %i[change_log approvals]. The
+    associations come in the order given, and the Details tab is left out. %>
+<% associations = local_assigns[:only] ? Array(only).filter_map { |name| viewable_has_many_associations.find { it.name == name.to_sym } } : viewable_has_many_associations %>
+<% details = local_assigns[:only].nil? && (key_info_provided? || field_groups_provided?) %>
 <div class="mt-8" data-controller="tabs">
   <div class="border-b border-base-300 mb-4">
     <div class="flex flex-wrap gap-1 -mb-px" role="tablist">
-      <% if key_info_provided? || field_groups_provided? %>
+      <% if details %>
         <%= tab_button label: "Details" %>
       <% end %>
-      <% viewable_has_many_associations.each do |association| %>
+      <% associations.each do |association| %>
         <%= tab_button label: display_name_for(association.klass).pluralize, badge: number_with_delimiter(association_count_for(resource, association)) %>
       <% end %>
     </div>
   </div>
 
-  <% if key_info_provided? || field_groups_provided? %>
+  <% if details %>
     <div id="tab-details" data-tabs-target="panel" class="hidden pt-8">
       <% if field_groups_provided? %>
         <div class="space-y-8">
@@ -26,7 +30,7 @@
     </div>
   <% end %>
 
-  <% viewable_has_many_associations.each do |association| %>
+  <% associations.each do |association| %>
     <%= render "child_tab", association: association %>
   <% end %>
 </div>
