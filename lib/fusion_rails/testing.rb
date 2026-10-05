@@ -11,3 +11,4 @@
 require "fusion_rails/testing/form_assertions"
 require "fusion_rails/testing/link_assertions"
 require "fusion_rails/testing/page_assertions"
+require "fusion_rails/testing/sign_in"
