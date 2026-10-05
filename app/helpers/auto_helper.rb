@@ -79,9 +79,10 @@ module AutoHelper
   end
 
   # Whether the controller draws this action at all. `only:` narrows the routes,
-  # so a button offering an action outside that list would link nowhere.
+  # and a hand-written controller has only the actions it defines, so a button
+  # offering another action would link nowhere.
   def auto_action?(action)
-    actions = controller.class.try(:auto_actions)
+    actions = controller.class.try(:offered_actions)
     actions.nil? || actions.include?(action)
   end
 
@@ -190,7 +191,12 @@ module AutoHelper
     ]
   end
 
+  # The name the page calls a model: the rendering controller's own when the model
+  # is its own (an overdue invoice on the overdue invoices page), else the name its
+  # auto controller gave it, else the model's.
   def display_name_for(klass)
+    return controller.class.display_name if controller.class.try(:model) == klass && controller.class.display_name
+
     AutoController.controller_for_model(klass)&.display_name || klass.model_name.human
   end
 

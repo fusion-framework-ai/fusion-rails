@@ -2,6 +2,8 @@ class AutoController
   module Parameterizable
     extend ActiveSupport::Concern
 
+    RESOURCE_ACTIONS = %i[ index show new create edit update destroy ].freeze
+
     included do
       @sidebar_controllers = []
 
@@ -25,14 +27,20 @@ class AutoController
       class_attribute :ignore_belongs_to, instance_writer: false, default: []
       class_attribute :searchable, instance_writer: false, default: false
       class_attribute :scoped_views, instance_writer: false, default: false
-      # nil means the full seven. A list restricts both the routes drawn and the
-      # buttons offered — a view that linked to an undrawn action would raise.
+      # nil means every action the controller defines. A list restricts both the
+      # routes drawn and the buttons offered — a view that linked to an undrawn
+      # action would raise.
       class_attribute :auto_actions, instance_writer: false, default: nil
       # nil means HTML only. :simple answers JSON on the same routes (see Api).
       class_attribute :api, instance_writer: false, default: nil
     end
 
     class_methods do
+      # The actions the pages may offer a button for.
+      def offered_actions
+        auto_actions || action_methods.map(&:to_sym) & RESOURCE_ACTIONS
+      end
+
       def allow_unauthenticated=(actions)
         allow_unauthenticated_access only: actions if actions.present?
       end

@@ -8,6 +8,26 @@ class AutoController
                     :record_path_for
     end
 
+    class_methods do
+      # A controller of the app's own that renders the auto views. It takes the
+      # options of has_auto_controller; the actions it offers are the ones it
+      # defines, unless `only:` says otherwise.
+      def has_auto_views(model:, name: nil, only: nil, sidebar: true, **options)
+        include AutoController::Parameterizable
+        layout "auto"
+
+        self.model = model
+        self.display_name = name
+        self.auto_actions = only&.map(&:to_sym)
+        self.sidebar = sidebar
+        options.each do |option, value|
+          raise ArgumentError, "#{self.name}: has_auto_views takes no #{option}: option" unless respond_to?(:"#{option}=")
+
+          public_send(:"#{option}=", option == :includes ? Array.wrap(value) : value)
+        end
+      end
+    end
+
     private
 
     def _prefixes
