@@ -12,21 +12,22 @@ module Auto
       @introspection = ModelIntrospection.for(record.class)
     end
 
+    # The first column is the row's header cell; what goes in it is decided the
+    # same way as any other column, so a foreign key there names the record and
+    # a badge there is a badge.
     def render
       if introspection.attachment_for(attribute_name)
         attachment_cell
       elsif restricted?(value)
         restricted_cell(value)
-      elsif first_column?
-        content_tag(:th, value.present? ? value : "—", class: "font-medium")
       elsif (association = introspection.belongs_to_for(attribute_name))
         association_cell(association)
       elsif (polymorphic = introspection.polymorphic_for(attribute_name))
         polymorphic_cell(polymorphic)
       elsif value.present? && render_as_badge?(record.class, attribute_name)
-        content_tag(:td, badge(value.to_s.titleize, color: status_color(record.class, value)))
+        cell(badge(value.to_s.titleize, color: status_color(record.class, value)))
       elsif value.present?
-        content_tag(:td, truncate(value.to_s, length: 100))
+        cell(first_column? ? value : truncate(value.to_s, length: 100))
       else
         empty_cell
       end
@@ -45,7 +46,7 @@ module Auto
       return restricted_cell(related) if restricted?(related)
 
       if related
-        content_tag(:td, related.public_send(ModelIntrospection.display_method(association.klass)))
+        cell(related.public_send(ModelIntrospection.display_method(association.klass)))
       else
         empty_cell
       end
@@ -58,8 +59,7 @@ module Auto
 
       display = related.public_send(ModelIntrospection.display_method(related.class))
       path = auto_record_path(related)
-      cell = path ? link_to(display, path, class: "link", onclick: "event.stopPropagation()") : display
-      content_tag(:td, cell)
+      cell(path ? link_to(display, path, class: "link", onclick: "event.stopPropagation()") : display)
     end
 
     # The row itself is a link (auto/_table), so the download stops the click from
@@ -76,7 +76,15 @@ module Auto
     end
 
     def empty_cell
-      content_tag(:td, "—", class: "text-base-content/50")
+      cell("—", muted: true)
+    end
+
+    def cell(content, muted: false)
+      if first_column?
+        content_tag(:th, content, class: muted ? "text-base-content/50" : "font-medium")
+      else
+        content_tag(:td, content, class: ("text-base-content/50" if muted))
+      end
     end
 
   end
