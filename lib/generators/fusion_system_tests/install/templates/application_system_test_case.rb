@@ -15,6 +15,9 @@ class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
     playwright_cli_executable_path: Rails.root.join("node_modules/.bin/playwright").to_s
   }
 
+  # Icon-only buttons are named by aria-label, so click_on "New client" finds them.
+  Capybara.enable_aria_label = true
+
   include SystemSessionTestHelper
   include ActionView::RecordIdentifier
 end

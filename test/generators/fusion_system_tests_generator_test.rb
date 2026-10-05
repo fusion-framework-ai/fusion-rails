@@ -30,6 +30,7 @@ class FusionSystemTestsGeneratorTest < Rails::Generators::TestCase
     refute_match(/selenium-webdriver/, read("Gemfile"))
     assert_file "test/system/application_system_test_case.rb", /driven_by :playwright/
     assert_file "test/system/application_system_test_case.rb", /playwright_cli_executable_path/
+    assert_file "test/system/application_system_test_case.rb", /Capybara.enable_aria_label = true/
     assert_file "test/test_helpers/system_session_test_helper.rb", /def sign_in_as/
   end
 
