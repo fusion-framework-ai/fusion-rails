@@ -3,10 +3,13 @@
 module FusionRails
   module Testing
     module PageAssertions
-      # A successful response headed by the title, and optionally carrying a link.
+      # A successful response headed by the title, and optionally carrying a link. An
+      # index heads itself with the title and a count badge, so a title given as a
+      # string matches with or without the count after it.
       def assert_response_success(with_title:, and_link: nil, to: nil)
         assert_response :success
-        assert_select "h1", text: with_title
+        title = with_title.is_a?(String) ? /\A\s*#{Regexp.escape(with_title)}(\s+[\d,]+)?\s*\z/ : with_title
+        assert_select "h1", text: title
         assert_link and_link, to: to if and_link
       end
 

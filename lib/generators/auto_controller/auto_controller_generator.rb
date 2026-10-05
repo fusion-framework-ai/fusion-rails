@@ -49,6 +49,18 @@ class AutoControllerGenerator < Rails::Generators::Base
     copy_file "helpers/application_helper.rb", dest
   end
 
+  # The page assertions read the markup these views emit, so the views bring them:
+  # one require in the test helper, once.
+  def require_page_assertions
+    helper = File.join(destination_root, "test/test_helper.rb")
+    return unless File.exist?(helper)
+    return if File.read(helper).include?('require "fusion_rails/testing"')
+
+    append_to_file "test/test_helper.rb", %(
+require "fusion_rails/testing"
+)
+  end
+
   def inject_has_auto_controller
     inject_into_class "app/models/application_record.rb", "ApplicationRecord", "  include AutoControllable\n" unless File.read(File.join(destination_root, "app/models/application_record.rb")).include?("AutoControllable")
   end
