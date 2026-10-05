@@ -177,6 +177,7 @@ module FusionAgent
     # through the whole machine (no key needed); the round trip runs this
     # app's own journey live, behind ANTHROPIC_API_KEY.
     def copy_agent_turn_test
+      require_conversation_helpers
       copy_file "test/system/agent_turn_test.rb", "test/system/agent_turn_test.rb"
       copy_file "test/vcr_cassettes/fusion_agent/canary.yml",
         "test/vcr_cassettes/fusion_agent/canary.yml"
@@ -224,6 +225,19 @@ module FusionAgent
     end
 
     private
+      # The shipped tests speak to the pane through submit_agent_message and
+      # assert_agent_response_contains, which come from the gem: one require in the
+      # test helper, once.
+      def require_conversation_helpers
+        helper = File.join(destination_root, "test/test_helper.rb")
+        return unless File.exist?(helper)
+        return if File.read(helper).include?('require "fusion_agent/testing"')
+
+        append_to_file "test/test_helper.rb", %(
+require "fusion_agent/testing"
+)
+      end
+
       # The attribute the round trip edits: a plain string the resource's own form
       # permits — the same filter that bounds what a proposal can pre-fill. A
       # contact-shaped field first, so the recorded journey reads like a real edit.

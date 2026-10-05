@@ -84,6 +84,20 @@ class SessionChatGeneratorTest < Rails::Generators::TestCase
     end
   end
 
+  test "requires the conversation helpers in the test helper, once" do
+    write "app/controllers/sessions_controller.rb", scaffold_sessions_controller
+    write "test/test_helper.rb", "require \"rails/test_help\"\n"
+
+    run_generator
+    run_generator
+
+    assert_file "test/test_helper.rb" do |helper|
+      assert_equal 1, helper.scan('require "fusion_agent/testing"').size
+    end
+    assert_file "test/system/agent_turn_test.rb", /submit_agent_message "Reply with the single word CANARY."/
+    assert_file "test/system/agent_turn_test.rb", /assert_agent_response_contains "CANARY"/
+  end
+
   test "puts the provider key beside the system-test env in CI once the round trip is in, once" do
     write "app/controllers/sessions_controller.rb", scaffold_sessions_controller
     write "test/system/assistant_round_trip_test.rb", "# the journey\n"

@@ -6,8 +6,6 @@ require_relative "application_system_test_case"
 # nothing recorded: the journey is the app's own and a cassette of it goes stale
 # with the app. Skipped where ANTHROPIC_API_KEY is not set.
 class AssistantRoundTripTest < ApplicationSystemTestCase
-  include ActiveJob::TestHelper
-
   test "ask, update, save, and follow the chip" do
     skip "set ANTHROPIC_API_KEY to run the live round trip" if ENV["ANTHROPIC_API_KEY"].blank?
     subject = <%= resources.first.classify %>.first ||
@@ -18,30 +16,21 @@ class AssistantRoundTripTest < ApplicationSystemTestCase
       sign_in_as users(:one)
       visit session_path
 
-      # Ask — the reply names the record as a chip, not a bare name. The reply
-      # assertion sits inside the block on purpose: it holds the block open until
-      # the job has run, so the job is enqueued — and performed inline — before
-      # the block ends. Waiting on the sent message is not enough: it is
-      # broadcast before the request enqueues the job. The waits cover a live turn.
-      perform_enqueued_jobs do
-        fill_in "content", with: "Tell me about #{display}."
-        click_on "Send"
-        assert_css "a", text: display, wait: 30
-      end
+      # Ask — the reply names the record as a chip, not a bare name.
+      submit_agent_message "Tell me about #{display}."
+      assert_selector "[data-role=assistant] a", text: display
 
       # Ask for a change — the agent proposes the record's own form, pre-filled.
-      perform_enqueued_jobs do
-        fill_in "content", with: "Update #{display}'s <%= round_trip_attribute.to_s.humanize.downcase %> to 01234 567890"
-        click_on "Send"
-        assert_field "<%= resources.first.singularize %>[<%= round_trip_attribute %>]", with: "01234 567890", wait: 30
-      end
+      submit_agent_message "Update #{display}'s <%= round_trip_attribute.to_s.humanize.downcase %> to 01234 567890"
+      assert_field "<%= resources.first.singularize %>[<%= round_trip_attribute %>]", with: "01234 567890"
 
       # Save it as yourself — the proposal speaks in the conversation.
       click_on "Update <%= resources.first.singularize.humanize %>"
       assert_text "I saved the change to", wait: 30
 
-      # Follow the chip to the record.
-      all(:link, text: display).last.click
+      # Follow the chip to the record. By its href: the edit may have changed the
+      # name the chip shows.
+      all(:link, href: /#{subject.id}/).last.click
       assert_text "01234 567890"
       assert_equal "01234 567890", subject.reload.<%= round_trip_attribute %>
     end
