@@ -8,6 +8,15 @@ class AutoController < ApplicationController
 
   helper_method :resource, :resources, :permitted_attributes, :table_attributes, :cancel_url, :parent_record, :pagination
 
+  # The views of a nested controller are the model's: Clients::InvoicesController
+  # renders app/views/invoices/ before app/views/auto/, as InvoicesController does.
+  def _prefixes
+    @_prefixes ||= begin
+      prefixes = super
+      [ prefixes.first, model.model_name.collection, *prefixes.drop(1) ].uniq
+    end
+  end
+
   # Every whitespace-separated term must match some searchable column: "jack black"
   # finds the person whose first_name holds jack and last_name holds black, where a
   # single %jack black% pattern never could. The columns are the model's own string
