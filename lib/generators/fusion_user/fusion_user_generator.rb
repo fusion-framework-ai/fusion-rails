@@ -84,6 +84,11 @@ class FusionUserGenerator < Rails::Generators::Base
               "test/mailers/previews/user/one_time_passcode_mailer_preview.rb"
   end
 
+  # Every email goes from the one address in the environment, in every environment.
+  def set_default_from_address
+    gsub_file "app/mailers/application_mailer.rb", /default from:.*$/, 'default from: ENV["MAILER_FROM_ADDRESS"]'
+  end
+
   def inject_logo_attachment_into_application_mailer
     inject_into_file "app/mailers/application_mailer.rb", after: "layout \"mailer\"\n" do
       "\n  before_action :attach_logo\n"

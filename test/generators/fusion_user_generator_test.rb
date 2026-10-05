@@ -39,6 +39,16 @@ class FusionUserGeneratorTest < Rails::Generators::TestCase
     end
   end
 
+  test 'every email goes from the address in the environment, with the logo attached' do
+    run_generator
+
+    assert_file 'app/mailers/application_mailer.rb' do |mailer|
+      assert_match(/default from: ENV\["MAILER_FROM_ADDRESS"\]/, mailer)
+      assert_no_match(/from@example.com/, mailer)
+      assert_match(/before_action :attach_logo/, mailer)
+    end
+  end
+
   test 'a second run leaves the sign-out test alone' do
     run_generator
     run_generator ['--force']
