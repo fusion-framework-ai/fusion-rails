@@ -56,8 +56,10 @@ class Fusion::Agent::Base
 
     # Declare the shape of the agent's answer as a JSON schema (a Hash, or a
     # Schematist::Schema). The provider constrains the reply to it, and
-    # Fusion::Agent::Message#parsed reads it back.
-    def answers_with_schema(schema) = declare { @answer_schema = schema }
+    # Fusion::Agent::Message#parsed reads it back. Anthropic refuses an object
+    # that does not say additionalProperties: false, so every object in a Hash
+    # schema that says nothing is closed, as a tool's parameters are.
+    def answers_with_schema(schema) = declare { @answer_schema = schema.is_a?(Hash) ? closed(schema) : schema }
 
     # Declare how the model uses the agent's tools: `choice:` (:auto, :none,
     # :required, or a tool name) and `calls:` (:many or :one).

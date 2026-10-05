@@ -142,6 +142,22 @@ class AgentTest < ActiveSupport::TestCase
     assert_match(/must be one of/, tool.execute(city: "Lisbon", conditions: "foggy")[:error])
   end
 
+  class OpenSchemaAgent < Fusion::Agent::Base
+    has_role "You answer with a schema that says nothing about extra properties"
+    answers_with_schema({ type: "object", required: %w[place],
+      properties: { place: { type: "string" }, readings: { type: "array", items: { type: "object", properties: { at: { type: "string" } } } } } })
+  end
+
+  # Anthropic refuses an object schema that does not close itself; the declaration
+  # closes every object the developer left open, as the tool schema does.
+  test "answers_with_schema closes every object in the schema" do
+    schema = OpenSchemaAgent.answer_schema
+    assert_equal false, schema[:additionalProperties]
+    assert_equal false, schema.dig(:properties, :readings, :items, :additionalProperties)
+    assert_nil schema.dig(:properties, :place, :additionalProperties)
+    assert_equal %w[place], schema[:required]
+  end
+
   class ConfiguredAgent < Fusion::Agent::Base
     has_role "You are configured every way there is"
     writes_at_most 9_000
