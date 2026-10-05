@@ -17,8 +17,10 @@ class HtmlAutoViewsTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_select "h1", text: /Recent tags/
     assert_select "input[name=q][placeholder=?]", "Search recent tags..."
-    assert_select "table", text: /Rock/
-    assert_select "table", text: /Jazz/, count: 0
+    # Tag has an item partial of its own (test/dummy/app/views/tags/_tag.html.erb), so
+    # the index lists cards rather than a table.
+    assert_select "main", text: /Rock/
+    assert_select "main", text: /Jazz/, count: 0
     assert_select "a", text: /New Recent tag/, count: 0
   end
 
