@@ -10,13 +10,15 @@ module FusionSystemTests
   # click silently miss an element that is topmost at its own centre — no exception, no
   # "click intercepted", nothing in the console.
   #
-  # This is the one capability that needs Node, so the generator stops short of
-  # installing it: the developer runs npm themselves and the generator says so.
+  # This is the one capability that needs Node. With npm on the PATH the generator
+  # installs the package and the browser; without it, it says what to run.
   class InstallGenerator < Rails::Generators::Base
     source_root File.expand_path("templates", __dir__)
 
     class_option :skip_bundle, type: :boolean, default: false,
       desc: "Do not run bundle install after changing the Gemfile"
+    class_option :skip_npm, type: :boolean, default: false,
+      desc: "Do not run npm install or download the browser"
 
     # The system-test job, up to whatever job follows it, and the Ruby step within a job
     # up to the step after it. The job header is the only unique anchor in the file —
@@ -155,11 +157,27 @@ module FusionSystemTests
       end
     end
 
-    def report_remaining_steps
-      say_status :next, "npm install && ./node_modules/.bin/playwright install chromium", :green
+    INSTALL_THE_BROWSER = "npm install && ./node_modules/.bin/playwright install chromium"
+
+    def install_the_browser
+      return if options[:skip_npm]
+
+      unless npm_on_the_path?
+        say_status :next, "install Node, then: #{INSTALL_THE_BROWSER}", :yellow
+        return
+      end
+
+      inside destination_root do
+        run "npm install", abort_on_failure: true
+        run "./node_modules/.bin/playwright install chromium", abort_on_failure: true
+      end
     end
 
     private
+      def npm_on_the_path?
+        ENV.fetch("PATH", "").split(File::PATH_SEPARATOR).any? { File.executable?(File.join(it, "npm")) }
+      end
+
       # The directory, not Rails.application — npm wants a package name, the generator
       # runs before the app is necessarily booted, and the two agree in practice anyway.
       def app_name

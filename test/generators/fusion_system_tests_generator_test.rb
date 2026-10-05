@@ -24,7 +24,7 @@ class FusionSystemTestsGeneratorTest < Rails::Generators::TestCase
   end
 
   test "swaps Selenium for Playwright and writes the base case" do
-    run_generator [ "--skip-bundle" ]
+    run_generator [ "--skip-bundle", "--skip-npm" ]
 
     assert_file "Gemfile", /gem ["']capybara-playwright-driver["']/
     refute_match(/selenium-webdriver/, read("Gemfile"))
@@ -34,8 +34,14 @@ class FusionSystemTestsGeneratorTest < Rails::Generators::TestCase
     assert_file "test/test_helpers/system_session_test_helper.rb", /def sign_in_as/
   end
 
+  test "says what to run when npm is not on the path" do
+    output = with_path("") { run_generator [ "--skip-bundle" ] }
+
+    assert_match(/install Node, then: npm install && \.\/node_modules\/\.bin\/playwright install chromium/, output)
+  end
+
   test "pins the npm CLI to the version the driver gem asks for" do
-    run_generator [ "--skip-bundle" ]
+    run_generator [ "--skip-bundle", "--skip-npm" ]
 
     assert_file "package.json", /"playwright": "9\.9\.9"/
   end
@@ -44,7 +50,7 @@ class FusionSystemTestsGeneratorTest < Rails::Generators::TestCase
     File.write(File.join(destination_root, "package.json"),
       %({\n  "name": "already-here",\n  "dependencies": { "bpmn-js": "1.0.0" }\n}\n))
 
-    run_generator [ "--skip-bundle" ]
+    run_generator [ "--skip-bundle", "--skip-npm" ]
 
     manifest = JSON.parse(read("package.json"))
     assert_equal "already-here", manifest["name"]
@@ -53,8 +59,8 @@ class FusionSystemTestsGeneratorTest < Rails::Generators::TestCase
   end
 
   test "ignores node_modules once, however often it runs" do
-    run_generator [ "--skip-bundle" ]
-    run_generator [ "--skip-bundle", "--force" ]
+    run_generator [ "--skip-bundle", "--skip-npm" ]
+    run_generator [ "--skip-bundle", "--skip-npm", "--force" ]
 
     assert_equal 1, File.read(File.join(destination_root, ".gitignore")).scan("/node_modules").length
   end
@@ -62,7 +68,7 @@ class FusionSystemTestsGeneratorTest < Rails::Generators::TestCase
   test "adds the browser steps to the system-test job and nowhere else" do
     write_ci_workflow
 
-    run_generator [ "--skip-bundle" ]
+    run_generator [ "--skip-bundle", "--skip-npm" ]
 
     workflow = File.read(File.join(destination_root, ".github/workflows/ci.yml"))
     assert_equal 1, workflow.scan("playwright install").length
@@ -75,7 +81,7 @@ class FusionSystemTestsGeneratorTest < Rails::Generators::TestCase
     File.write(File.join(destination_root, ".github/workflows/ci.yml"), "jobs:\n  build:\n    steps: []\n") if
       FileUtils.mkdir_p(File.join(destination_root, ".github/workflows"))
 
-    output = run_generator [ "--skip-bundle" ]
+    output = run_generator [ "--skip-bundle", "--skip-npm" ]
 
     assert_match "playwright install", output
     refute_match(/Set up Node/, read(".github/workflows/ci.yml"))
@@ -84,7 +90,7 @@ class FusionSystemTestsGeneratorTest < Rails::Generators::TestCase
   test "requires the recording setup instead of pasting it in" do
     write_test_helper
 
-    run_generator [ "--skip-bundle" ]
+    run_generator [ "--skip-bundle", "--skip-npm" ]
 
     assert_file "test/test_helper.rb", %r{require "fusion_system_tests/vcr"}
     refute_match(/VCR\.configure/, read("test/test_helper.rb"))
@@ -93,8 +99,8 @@ class FusionSystemTestsGeneratorTest < Rails::Generators::TestCase
   test "requires it once, however often it runs" do
     write_test_helper
 
-    run_generator [ "--skip-bundle" ]
-    run_generator [ "--skip-bundle", "--force" ]
+    run_generator [ "--skip-bundle", "--skip-npm" ]
+    run_generator [ "--skip-bundle", "--skip-npm", "--force" ]
 
     assert_equal 1, read("test/test_helper.rb").scan(%(require "fusion_system_tests/vcr")).length
   end
@@ -102,7 +108,7 @@ class FusionSystemTestsGeneratorTest < Rails::Generators::TestCase
   test "tells an app still carrying the pasted block to take it out" do
     write_test_helper %(VCR.configure do |config|\n  config.ignore_localhost = true\nend\n)
 
-    output = run_generator [ "--skip-bundle" ]
+    output = run_generator [ "--skip-bundle", "--skip-npm" ]
 
     assert_match "configures VCR from an earlier install", output
     refute_match(%r{require "fusion_system_tests/vcr"}, read("test/test_helper.rb"))
@@ -112,7 +118,7 @@ class FusionSystemTestsGeneratorTest < Rails::Generators::TestCase
     File.write(File.join(destination_root, "package.json"),
       %({\n  "devDependencies": { "playwright": "1.2.3" }\n}\n))
 
-    output = run_generator [ "--skip-bundle" ]
+    output = run_generator [ "--skip-bundle", "--skip-npm" ]
 
     assert_match %(pins playwright "1.2.3"), output
     assert_match "9.9.9", output
@@ -122,7 +128,7 @@ class FusionSystemTestsGeneratorTest < Rails::Generators::TestCase
     File.write(File.join(destination_root, "package.json"),
       %({\n  "devDependencies": { "playwright": "9.9.9" }\n}\n))
 
-    refute_match(/playwright "9\.9\.9";/, run_generator([ "--skip-bundle" ]))
+    refute_match(/playwright "9\.9\.9";/, run_generator([ "--skip-bundle", "--skip-npm" ]))
   end
 
   private
@@ -187,5 +193,13 @@ class FusionSystemTestsGeneratorTest < Rails::Generators::TestCase
               - name: Run System Tests
                 run: bin/rails test:system
       YAML
+    end
+
+    def with_path(path)
+      original = ENV["PATH"]
+      ENV["PATH"] = path
+      yield
+    ensure
+      ENV["PATH"] = original
     end
 end
