@@ -8,15 +8,17 @@
 <div data-controller="search" data-search-url-value="<%= filter_url %>">
 
 <% if filter_url %>
-  <%= render "search_bar", filter_url: filter_url, model: model %>
+  <%= render "search_bar", filter_url: filter_url, model: model, toggle: !custom_partial %>
 <% end %>
 
+<%# An app's own item partial is one card among many, so it gets the grid of the
+    cards view, and no table to switch to. %>
 <% if custom_partial %>
-  <div data-search-target="table">
+  <div data-search-target="table" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
     <% if records.any? %>
       <%= render partial: "/#{item_partial}", collection: records, as: model.model_name.element.to_sym, cached: ->(record) { [ record, cache_viewer_for(model) ] } %>
     <% else %>
-      <p class="text-center text-base-content/50 italic py-6">No <%= display_name_for(model).pluralize.downcase %> yet.</p>
+      <p class="col-span-full text-center text-base-content/50 italic py-6">No <%= display_name_for(model).pluralize.downcase %> yet.</p>
     <% end %>
   </div>
 <% else %>
