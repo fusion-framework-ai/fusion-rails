@@ -26,6 +26,8 @@ module FusionMoney
   # class_eval, after the steps that write the model.
   module ModelGenerator
     def self.install(generator)
+      return if generator.method_defined?(:declare_money_attributes)
+
       generator.class_eval do
         def declare_money_attributes
           names = attributes.select(&:money?).map { |attribute| ":#{attribute.name}" }
@@ -34,6 +36,14 @@ module FusionMoney
           inject_into_class File.join('app/models', class_path, "#{file_name}.rb"), class_name, "  money #{names.join(', ')}\n"
         end
       end
+    end
+  end
+
+  module AfterConfiguration
+    def configure!(*)
+      super
+      require 'rails/generators/active_record/model/model_generator'
+      FusionMoney::ModelGenerator.install(ActiveRecord::Generators::ModelGenerator)
     end
   end
 end
