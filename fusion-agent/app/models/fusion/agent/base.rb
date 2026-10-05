@@ -266,7 +266,7 @@ class Fusion::Agent::Base
       def resolved_tools
         @resolved_tools ||= registered_tools.map do |entry|
           next entry unless entry.is_a?(Symbol)
-          spec = Fusion::Agent::Conversational.provided_tool_specs[entry.to_s]&.call
+          spec = Fusion::Agent::Engagable.provided_tool_specs[entry.to_s]&.call
           raise ArgumentError, "no engager provides an agent tool named #{entry.inspect} — " \
             "declare provides_agent_tool_crud_access_to on the engager first" if spec.nil?
           tool_class = Fusion::Agent::Tool.exposing(entry, spec[:description], **spec[:params])

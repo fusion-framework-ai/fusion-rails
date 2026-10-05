@@ -1,5 +1,8 @@
 module Fusion::Agent::Engagable
   extend ActiveSupport::Concern
+  include RecordTools
+
+  def self.provided_tool_specs = RecordTools.provided_tool_specs
 
   included do
     # Ordered by creation, so `last` is the newest: the ids are uuids, and on them
