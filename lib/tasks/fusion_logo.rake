@@ -5,7 +5,7 @@ raster_edge = 240
 
 namespace :fusion_logo do
   desc "Redraw app/assets/images/logo.png from the logo in shared/_logo.html.erb"
-  # bin/rails fusion_logo:rasterise
+  # bin/rails fusion_logo:rasterize
   #
   # Email carries no stylesheet, so the logo it shows is a raster rather than the
   # partial every page renders. This keeps the two from drifting: the partial is the
@@ -28,7 +28,7 @@ namespace :fusion_logo do
   # vipsthumbnail ships with libvips, so this asks for nothing ruby-vips did not already
   # require. The task is a development-time tool — the png it writes is committed — so a
   # command on PATH is a fair thing to expect.
-  task rasterise: :environment do
+  task rasterize: :environment do
     require "tempfile"
 
     raster = Rails.root.join("app/assets/images/logo.png")
@@ -42,7 +42,7 @@ namespace :fusion_logo do
     # A logo supplied as a raster is already what this task produces, and vipsthumbnail
     # would fail on an img tag rather than explain itself.
     unless svg
-      abort "shared/_logo.html.erb renders no svg — a raster logo needs no rasterising. " \
+      abort "shared/_logo.html.erb renders no svg — a raster logo needs no rasterizing. " \
             "Put it at app/assets/images/logo.png yourself, sized #{raster_edge}px or wider."
     end
 

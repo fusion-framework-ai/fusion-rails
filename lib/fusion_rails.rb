@@ -27,7 +27,7 @@ module FusionRails
   # request the reader's client may never make.
   #
   # An application's own wins, the way its views do: put the raster at
-  # app/assets/images/logo.png — `bin/rails fusion_logo:rasterise` draws it from the
+  # app/assets/images/logo.png — `bin/rails fusion_logo:rasterize` draws it from the
   # same partial the pages render — and email wears the brand the rest of the app
   # already does. Until then it is the fusion mark.
   def self.logo_raster
