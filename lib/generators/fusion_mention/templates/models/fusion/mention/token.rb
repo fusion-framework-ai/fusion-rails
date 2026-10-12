@@ -65,12 +65,12 @@ class Fusion::Mention::Token
   end
 
   private
-    # Linkable means: a real model, managed by a top-level auto-controller (so it
-    # has a page to link to). Scoping follows the model's own declaration — see
+    # Linkable means: a real model, managed by a top-level auto-controller that
+    # offers its show page. Scoping follows the model's own declaration — see
     # resolve.
     def model
       klass = type.safe_constantize
       return unless klass.is_a?(Class) && klass < ApplicationRecord
-      klass if AutoController.controller_for_model(klass)
+      klass if AutoController.controller_for_model(klass)&.offered_actions&.include?(:show)
     end
 end
