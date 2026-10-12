@@ -44,3 +44,10 @@
 .table :is(th, td) {
   padding-block: 1rem;
 }
+
+/* Markdown in an agent's reply: the reset strips the spacing of tables, lists and paragraphs */
+.conversation-content table { border-collapse: collapse; margin-block: 0.5rem; }
+.conversation-content :is(th, td) { padding: 0.375rem 0.75rem; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--color-base-300); }
+.conversation-content th { font-weight: 600; font-size: 0.875em; color: color-mix(in oklab, var(--color-base-content) 70%, transparent); }
+.conversation-content :is(p, table, ul, ol) + :is(p, table, ul, ol) { margin-top: 0.5rem; }
+.conversation-content :is(ul, ol) { padding-left: 1.25rem; list-style: revert; }
