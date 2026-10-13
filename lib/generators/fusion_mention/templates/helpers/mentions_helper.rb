@@ -9,10 +9,11 @@ module MentionsHelper
     substitute_mentions(markdown_to_html(text), visible_to: visible_to)
   end
 
-  # Token substitution alone, for already-safe HTML that isn't markdown — a
-  # proposal's description, or any phrase a record token rides in.
+  # Token substitution alone, for HTML that isn't markdown — a proposal's
+  # description, or any phrase a record token rides in. Text not marked safe is
+  # escaped first, so only the chips and links this helper writes become markup.
   def substitute_mentions(html, visible_to:)
-    html = html.to_str.gsub(Fusion::Mention::Token::RECORD) do
+    html = ERB::Util.html_escape(html).to_str.gsub(Fusion::Mention::Token::RECORD) do
       token = Fusion::Mention::Token.new(type: $~[:type], id: $~[:id], label: $~[:label])
       record = token.resolve(visible_to: visible_to)
       record ? mention_chip(record) : token.label.to_s
