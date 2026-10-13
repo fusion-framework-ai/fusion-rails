@@ -22,6 +22,7 @@ class FusionEmailTrackingGenerator < Rails::Generators::Base
 
   def copy_tests
     copy_file "test/integration/outbound_emails_test.rb", "test/integration/outbound_emails_test.rb"
+    copy_file "test/observers/email_logger_test.rb", "test/observers/email_logger_test.rb"
   end
 
   def inject_observer_into_application_config
