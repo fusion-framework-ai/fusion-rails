@@ -10,8 +10,13 @@
 </div>
 <hr/>
 <div class="mt-8">
-  <% link_scrubber = Loofah::Scrubber.new { |node| node.replace(node.children) if node.name == "a" } %>
-  <% style_scrubber = Loofah::Scrubber.new { |node| node.remove if node.name == "style" } %>
-  <% body = Loofah.fragment(@outbound_email.html_body || @outbound_email.text_body.to_s).scrub!(link_scrubber).scrub!(style_scrubber).to_s %>
-  <%= raw body.gsub(/src="cid:[^"]*"/, "src=\"#{image_path('fusion-logo.png')}\"") %>
+  <% if @outbound_email.html_body.present? %>
+    <%# Scripts and event handlers are pruned before anything is rendered raw. %>
+    <% link_scrubber = Loofah::Scrubber.new { |node| node.replace(node.children) if node.name == "a" } %>
+    <% style_scrubber = Loofah::Scrubber.new { |node| node.remove if node.name == "style" } %>
+    <% body = Loofah.fragment(@outbound_email.html_body).scrub!(:prune).scrub!(link_scrubber).scrub!(style_scrubber).to_s %>
+    <%= raw body.gsub(/src="cid:[^"]*"/, "src=\"#{image_path('fusion-logo.png')}\"") %>
+  <% else %>
+    <%= simple_format h(@outbound_email.text_body) %>
+  <% end %>
 </div>
