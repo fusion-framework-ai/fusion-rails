@@ -20,6 +20,10 @@ class FusionEmailTrackingGenerator < Rails::Generators::Base
     copy_file "views/outbound_emails/show.html.erb", "app/views/outbound_emails/show.html.erb"
   end
 
+  def copy_tests
+    copy_file "test/integration/outbound_emails_test.rb", "test/integration/outbound_emails_test.rb"
+  end
+
   def inject_observer_into_application_config
     application_config = File.join(destination_root, "config/application.rb")
     return if File.read(application_config).include?("EmailLogger")

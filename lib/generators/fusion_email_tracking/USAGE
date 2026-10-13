@@ -6,6 +6,7 @@ What gets created/modified:
   - app/models/outbound_email.rb                      (OutboundEmail ActiveRecord model)
   - app/observers/email_logger.rb                     (ActionMailer observer)
   - app/views/outbound_emails/show.html.erb           (show view)
+  - test/integration/outbound_emails_test.rb          (only an admin reads sent email)
   - app/mailers/application_mailer.rb                 (injects `after_action :tag_with_mailer_metadata`)
   - config/application.rb                             (registers EmailLogger observer)
   - db/migrate/TIMESTAMP_create_outbound_emails.rb    (creates outbound_emails table)
