@@ -230,4 +230,4 @@ The task needs `vipsthumbnail`, which comes with libvips.
 * `config/initializers/active_record_encryption.rb`: the Active Record Encryption keys, read from the environment.
 * `config/initializers/fusion_agent.rb`: the records an agent's tools can reach, the cost center its spend is charged to, and the models the application offers. See [The Agent Layer](../../fusion-agent/guides/agent.md).
 * `config/initializers/ruby_llm.rb`: the provider keys, read from the environment, and the default model.
-* `config/initializers/mission_control.rb`: the jobs page at `/jobs`, behind the application's sign-in.
+* `config/initializers/mission_control.rb`: the jobs page at `/jobs`, which only an admin can open. Its base controller is `app/controllers/mission_control_controller.rb`.
