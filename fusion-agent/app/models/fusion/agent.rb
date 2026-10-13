@@ -7,7 +7,7 @@ module Fusion::Agent
   # config/initializers/fusion_agent.rb rather than repeated on every engager. An
   # engager with its own answer overrides the matching method; everything else
   # falls through to these.
-  mattr_accessor :default_cost_center, default: ->(engager) { }
+  mattr_accessor :default_cost_center, default: ->(engager) { engager }
   mattr_accessor :default_tool_url_options, default: ->(engager) { {} }
 
   # How many tokens a turn may write. Declared by the app rather than left to the
