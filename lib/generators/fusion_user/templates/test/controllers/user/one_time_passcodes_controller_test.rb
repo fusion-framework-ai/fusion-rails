@@ -87,6 +87,19 @@ class User::OneTimePasscodesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Code expired or not found. Please try again.", flash[:alert]
   end
 
+  test "update with a code already used redirects without signing in" do
+    otp = user_one_time_passcodes(:active)
+    otp.mark_used!
+
+    patch user_one_time_passcode_path(otp), params: {
+      user_one_time_passcode: { user_provided_code: "123456" }
+    }
+
+    assert_redirected_to new_session_path
+    assert_equal "Code expired or not found. Please try again.", flash[:alert]
+    assert cookies[:session_id].blank?
+  end
+
   test "update locks out after too many failed attempts" do
     otp = user_one_time_passcodes(:active)
 

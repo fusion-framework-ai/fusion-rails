@@ -21,7 +21,7 @@ class User::OneTimePasscodesController < ApplicationController
   def update
     @one_time_passcode = User::OneTimePasscode.find_by(uuid: params[:id])
 
-    if @one_time_passcode&.expired?
+    if @one_time_passcode&.expired? || @one_time_passcode&.used?
       redirect_to new_session_path, alert: "Code expired or not found. Please try again."
     elsif @one_time_passcode&.locked_out?
       @one_time_passcode.mark_used!
