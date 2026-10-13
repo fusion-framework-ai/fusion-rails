@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="32" height="32" fill="none">
+  <style>
+    rect { stroke: #0f172a; }
+    @media (prefers-color-scheme: dark) { rect { stroke: #f8fafc; } }
+  </style>
+  <rect x="2" y="2" width="11" height="11" rx="2" stroke-width="1.6"/>
+  <rect x="7" y="7" width="11" height="11" rx="2" stroke-width="1.6"/>
+</svg>

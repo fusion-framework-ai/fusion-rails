@@ -22,6 +22,15 @@ class FusionSkillsTest < ActiveSupport::TestCase
     end
   end
 
+  test "a skill that says install: false in its front matter stays in its repository" do
+    within_gems("alpha" => %w[dhh writing-guides]) do
+      File.write(File.join(FusionSkills.sources["alpha"][:path], "writing-guides", "SKILL.md"),
+                 "---\nname: writing-guides\ndescription: For the repository.\ninstall: false\n---\n# Writing guides\n")
+
+      assert_equal %w[dhh], FusionSkills.skill_names
+    end
+  end
+
   test "two gems shipping the same skill name is refused as a packaging bug" do
     within_gems("alpha" => %w[dhh], "beta" => %w[dhh]) do
       error = assert_raises(ArgumentError) { FusionSkills.skill_names }

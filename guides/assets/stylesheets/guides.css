@@ -1,0 +1,241 @@
+/* The structure is that of the Rails Guides stylesheet, guides/assets/stylesrc/_main.scss
+   in rails/rails, in the same order: baseline, tables, headlines, lists, code, layout,
+   header, guides flyout, footer, feature, chapters, callouts, print. The colours are the
+   application's themes, from lib/generators/auto_controller/templates/tailwind/themes.css. */
+
+@font-face { font-family: "IBM Plex Sans"; src: url("../fonts/ibm-plex-sans.woff2") format("woff2"); font-weight: 400 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "IBM Plex Sans"; src: url("../fonts/ibm-plex-sans-italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+
+:root {
+  color-scheme: light;
+  --base-100: oklch(.995 .003 88);
+  --base-200: oklch(.980 .004 88);
+  --base-300: oklch(.958 .005 88);
+  --content: oklch(.208 .042 265.755);
+  --primary: oklch(.145 .014 265.755);
+  --primary-content: oklch(100% 0 0);
+  --neutral: oklch(.279 .041 260.031);
+  --neutral-content: oklch(100% 0 0);
+  --highlight: oklch(.987 .026 102);
+  --code: oklch(.208 .042 265.755);
+
+  --note: oklch(.685 .169 237.323);
+  --tip: oklch(.696 .17 162.48);
+  --warning: oklch(.769 .188 70.08);
+
+  --line: color-mix(in oklab, var(--content) 30%, transparent);
+  --muted: color-mix(in oklab, var(--content) 65%, transparent);
+
+  --sans: "IBM Plex Sans", ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius: 0.375rem;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --base-100: oklch(.208 .042 265.755);
+  --base-200: oklch(.279 .041 260.031);
+  --base-300: oklch(.372 .044 257.287);
+  --content: oklch(.984 .003 247.858);
+  --primary: oklch(.546 .245 262.881);
+  --neutral: oklch(.129 .042 264.695);
+  --highlight: oklch(.385 .035 90);
+  --code: oklch(.129 .042 264.695);
+}
+
+/* Baseline. */
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-padding-top: 20px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body { margin: 0; background: var(--base-100); color: var(--content); font-family: var(--sans); font-size: 1rem; line-height: 1.5; }
+p { margin: 0 0 0.75em; }
+a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2.5px; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+::selection { background: var(--highlight); color: var(--content); }
+[hidden] { display: none !important; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 0.5rem; top: 0.5rem; z-index: 100; padding: 0.5rem; border-radius: 0.125rem; background: var(--base-200); }
+
+/* Tables. */
+.table-wrapper { overflow: auto; margin-bottom: 2em; }
+table { width: 100%; margin: 2em auto; border-collapse: collapse; font-variant-numeric: lining-nums tabular-nums; }
+.table-wrapper > table { margin-bottom: 0; }
+th { padding: 0.5em; background: var(--neutral); color: var(--neutral-content); font-size: 0.875em; text-align: left; }
+td { padding: 0.5em; vertical-align: top; }
+td:first-child code { white-space: nowrap; }
+.options { table-layout: fixed; }
+.options th:nth-child(1) { width: 13.5rem; }
+.options th:nth-child(2) { width: 6.5rem; }
+.options td code { white-space: nowrap; }
+.options td .code { margin: 0.75em 0 0; }
+.options td .code pre { overflow-x: auto; font-size: 0.78em; }
+tr:nth-child(even) { background: var(--base-200); }
+
+/* Badges: the application's badge. Fusion is filled, and Rails is outlined. */
+.badge { display: inline-block; margin-left: 0.4em; padding: 0 0.5em; border: 1px solid var(--line); border-radius: var(--radius); font-size: 0.75rem; font-weight: 600; line-height: 1.5; vertical-align: 0.1em; white-space: nowrap; }
+.badge.fusion { border-color: var(--primary); background: var(--primary); color: var(--primary-content); }
+.badge.rails { background: none; color: var(--muted); }
+
+/* Headlines. */
+h1 { margin-top: 0; font-size: 3rem; font-weight: 700; line-height: 1; }
+h2 { font-size: 2.25rem; font-weight: 700; line-height: 1.15; }
+h3 { font-size: 1.5rem; font-weight: 600; line-height: 1.25; }
+h4 { font-size: 1.125rem; }
+h5 { font-size: 0.9375rem; }
+:is(h2, h3, h4, h5) code { font-size: 0.9em; font-weight: 400; }
+.anchor { text-decoration: none; }
+.anchor:hover { text-decoration: underline; text-decoration-thickness: 1px; }
+.prose .number::after { content: "."; }
+.prose .number { margin-right: 0.2em; font-weight: 400; font-variant-numeric: lining-nums; }
+.index-intro .number { display: none; }
+.index-intro + .index { margin-top: 1.25rem; }
+
+/* Lists. */
+li { margin-bottom: 0.5em; }
+dl { margin: 0; }
+dt { margin-bottom: 0.75em; padding: 0.125em 0 0.25em; font-size: 1.125rem; font-weight: 700; }
+dd { margin: 0 0 1em; padding: 0.25em 0 1em; border-bottom: 1px solid var(--line); }
+hr { width: 90%; height: 0; margin: 2em auto; border: 0; border-top: 1px solid var(--line); }
+blockquote { margin: 1em 0; padding: 0.5em 1em; border-left: 2px solid var(--primary); }
+img { max-width: 100%; height: auto; }
+.prose img { margin: 1em 0; border: 1px solid var(--line); border-radius: var(--radius); }
+
+/* Code. */
+pre, code { font-family: var(--mono); }
+code { overflow-wrap: anywhere; padding: 1px 3px; border-radius: calc(var(--radius) / 2); background: var(--base-300); font-size: 0.9em; }
+.code { position: relative; width: 100%; margin: 2em auto; padding: 0.75em 1em; border-radius: var(--radius); background: var(--code); color: #e2e8f0; }
+.code pre { margin: 0; overflow: auto; font-size: 0.9375rem; line-height: 1.5; white-space: pre; }
+.code pre code { overflow-wrap: normal; padding: 0; background: none; font-size: inherit; color: inherit; white-space: pre; }
+.copy { position: absolute; right: 10px; bottom: 10px; padding: 0.25em 0.5em; border: 1px solid #64748b; border-radius: 4px; background: #334155; color: #f8fafc; font-family: var(--sans); font-size: 0.75em; text-transform: uppercase; cursor: pointer; }
+
+.highlight :is(.c, .ch, .cd, .cm, .c1, .cs, .cp, .cpf) { color: #94a3b8; font-style: italic; }
+.highlight :is(.k, .kc, .kd, .kn, .kp, .kr, .kv, .ow, .nt) { color: #93c5fd; }
+.highlight :is(.kt, .nc, .nn, .no) { color: #67e8f9; }
+.highlight :is(.s, .sa, .sb, .sc, .dl, .sd, .s2, .se, .sh, .si, .sx, .s1, .sr) { color: #86efac; }
+.highlight :is(.ss, .na, .nl) { color: #7dd3fc; }
+.highlight :is(.m, .mb, .mf, .mh, .mi, .il, .mo, .mx) { color: #fda4af; }
+.highlight :is(.nf, .fm, .nb, .bp) { color: #c4b5fd; }
+.highlight :is(.gp) { color: #64748b; user-select: none; }
+.highlight :is(.go) { color: #94a3b8; }
+.highlight :is(.gd) { color: #fda4af; }
+.highlight :is(.gi) { color: #86efac; }
+.highlight :is(.err) { color: inherit; }
+
+/* Back to top. */
+.back-to-top { position: fixed; right: 1em; bottom: 1em; padding: 0.75em 1em; border-radius: calc(var(--radius) * 2); background: var(--primary); box-shadow: 0 2px 20px rgb(0 0 0 / 0.25); color: var(--primary-content); font-size: 0.8125rem; font-weight: 700; text-decoration: none; }
+
+/* Layout. The shell of a Fusion application: the navbar across the top, the contents in a
+   sidebar at the left, and the page in a panel on the base-200 ground. On a narrow screen
+   the sidebar is a drawer, opened from the hamburger in the navbar. */
+body { background: var(--base-200); }
+.wrapper { padding: 1em; text-align: left; }
+.guide { max-width: 60rem; margin: 0 auto; padding: 1.25rem; }
+.panel { padding: 1.5rem 2rem 2rem; border-radius: 1rem; background: var(--base-100); box-shadow: 0 2px 8px 0 rgb(0 0 0 / 0.04); }
+.guide .feature { padding: 1.5rem 2rem 2rem; border-radius: 1rem; background: var(--base-100); box-shadow: 0 2px 8px 0 rgb(0 0 0 / 0.04); }
+.guide .prose { margin-top: 1.25rem; padding: 0.5rem 2rem 2rem; border-radius: 1rem; background: var(--base-100); box-shadow: 0 2px 8px 0 rgb(0 0 0 / 0.04); }
+.guide .prose > :first-child { margin-top: 1.5rem; }
+@media (min-width: 1024px) {
+  .hamburger, .backdrop { display: none !important; }
+  main { margin-left: 19rem; }
+}
+
+/* Navbar. */
+.site-header { position: sticky; top: 0; z-index: 50; width: 100%; height: 4rem; border-bottom: 1px solid color-mix(in oklab, var(--content) 12%, transparent); background: color-mix(in oklab, var(--base-100) 80%, transparent); backdrop-filter: blur(4px); }
+.site-header .wrapper { display: flex; align-items: center; justify-content: space-between; height: 100%; padding: 0 1rem; }
+.brand-block { display: flex; align-items: center; gap: 1rem; }
+.brand { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border-radius: var(--radius); font-size: 1.25rem; font-weight: 700; text-decoration: none; }
+.brand:hover { background: var(--base-200); text-decoration: none; }
+.logo { flex: none; width: 1.75rem; height: 1.75rem; }
+.version { font-size: 0.75rem; color: var(--muted); }
+
+/* Footer. */
+.site-footer { width: 100%; padding: 1.5em 1.5em 0.5em; font-size: 0.75em; color: var(--muted); }
+.site-footer p { max-width: 60rem; margin: 0 auto 0.75em; padding: 0 1.25rem; }
+@media (min-width: 1024px) { .site-footer { margin-left: 19rem; } }
+
+/* Feature: the title and the preamble. The preamble is larger and quieter than the text. */
+.feature h1 { font-size: 2.25rem; }
+.feature > p:not(.work-in-progress) { max-width: 65ch; margin: 0; font-size: 1.125em; line-height: 1.6; color: color-mix(in oklab, var(--content) 80%, transparent); }
+.feature ul { padding-left: 1.5em; }
+.work-in-progress { display: inline-block; margin: 0 0 1em; padding: 0.1em 0.6em; border: 2px solid var(--warning); border-radius: var(--radius); background: color-mix(in oklab, var(--warning) 15%, transparent); font-size: 0.75rem; font-weight: 600; }
+
+/* The sidebar: a guide's sections, or the guides on the index, as the application's menu. */
+.navigator-link { display: inline-flex; align-items: center; gap: 0.25rem; margin: 0 0 1rem; padding: 0.4rem 0.9rem 0.4rem 0.6rem; border: 1px solid color-mix(in oklab, var(--content) 20%, transparent); border-radius: 1rem; background: var(--base-100); font-size: 0.875rem; font-weight: 600; text-decoration: none; }
+.navigator-link:hover { background: var(--base-200); text-decoration: none; }
+.navigator-link svg { width: 1rem; height: 1rem; }
+@keyframes fadeInLeft { from { opacity: 0; transform: translate3d(-24px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes fadeInRight { from { opacity: 0; transform: translate3d(24px, 0, 0); } to { opacity: 1; transform: none; } }
+.fadeInLeft { animation: fadeInLeft 0.25s ease-out both; }
+.fadeInRight { animation: fadeInRight 0.25s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .fadeInLeft, .fadeInRight { animation: none; } }
+.chapters { position: fixed; top: 4rem; left: 0; bottom: 0; z-index: 40; width: 19rem; padding: 1.25rem 0.75rem; border-right: 1px solid color-mix(in oklab, var(--content) 12%, transparent); background: var(--base-100); overflow-y: auto; font-size: 0.875rem; line-height: 1.4; }
+.chapters h2 { margin: 0 0 0.5rem; padding: 0 0.75rem; font-size: 0.75rem; font-weight: 400; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.chapters ol { list-style: none; margin: 0; padding: 0; }
+.chapters > ol > li { margin: 0 0 0.25rem; font-weight: 600; }
+.chapters ol ol { margin: 0.125rem 0 0.5rem; padding-left: 0.75rem; }
+.chapters ol ol li { margin: 0; font-weight: 400; }
+.chapters a { display: block; padding: 0.4rem 0.75rem; border-radius: 0.5rem; overflow-wrap: break-word; text-decoration: none; }
+.chapters a:hover { background: var(--base-200); text-decoration: none; }
+.chapters a.current { background: var(--base-300); }
+.chapters .number { font-variant-numeric: lining-nums tabular-nums; }
+.hamburger { display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 44px; height: 44px; padding: 0 10px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; }
+.hamburger span { display: block; height: 2px; border-radius: 1px; background: var(--content); }
+.backdrop { position: fixed; inset: 0; z-index: 30; background: rgb(0 0 0 / 0.35); }
+@media (max-width: 1023px) {
+  .chapters { display: none; width: min(18rem, 85vw); box-shadow: 0 0 24px rgb(0 0 0 / 0.25); }
+  .chapters.open { display: block; }
+  body.drawer-open { overflow: hidden; }
+  .guide { padding: 0.75rem; }
+  .guide .feature, .guide .prose { padding-left: 1.25rem; padding-right: 1.25rem; }
+}
+
+/* A picture opens at full size over the page. */
+.prose img { cursor: zoom-in; }
+.picture-viewer { position: fixed; inset: 0; z-index: 100; display: flex; align-items: safe center; justify-content: safe center; padding: 2rem; overflow: auto; background: rgb(0 0 0 / 0.8); cursor: zoom-out; }
+.picture-viewer img { max-width: none; width: auto; height: auto; border-radius: var(--radius); box-shadow: 0 10px 40px rgb(0 0 0 / 0.4); }
+@media (max-width: 1023px) { .picture-viewer img { max-width: 100%; } }
+body.viewing { overflow: hidden; }
+
+/* Callouts. */
+.callout { margin: 2em auto; padding: 0.75em 1em; border: 2px solid var(--kind); border-radius: var(--radius); background: color-mix(in oklab, var(--kind) 15%, transparent); }
+.callout p:last-child { margin-bottom: 0; }
+.callout.note { --kind: var(--note); }
+.callout.tip { --kind: var(--tip); }
+.callout.warning { --kind: var(--warning); }
+
+/* Index: the guides as cards. */
+.index { display: grid; grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr)); gap: 1.25rem; }
+.card { display: block; padding: 1.25rem 1.5rem; border: 1px solid color-mix(in oklab, var(--content) 12%, transparent); border-radius: 1rem; background: var(--base-100); text-decoration: none; transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s; }
+.card:hover { transform: translateY(-0.25rem); box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); background: var(--highlight); text-decoration: none; }
+.card h2 { margin: 0 0 0.5rem; font-size: 1.25rem; }
+.card p { margin: 0; color: color-mix(in oklab, var(--content) 80%, transparent); }
+.card .work-in-progress { margin: 0 0 0 0.5rem; vertical-align: middle; }
+.index-feature { margin-bottom: 1.25rem; }
+
+@media (max-width: 480px) {
+  h1 { font-size: 2.25rem; }
+  h2 { font-size: 1.75rem; }
+  dt { font-size: 1rem; }
+  .brand { font-size: 1.125rem; }
+}
+
+@media print {
+  :root, :root[data-theme="dark"] { color-scheme: light; --base-100: #fff; --base-200: #f4f4f5; --base-300: #d4d4d8; --content: #18181b; --primary: #18181b; --neutral: #3f3f46; --muted: #52525b; }
+  .site-header, .chapters, .hamburger, .backdrop, .copy, .back-to-top, .skip, .site-footer { display: none !important; }
+  .wrapper { max-width: none; padding: 0; }
+  .feature { background: none; }
+  h1 { font-size: 28pt; }
+  .prose { font-size: 11pt; }
+  .prose :is(h2, h3, h4, h5) { break-after: avoid; break-inside: avoid; }
+  .prose :is(pre, table, blockquote, img, li, tr, .callout) { break-inside: avoid; }
+  .prose :is(p, li) { orphans: 3; widows: 3; }
+  .prose thead { display: table-header-group; }
+  .prose a { text-decoration: none; }
+  .prose a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; color: var(--muted); }
+  .prose .anchor::after { content: none !important; }
+  .code { border: 1px solid var(--base-300); background: none; color: #18181b; }
+  .code pre { white-space: pre-wrap; }
+  .highlight * { color: inherit !important; }
+  code { padding: 0; background: none; }
+}
+@page { size: A4; margin: 24mm 30mm 26mm 30mm; }

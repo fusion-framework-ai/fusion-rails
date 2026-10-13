@@ -1,0 +1,922 @@
+# Auto Controller
+
+Declare `has_auto_controller` on a model, and Fusion provides its controller, its pages and their search. Replace any part that does not fit.
+
+--------------------------------------------------------------------------------
+
+## Auto Controlling Models
+
+### Declaring a Model as Auto Controlled
+
+Declare `has_auto_controller` in the model:
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  has_auto_controller
+end
+```
+
+Fusion draws the routes and defines `InvoicesController`, with the seven actions of a Rails resource at `/invoices`. Invoices appears in the sidebar. The pages read the columns, enums and associations from the model, so a new column appears on the show page and the form without a change to any view.
+
+![Creating and editing an invoice: the index, the New Invoice button, the form with a number and a client, the new invoice's page, the Edit button, an issue date added, and the Changes tab showing the edit](../assets/images/auto_controller_pages.gif)
+
+The show page has a tab for each `has_many` association the user may view. Every record has a Changes tab, its history from [Change Tracking](active_record_extensions.md#change-tracking). [The Default Show Page](#the-default-show-page) describes each tab.
+
+### Declaring a Nested Auto Controller
+
+To give a model pages under its parent, declare `has_nested_auto_controller`:
+
+```ruby
+# app/models/line_item.rb
+class LineItem < ApplicationRecord
+  belongs_to :invoice
+
+  has_nested_auto_controller Invoice
+end
+```
+
+With `has_many :line_items` on `Invoice`, the invoice's show page gets a Line items tab, with a table, a search bar and a New button. The tab lists, searches and creates only that invoice's line items. Saving a line item returns to the invoice. Line items get no sidebar entry.
+
+![The Line items tab of invoice INV-1041: a search bar, the New line item button, and a table of three line items with their quantity, unit price, price and tax](../assets/images/auto_child_tab.png)
+
+Fusion defines `Invoices::LineItemsController`, with its routes at `/invoices/:invoice_id/line_items`.
+
+`has_nested_auto_controller` takes every option of `has_auto_controller`, and two of its own. [Restricting a Nested Controller by Its Parent's State](#restricting-a-nested-controller-by-its-parents-state) describes them.
+
+#### Declaring Nested Auto Controllers Under Several Parents
+
+To nest a polymorphic model under several parents, list them in `has_nested_auto_controllers`:
+
+```ruby
+# app/models/comment.rb
+class Comment < ApplicationRecord
+  belongs_to :commentable, polymorphic: true
+
+  has_nested_auto_controllers for_parents: [ Invoice, Project ]
+end
+```
+
+Fusion defines `Invoices::CommentsController` and `Projects::CommentsController`. Each invoice and each project gets a Comments tab with its own comments. Options given to `has_nested_auto_controllers` apply under every parent.
+
+### Declaring Several Auto Controllers for One Model
+
+To give a model a second set of pages, declare `has_auto_controller` again with `controller_name:`. Each declaration takes its own [options](#options):
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  has_auto_controller sidebar: { icon: "banknotes", group: "Billing" }
+  has_auto_controller controller_name: "DraftInvoicesController", name: "Draft invoice",
+    scope: -> { Invoice.draft }, only: %i[index show],
+    key_attributes: [ :number, :client_id, :created_at ], sidebar: { icon: "clock", group: "Billing" }
+end
+```
+
+The sidebar gets a Draft invoices entry. Its pages, at `/draft_invoices`, list and show only draft invoices.
+
+![The Draft invoices page: Draft invoices selected in the sidebar under Billing, below Invoices, and a table of the two draft invoices, INV-1043 for Northwind Traders and INV-1044 for Acme Widgets, with their number, client and created at](../assets/images/auto_draft_invoices.png)
+
+## The Default Auto Views
+
+### The Default Index Page
+
+The index page lists the records in a table, under a search bar and a New button. The table has a column for each attribute.
+
+![The index of invoices: a New Invoice button, a search bar, an All Statuses filter, and a table with a column for each attribute of the five invoices, among them the number, the client, the status as a badge and the dates](../assets/images/auto_index_table.png)
+
+#### Searching the Index
+
+The search bar finds the records whose `string` or `text` columns contain every word typed, ignoring case. The table updates as the user types. To search an association's columns too, name the association in [`includes:`](#options).
+
+![The index of invoices with inv-1043 in the search bar, and the one invoice INV-1043 in the table](../assets/images/auto_index_search.png)
+
+#### Filtering by an Enum
+
+Each enum on the model gets a filter beside the search bar, with a choice for each value.
+
+![The index of invoices filtered by status: the filter open with Draft ticked among All Statuses, Approved, Issued, Remitted, Refunded and Canceled, and the two draft invoices in the table](../assets/images/auto_index_filter.png)
+
+#### Switching Between the Table and Cards
+
+The buttons at the right of the search bar switch the index between the table and cards. The cards show the same attributes as the table.
+
+![The same index as cards, one for each invoice, each listing the invoice's attributes](../assets/images/auto_index_cards.png)
+
+### The Default Show Page
+
+The show page lists the record's attributes in a panel. Below it, the collapsed System Information panel holds the id and the timestamps. Below that is a tab for each `has_many` association the user may [view](#authorization-with-a-policy). The Changes tab comes from [Change Tracking](active_record_extensions.md#change-tracking), and the Comments tab from [Comments](active_record_extensions.md#comments).
+
+![The show page of invoice INV-1041: its attributes in a panel, the collapsed System Information panel, and a tab for each association, with Changes open on the invoice's history: issued by jack@example.com, approved by priya@example.com](../assets/images/auto_show.png)
+
+### The Default Form for a New or an Edited Record
+
+The form has a field for each attribute, chosen by the attribute's type:
+
+* An enum gets a select.
+* A date gets a date field.
+* A `text` column gets a text area.
+* A `belongs_to` gets a select of the associated records.
+* A [money](active_record_extensions.md#money) attribute gets one field that takes the amount with its currency.
+
+![The edit form of invoice INV-1041: a text field for the number, a select of clients, a select for the status, date fields for the dates, and money fields for the prices](../assets/images/auto_edit_form.png)
+
+When the model declares [field groups](#setting-field-groups), the form uses them.
+
+## Configuring the Auto Views
+
+### Setting Key Attributes
+
+Name the attributes that matter most in `key_attributes:`. The index shows only those as columns. The show page shows them under the heading, and lists every attribute on a Details tab:
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  has_auto_controller key_attributes: [ :number, :client_id, :status, :price_after_tax ]
+end
+```
+
+![The index of invoices with four columns: Number, Client, Status and Price after tax](../assets/images/auto_key_attributes_index.png)
+
+![The show page of invoice INV-1041: the number, the client, the status and the price after tax under the heading, and the Details tab open with every attribute](../assets/images/auto_show_key_attributes.png)
+
+The show page's heading, the breadcrumbs and the global search show each record's `name` attribute or method. Without one, the heading shows the model's display name, such as Invoice, and the breadcrumbs and the global search show the display name and the record's id.
+
+### Setting Field Groups
+
+To divide the Details tab and the form into groups, list the groups in `field_groups:`. Each group has a heading, and its attributes appear in the order given:
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  has_auto_controller key_attributes: [ :number, :client_id, :status, :price_after_tax ],
+    field_groups: {
+      invoice: [ :number, :client_id, :status ],
+      amounts: [ :price_before_tax, :total_tax, :price_after_tax ],
+      dates: [ :issued_on, :due_on, :remitted_on, :refunded_on, :canceled_on ]
+    }
+end
+```
+
+![The Details tab of invoice INV-1041 divided into the groups Invoice, Amounts and Dates](../assets/images/auto_show_details.png)
+
+### Setting the Sidebar Entry
+
+`sidebar:` sets the icon and the group of the model's sidebar entry. The icon is a [Heroicon](https://heroicons.com) name. Entries with the same group appear together under its heading. `sidebar: false` leaves the model out:
+
+```ruby
+has_auto_controller
+has_auto_controller sidebar: { icon: "banknotes", group: "Billing" }
+has_auto_controller sidebar: false
+```
+
+![The sidebar with each of the three declarations, labeled Default, Grouped with Icon and Removed: Invoices above the Billing group, and selected; Invoices inside the Billing group, above Clients, with a banknotes icon, and selected; and no Invoices entry, with Clients selected](../assets/images/auto_sidebar.png)
+
+Without `sidebar:`, the entry sits above the groups, with the default icon. Its label is the plural of the model's [display name](#setting-the-model-display-name). A user who may not [view](#authorization-with-a-policy) the model does not see its entry.
+
+### Enums Are Displayed as Filterable Badges
+
+Each enum value appears as a badge on the index, the show page and the [cards](#switching-between-the-table-and-cards). The index gets a filter for each enum, with a choice for each value:
+
+![The All Statuses filter open beside the Status column: Draft and Approved badges in black, Issued in blue and Remitted in green](../assets/images/auto_enum_filter.png)
+
+To color the badges, define `status_color` on the model. It receives the value and returns a daisyUI color: `:neutral`, `:primary`, `:secondary`, `:accent`, `:info`, `:success`, `:warning` or `:error`. The one method colors every enum and badge on the model. Without it, every badge is `:info`.
+
+```ruby
+# app/models/invoice.rb
+def self.status_color(status)
+  case status
+  when "remitted" then :success
+  when "issued" then :info
+  when "canceled", "refunded" then :error
+  else :neutral
+  end
+end
+```
+
+### Showing Methods as Badges
+
+`key_attributes:` can name a method as well as a column. To show a method's value as a badge, name it in `render_as_badge:`. `status_color` colors it too:
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  has_auto_controller key_attributes: [ :number, :client_id, :status, :payment_state ],
+    render_as_badge: [ :payment_state ]
+
+  def payment_state
+    if remitted? then "paid"
+    elsif overdue? then "overdue"
+    elsif issued? then "due"
+    else "unbilled"
+    end
+  end
+
+  def self.status_color(status)
+    case status
+    when "remitted", "paid" then :success
+    when "issued", "due" then :info
+    when "canceled", "refunded", "overdue" then :error
+    else :neutral
+    end
+  end
+end
+```
+
+![The index of invoices with a Payment State column of badges: Unbilled in black, Due in blue, Paid in green and Overdue in red](../assets/images/auto_method_badge.png)
+
+A method has no column, so the index cannot filter or search by it.
+
+### Setting the Model Display Name
+
+`name:` sets the name the pages use for the model, in the singular:
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  has_auto_controller name: "Bill"
+end
+```
+
+The sidebar, the index heading, the breadcrumbs and the search results say Bills. The buttons say New Bill and Create Bill. The controller is still `InvoicesController`, at `/invoices`. To change the controller and its URLs too, set [`controller_name:`](#setting-the-path-and-the-controller-name).
+
+![The index with name: "Bill": the sidebar entry, the heading and the breadcrumbs say Bills, the button says New Bill, and the search bar says Search bills](../assets/images/auto_name.png)
+
+### Setting the Path and the Controller Name
+
+`path:` changes the URL and nothing else:
+
+```ruby
+has_auto_controller name: "Bill", path: "bills"
+```
+
+The pages are at `/bills`. The controller is still `InvoicesController`, and the route helpers are still `invoices_path` and `invoice_path`.
+
+`controller_name:` names the controller class, and the routes and their helpers follow it:
+
+```ruby
+has_auto_controller name: "Bill", controller_name: "BillsController"
+```
+
+The controller is `BillsController`, the pages are at `/bills`, and the route helpers are `bills_path` and `bill_path`.
+
+### Setting the Label of the Submit Button
+
+`submit_label:` replaces Create Invoice and Update Invoice on the form's submit button:
+
+```ruby
+has_auto_controller submit_label: "Save invoice"
+```
+
+### Redirecting After a Save
+
+`after_save_redirect_to:` sets the page the user sees after a create or an update:
+
+* `:show`, the record's page. This is the default.
+* `:index`, the index.
+* `:parent`, the parent record's page. This is the default of a [nested controller](#declaring-a-nested-auto-controller).
+* A lambda, which receives the saved record and returns the record whose page to show.
+
+### Global Search
+
+To add a model to the global search in the navbar, set `searchable: true`:
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  has_auto_controller searchable: true
+end
+```
+
+As the user types, the results show up to five records of each searchable model. The See all results link leads to a page with up to 25 of each.
+
+The global search matches the same columns as [the index's search bar](#searching-the-index). It skips a column that a [field level policy check](users_and_access_control.md#field-level-policy-checks) withholds from the user.
+
+If a key attribute shows an associated record, such as the client, name the association in `includes:`. The index then loads the clients in one query. The index's search bar and the global search match the client's columns too:
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  belongs_to :client
+
+  has_auto_controller key_attributes: [ :number, :client_id, :status ],
+    includes: [ :client ],
+    searchable: true
+end
+```
+
+![The global search with "acme" typed in it, and the three invoices of Acme Widgets in the results, above a See all results link](../assets/images/auto_global_search.png)
+
+## Extending the Auto Views
+
+Replace any auto view, one partial or one page at a time, with a file of the same name in the controller's folder, such as `app/views/invoices/`. Build it from the [Auto View Components](#auto-view-components), so it looks like every other page.
+
+### Replacing the Rows of the Index
+
+To replace the table and the [cards](#switching-between-the-table-and-cards) of an index, add a partial named after the model. It takes the place of `_table` and `_cards`:
+
+```ruby
+# app/models/product.rb
+class Product < ApplicationRecord
+  money :price
+  has_one_attached :photo
+
+  has_auto_controller sidebar: { icon: "shopping-bag", group: "Catalog" }
+end
+```
+
+```erb
+<%# app/views/products/_product.html.erb %>
+<%= card title: product.name, url: product_path(product), image: product.photo do %>
+  <p><%= product.price %></p>
+<% end %>
+```
+
+The index renders the partial once for each record, with the record as a local named after the model. It keeps the search bar and the pagination.
+
+![The index of products: Products selected under Catalog in the sidebar, a search bar, and a card for each product with its photo, its name and its price](../assets/images/auto_index_photo_cards.png)
+
+A parent's `has_many` tab renders the same partial, so the records look the same there as on their own index.
+
+### Replacing a Partial
+
+The pages are built from these partials:
+
+![The index of invoices with its partials outlined: _global_search in the navbar, _breadcrumbs, _search_bar, and the table, which is _table or _cards](../assets/images/auto_partials_index.png)
+
+![The show page of an invoice with its partials outlined: _breadcrumbs, _additional_action_buttons before the Edit button, _details, _system_info, and _tabs with a _child_tab for each collection](../assets/images/auto_partials_show.png)
+
+![The edit form of an invoice with its partials outlined: _breadcrumbs, _form, and a _form_panel for each field group inside it](../assets/images/auto_partials_form.png)
+
+Each partial receives the locals in the table. It can also use the helpers of the auto views: `resource` is the record on the page, `resources` the records of the index, and `controller_model` the model.
+
+| Partial | Locals | What it renders |
+|---|---|---|
+| `_global_search` | none | The search box in the navbar |
+| `_breadcrumbs` | `crumbs` | The breadcrumbs of a page |
+| `_search_bar` | `model`, `filter_url` | The search bar, the enum filters and the view buttons of the index |
+| `_table` | `model`, `records`, `column_names`, `parent` | The table of the index |
+| `_cards` | `model`, `records`, `column_names`, `parent` | The cards of the index |
+| `_additional_action_buttons` | none | The buttons before Edit and Delete |
+| `_details` | `attribute_names`, `cols`, `heading` | One group of attributes on the show page |
+| `_system_info` | none | The System Information panel of the show page |
+| `_tabs` | `only:`, optional | The tabs of the show page. `only:` picks the associations and their order |
+| `_child_tab` | `association` | A has_many tab of the show page |
+| `_form` | none; the record is `resource` | The form of the new and edit pages |
+| `_form_panel` | `form`, `attribute_names`, `heading` | One group of fields on the form |
+
+This partial replaces the System Information panel with one line:
+
+```erb
+<%# app/views/invoices/_system_info.html.erb %>
+<p class="text-sm text-base-content/60">Created <%= time_ago_in_words(resource.created_at) %> ago.</p>
+```
+
+### Changing the Layout, the Navbar, the Sidebar and the Logo
+
+`fusion new` writes the layout, the navbar and the sidebar into the application. To change them, edit these files:
+
+* `app/views/layouts/auto.html.erb`, the layout of every auto view.
+* `app/views/layouts/_navbar.html.erb`, the navbar. `navbar/_logo.html.erb` holds the logo and the application's name at its left, and `navbar/_user.html.erb` the user menu at its right.
+* `app/views/layouts/_sidebar.html.erb`, the sidebar.
+* `app/views/shared/_logo.html.erb`, the logo itself, rendered by the navbar and the sign-in pages. [Styling the Application](new_app.md#styling-the-application) shows how to replace it.
+
+### Adding Buttons to the Show Page
+
+To add a button before Edit and Delete, put it in `app/views/invoices/_additional_action_buttons.html.erb`. `resource` is the record on the page:
+
+```erb
+<%# app/views/invoices/_additional_action_buttons.html.erb %>
+<% if resource.approved? %>
+  <%= button "Issue", url: invoice_issuances_path(resource), method: :post, variant: :primary, size: :sm %>
+<% elsif resource.draft? %>
+  <%= badge "Requires approval", color: :warning %>
+<% end %>
+```
+
+![The heading of an approved invoice's show page, with an Issue button before the Edit button](../assets/images/auto_extra_button.png)
+
+### Replacing a Page
+
+To replace a whole page, add a view named after the action, such as `app/views/invoices/show.html.erb`. The controller assigns `@invoice` on the show and edit pages, and `@invoices` on the index. The view can render any auto partial, such as the breadcrumbs and the tabs:
+
+```erb
+<%# app/views/invoices/show.html.erb %>
+<%= render "breadcrumbs", crumbs: show_breadcrumbs %>
+<div class="flex justify-end gap-2 mb-4"><%= render "additional_action_buttons" %></div>
+<article class="panel max-w-4xl px-12 py-12 text-sm">
+  <%= render "invoices/heading", invoice: @invoice %>
+  <%= render "invoices/billing", invoice: @invoice %>
+  <%= render "invoices/line_items", invoice: @invoice %>
+  <%= render "invoices/payment_details", invoice: @invoice %>
+</article>
+<%= render "tabs", only: %i[change_log remittances approvals reissuances] %>
+```
+
+![Side by side. Left, labeled Auto controller default: the auto controller's show page, with the number, status and price after tax as key attributes, its tabs, and its details in the groups Invoice, Amounts and Dates. Right, labeled Custom show.html.erb: the same invoice laid out as an invoice, with YourCo's address, the number and an Issued badge, Bill to Acme Widgets, the issue and due dates, the amount due, the line items, the totals before and after tax, the payment details, and four tabs underneath](../assets/images/progressive_extension_show.png)
+
+## Locking Down an Auto Controller
+
+### Scoping the Records to a User or an Account
+
+`scope:` limits the records the controller reads and writes. It takes a lambda, which runs on each request. When the lambda returns a record, the controller works with that record's collection of the model, so `-> { Current.user }` means `Current.user.projects`. When it returns a relation, the controller works with that relation:
+
+```ruby
+# app/models/project.rb
+class Project < ApplicationRecord
+  belongs_to :user
+
+  has_auto_controller scope: -> { Current.user },
+    ignore_belongs_to: [ :user ]
+end
+```
+
+Here the controller reads and writes `Current.user.projects`. `ignore_belongs_to:` leaves the user off the form, so a request cannot move a project to another user.
+
+### Setting Permitted Attributes
+
+`permit:` names the attributes the form accepts. Without it, the form accepts every column:
+
+```ruby
+has_auto_controller permit: [ :number, :client_id, :status ]
+```
+
+![The edit form of invoice INV-1041 with three fields: Number, Client and Status](../assets/images/auto_permit_form.png)
+
+### Limiting the Actions
+
+`only:` limits the controller's actions, as `resources only:` does in `config/routes.rb`. The router draws only those routes, and the pages hide the buttons of the rest:
+
+```ruby
+has_auto_controller only: %i[index show]
+```
+
+### Authorization with a Policy
+
+The auto controller applies the model's policy to every page. Declare the policy as a block:
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  policy do
+    visible_to :member
+    creatable_by :member
+    editable_by :member
+    destroyable_by :admin
+  end
+end
+```
+
+Or declare it inline:
+
+```ruby
+policy visible_to: :member, creatable_by: :member, editable_by: :member, destroyable_by: :admin
+```
+
+The index shows only the records the user may see. The pages hide the buttons of the actions the user may not take: with this policy, a member sees no Delete button.
+
+A field the user may not read shows as `[restricted]` on the show page, the index and the [change log](active_record_extensions.md#change-tracking). The form leaves it out:
+
+```ruby
+# app/models/client.rb
+class Client < ApplicationRecord
+  policy visible_to: :member, editable_by: :member do
+    field(:address) { visible_to :admin }
+  end
+end
+```
+
+![The show page of the client Acme Widgets seen by a member: the name, and the address shown as [restricted]](../assets/images/auto_restricted_field.png)
+
+A request the policy refuses gets the Not authorized page:
+
+![The Not authorized page: the heading, the sentence "You don't have permission to do that.", and a Back to home button](../assets/images/auto_forbidden.png)
+
+For more information, see [Policy based Access Control](users_and_access_control.md#policy-based-access-control).
+
+### Custom Policy Permissions
+
+A permission of your own is a verb ending in `_by`, declared in the policy beside the others:
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  policy do
+    visible_to :member
+    editable_by :member
+    issuable_by :member
+    approvable_by :admin
+  end
+end
+```
+
+A nested auto controller enforces the parent's verb with `authorized_by_parent:`. Here a member may issue an invoice:
+
+```ruby
+# app/models/issuance.rb
+class Issuance < ApplicationRecord
+  belongs_to :invoice
+
+  has_nested_auto_controller Invoice, authorized_by_parent: :issuable_by,
+    only: %i[new create], permit: [], submit_label: "Issue"
+end
+```
+
+A user the verb refuses gets the Not authorized page, on the form and when it is submitted. For more information, see [Custom Policy Permissions](users_and_access_control.md#custom-policy-permissions).
+
+### Custom Roles
+
+A role is a value of the `role` enum on `User`. To add one, add it to the enum and to `role_hierarchy`, which says which roles include which:
+
+```ruby
+# app/models/user.rb
+enum :role, { admin: "admin", manager: "manager", member: "member", readonly: "readonly" }, default: :member, prefix: true
+role_hierarchy admin: %i[manager], manager: %i[member], member: %i[readonly]
+```
+
+A policy then names the role like any other: `approvable_by :manager` lets managers and administrators approve. For more information, see [Roles](users_and_access_control.md#roles), and [Creating Derived Policy Roles](users_and_access_control.md#creating-derived-policy-roles) for a role worked out from the user.
+
+### Restricting a Nested Controller by Its Parent's State
+
+Some actions are open only in some states of the parent: a remittance, a payment, is recorded only against an issued invoice. `parent_scope:` limits the nested controller to invoices in that state, and `authorized_by_parent:` to users the invoice's policy allows:
+
+```ruby
+# app/models/remittance.rb
+class Remittance < ApplicationRecord
+  belongs_to :invoice
+  belongs_to :user, default: -> { Current.user }
+
+  has_nested_auto_controller Invoice,
+    parent_scope: ->(invoices) { invoices.issued }, authorized_by_parent: :remittable_by,
+    only: %i[new create], permit: [ :note ], submit_label: "Record payment"
+
+  after_create_commit { invoice.update!(status: :remitted, remitted_on: Date.current) }
+end
+```
+
+`parent_scope:` receives the invoices and returns those the controller works with. For any other invoice, the payment form's URL answers 404.
+
+`authorized_by_parent:` names a verb of the invoice's policy. A user the verb refuses gets the Not authorized page, both on the form and on submitting it.
+
+After the form is saved, the user is back on the invoice's Remittances tab, and the invoice is remitted.
+
+## Making a Regular Controller Auto Viewable
+
+When an action must do more than save a record, write a Rails controller and keep the auto views. Include `AutoController::AutoViewable` and declare `has_auto_views`. It takes the model and the options of `has_auto_controller`, and `permit:` sets the form's fields. Each action assigns its record or records to an instance variable named after the model, such as `@approval` or `@approvals`, and the auto views render them.
+
+Approving an invoice is such an action. Approvals are listed together from the sidebar, but each is made under its invoice, and `create` approves through the invoice's own `approve_by!`, which also emails the decision to the accounts team. An auto controller is either top-level or nested, and saves the record it builds:
+
+```ruby
+# app/controllers/approvals_controller.rb
+class ApprovalsController < ApplicationController
+  include AutoController::AutoViewable, FusionPolicy::Authorizable
+
+  has_auto_views model: Approval,
+    key_attributes: [ :invoice_id, :note, :created_at ],
+    permit: [ :note ], submit_label: "Approve",
+    only: [ :index ], sidebar: { icon: "check-badge", group: "Billing" }
+
+  before_action :set_invoice, except: :index
+
+  def index
+    @approvals = AutoController.search_in_scope(Approval,
+      authorized_scope(Approval.includes(:invoice).order(created_at: :desc)), params[:q])
+  end
+
+  def new
+    @approval = @invoice.approvals.build
+  end
+
+  def create
+    @invoice.approve_by!(Current.user, params.expect(approval: [ :note ]))
+    redirect_to invoice_path(@invoice), notice: "#{@invoice.number} was approved."
+  end
+
+  private
+    def set_invoice
+      @invoice = Invoice.draft.find(params[:invoice_id])
+      authorize!(@invoice, action: :approvable)
+    end
+end
+```
+
+`approve_by!` lives in the invoice's `Approvable` concern:
+
+```ruby
+# app/models/invoice/approvable.rb
+def approve_by!(user, attributes = {})
+  approvals.create!(attributes.merge(user: user)).tap do |approval|
+    InvoiceMailer.with(approval: approval).approved.deliver_later
+  end
+end
+```
+
+The routes are yours to draw. The index stands on its own, and an approval is made under its invoice:
+
+```ruby
+# config/routes.rb
+resources :approvals, only: [ :index ]
+resources :invoices, only: [] do
+  resource :approval, only: [ :new, :create ], controller: "approvals"
+end
+```
+
+`only:` names the actions the auto views offer buttons for, and it draws no routes. `new` and `create` still exist, but the index offers no New button, because a new approval needs its invoice.
+
+![The Approvals index, reached from the Approvals entry under Billing in the sidebar: a search bar and a table of approvals with the invoice, the note and the time. There is no New button](../assets/images/auto_views_controller.png)
+
+`authorize!(@invoice, action: :approvable)` checks the invoice's [`approvable_by`](users_and_access_control.md#custom-policy-permissions). `AutoController.search_in_scope` applies the search bar's query, `params[:q]`, as an auto controller does.
+
+When the auto views do not fit, write a Rails controller with views of its own, built from the [Auto View Components](#auto-view-components).
+
+## Auto View Components
+
+The auto views are built from a set of view helpers. Build your own views, and the partials you replace, from the same helpers, so they look like every other page. Each helper takes its colors from the [theme](new_app.md#styling-the-application).
+
+| Helper | Renders | Options |
+|---|---|---|
+| `button` | A link, a form or a `<button>` | `url:` makes it a link. `url:` with `method:` makes it a form. Also `variant:`, `size:`, `icon:` and `type:`. Other options go to the tag. A block replaces the label |
+| `badge` | A small colored label | `color:` and `size:` |
+| `card` | A box with a title and a body | `title:`, `image:`, and `url:`, which makes the whole card a link |
+| `section` | A title above a panel | The title |
+| `field` | A labeled `<fieldset>` around an input | `label:` |
+| `table` | A table | `columns:` is the header row. The block gives the rows |
+| `alert_box` | A message with `role="alert"` | `type:` and `icon:` |
+| `breadcrumbs` | The breadcrumbs of a page | Pairs of label and URL. The last pair is the page itself, with `nil` for its URL |
+| `pagination_nav` | Previous and Next links | A hash with `:current_page`, `:has_prev` and `:has_next`. In an auto view, `pagination` is that hash |
+| `tab_button` | One tab of a set of tabs | `label:` and `badge:` |
+| `icon` | A [Heroicon](https://heroicons.com), in the text color of its parent | `size:` and `variant:` |
+| `sidebar_item` | One entry of the sidebar | `label:`, `url:`, `icon:`, a Heroicon name, and `active:` |
+
+The options take these values:
+
+* `variant:` of `button` is one or more of `:primary`, `:secondary`, `:accent`, `:neutral`, `:ghost`, `:outline`, `:error`, `:success`, `:warning` and `:info`.
+* `color:` of `badge` is `:neutral`, `:primary`, `:secondary`, `:accent`, `:info`, `:success`, `:warning` or `:error`.
+* `type:` of `alert_box` is `:info`, `:success`, `:warning` or `:error`.
+* `size:` is `:xs`, `:sm`, `:md` or `:lg`.
+* `variant:` of `icon` is `:outline` or `:solid`.
+* `icon:` of `button` and `alert_box` is not a Heroicon. It names a partial in `app/views/auto/icons/`: `alert`, `back`, `check`, `cube`, `edit`, `plus`, `success` or `trash`. To add one, add a partial there that renders one `<svg>` with its width and height set.
+
+```erb
+<%= button "Save", variant: :primary, icon: "check", type: "submit" %>
+<%= button "Cancel", url: invoices_path, variant: :ghost %>
+<%= button "Delete", url: invoice_path(invoice), method: :delete, variant: [ :outline, :error ] %>
+
+<%= badge "Remitted", color: :success %>
+<%= badge invoice.status.humanize, color: status_color(Invoice, invoice.status) %>
+
+<%= card title: invoice.number, url: invoice_path(invoice) do %>
+  <p class="text-sm text-base-content/70"><%= invoice.client.name %></p>
+<% end %>
+
+<%= section "Line items" do %>
+  <%= table columns: [ "Description", "Price" ] do %>
+    <% invoice.line_items.each do |line_item| %>
+      <tr><th class="font-medium"><%= line_item.description %></th><td><%= line_item.price %></td></tr>
+    <% end %>
+  <% end %>
+<% end %>
+
+<%= field label: "Number" do %>
+  <%= form.text_field :number, class: "input w-full" %>
+<% end %>
+
+<%= alert_box "Sent to the client.", type: :success, icon: "success" %>
+<%= breadcrumbs [ [ "Home", root_path ], [ "Invoices", invoices_path ], [ invoice.number, nil ] ] %>
+<%= pagination_nav(pagination) %>
+
+<%= icon "banknotes" %>
+<%= icon "banknotes", variant: :solid, size: :lg %>
+<%= sidebar_item label: "Invoices", url: invoices_path, icon: "banknotes", active: true %>
+```
+
+`status_color(Invoice, invoice.status)` colors a badge as the auto views do: it uses the model's [`status_color`](#enums-are-displayed-as-filterable-badges), and falls back to `:info`.
+
+Tabs use the `tabs` Stimulus controller, which comes with Fusion. They are an element with `data-controller="tabs"`. It holds a `tab_button` for each tab inside a `role="tablist"` element, and a panel for each tab with `data-tabs-target="panel"` and the class `hidden`, which the controller removes from the open panel. The first button opens the first panel. A panel's id, without `tab-`, names the tab in the URL, so `?tab=line-items` opens that tab:
+
+```erb
+<div data-controller="tabs">
+  <div class="border-b border-base-300 mb-4">
+    <div class="flex flex-wrap gap-1 -mb-px" role="tablist">
+      <%= tab_button label: "Line items", badge: invoice.line_items.count %>
+      <%= tab_button label: "Payment details" %>
+    </div>
+  </div>
+  <div id="tab-line-items" data-tabs-target="panel" class="hidden"><%= render "invoices/line_items", invoice: invoice %></div>
+  <div id="tab-payment-details" data-tabs-target="panel" class="hidden"><%= render "invoices/payment_details", invoice: invoice %></div>
+</div>
+```
+
+## Auto API
+
+`api: :simple` gives the model a REST API on the same routes as its pages. A client reads, creates, updates and destroys records as JSON, and signs in with an access token. The pages do not change:
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  has_auto_controller key_attributes: [ :number, :client_id, :status, :price_after_tax ],
+    includes: [ :client ], api: :simple
+end
+```
+
+To ask for JSON, add `.json` to the path or send `Accept: application/json`:
+
+```bash
+$ curl -H "Authorization: Bearer $TOKEN" "https://app.example.com/invoices.json?q=acme"
+```
+
+```json
+[
+  {
+    "id": "01a10cc6-550d-7beb-b6e0-7c0d6a8d6f05",
+    "type": "Invoice",
+    "number": "INV-1041",
+    "client_id": "01a10bde-615b-7d36-b371-9181112a72c6",
+    "status": "issued",
+    "price_after_tax": { "amount": "130.9", "currency": "USD" },
+    "client": {
+      "id": "01a10bde-615b-7d36-b371-9181112a72c6",
+      "name": "Acme Widgets",
+      "url": "https://app.example.com/clients/01a10bde-615b-7d36-b371-9181112a72c6"
+    },
+    "url": "https://app.example.com/invoices/01a10cc6-550d-7beb-b6e0-7c0d6a8d6f05",
+    "created_at": "2026-10-05T15:54:46.926Z",
+    "updated_at": "2026-10-07T09:11:26.725Z",
+    "remittances_url": "https://app.example.com/invoices/01a10cc6-550d-7beb-b6e0-7c0d6a8d6f05/remittances",
+    "cancelations_url": "https://app.example.com/invoices/01a10cc6-550d-7beb-b6e0-7c0d6a8d6f05/cancelations",
+    "refunds_url": "https://app.example.com/invoices/01a10cc6-550d-7beb-b6e0-7c0d6a8d6f05/refunds",
+    "reissuances_url": "https://app.example.com/invoices/01a10cc6-550d-7beb-b6e0-7c0d6a8d6f05/reissuances"
+  }
+]
+```
+
+`index`, `show`, `create`, `update` and `destroy` answer JSON. `new` and `edit` answer 406. So does every action of a model without `api:`. A [nested auto controller](#declaring-a-nested-auto-controller) takes `api: :simple` in its own declaration.
+
+### Signing In with an Access Token
+
+A client outside the browser signs in with an access token. A user issues one on the Access tokens page, at `/user/access_tokens`:
+
+1. Click New token.
+2. Name the token after what will use it, and choose Read or Read and write.
+3. Click Create token, and copy the token. The page shows it only once.
+
+![The Access tokens page after a token is created: a green panel saying "Copy your new token now. It is not shown again.", the token, and how to send it, above a table of the user's tokens, each with a Revoke button](../assets/images/auto_api_access_token.png)
+
+The client sends the token in every request as `Authorization: Bearer <token>`. A Read token may send `GET` and `HEAD`. A Read and write token may also send `POST`, `PATCH`, `PUT` and `DELETE`. A Read token on a write, or a revoked token, is answered 401. To revoke a token, click Revoke beside it. The Access tokens page answers HTML only, so no token can issue or revoke another.
+
+The token is read on a JSON request only. With it, `Current.user` is the token's user, and the session cookie is not read. Without it, the session cookie signs the request in, so a Stimulus controller fetches the same URLs with no token. A JSON request signed in by a session needs its authenticity token, or it is answered 422. These rules hold for every JSON request, including `format.json` in a controller of your own.
+
+### The Default Response for a Record
+
+A record answers with its key attributes, a reference to each record it belongs to, and a URL for everything else. It never holds the records of a collection: a client follows the collection's URL.
+
+* `type` is the record's class.
+* The attributes are those in `key_attributes:`, or the permitted attributes when there are none. A method in `key_attributes:` is an attribute like any other.
+* A `belongs_to` foreign key brings a reference to its record, with its `id`, its `name` and its `url`.
+* Each `has_many` with a nested auto controller brings a `<collection>_url`.
+* A [money](active_record_extensions.md#money) attribute is read as an object, with the amount as a string, so a client does not round it.
+* An attribute that a [field level policy check](users_and_access_control.md#field-level-policy-checks) withholds from the user is `null`.
+
+### Sending a Record
+
+Send the attributes as a JSON body, flat or under the model's key. These two requests create the same invoice:
+
+```bash
+$ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+     -d '{"number":"INV-1050","client_id":"01a10bde-615b-7d36-b371-9181112a72c6","status":"draft"}' \
+     https://app.example.com/invoices.json
+$ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+     -d '{"invoice":{"number":"INV-1050","client_id":"01a10bde-615b-7d36-b371-9181112a72c6","status":"draft"}}' \
+     https://app.example.com/invoices.json
+```
+
+Only the attributes that `permit:` names are written, as on the form. A money attribute is sent as one string, such as `"price_before_tax": "USD 250"`.
+
+A create answers 201 with the record and a `Location` header, an update 200 with the record, and a destroy 204 with no body. A record that does not save answers 422 with its errors:
+
+```json
+{ "number": [ "can't be blank" ] }
+```
+
+### Paging, Searching and Filtering the Index
+
+The index takes the parameters of [its search bar](#searching-the-index): `q` searches, and an enum filters by its name, such as `status=issued`. An answer holds 20 records. While there are more, its `Link` header gives the next page, with the same search and filter:
+
+```bash
+$ curl -i -H "Authorization: Bearer $TOKEN" "https://app.example.com/invoices.json?q=northwind&status=issued"
+HTTP/1.1 200 OK
+link: <https://app.example.com/invoices.json?page=2&q=northwind&status=issued>; rel="next"
+```
+
+A client follows the `Link` header until an answer has none.
+
+### Status Codes
+
+* `200`: a read or an update.
+* `201`: a create, with a `Location` header.
+* `204`: a destroy.
+* `304`: a `show` that has not changed. See [Conditional Requests](#conditional-requests).
+* `400`: a body that is not JSON, or a value under the model's key that is not an object.
+* `401`: no token, an unknown or revoked token, or a Read token on a write.
+* `403`: the policy refused the collection or the record. The body is `{ "error": "You don't have permission to do that." }`.
+* `404`: no record with that `id` in the controller's [scope](#scoping-the-records-to-a-user-or-an-account).
+* `406`: a model without `api:`, or the `new` or `edit` action.
+* `422`: the record did not save, and the body holds its errors.
+* `422`: a session request without its authenticity token.
+
+### Replacing the JSON Template
+
+The JSON templates are found as the views are, so a template in the controller's folder replaces the gem's:
+
+* `_invoice.json.jbuilder` replaces each record, in the index and the show. The record is available as `invoice` and as `record`.
+* `show.json.jbuilder` replaces the answer of `show`, `create` and `update`.
+* `index.json.jbuilder` replaces the answer of `index`.
+
+```ruby
+# app/views/invoices/_invoice.json.jbuilder
+json.id invoice.id
+json.number invoice.number
+json.client invoice.client.name
+json.total invoice.price_after_tax.to_s
+json.url invoice_url(invoice)
+```
+
+[Every controller of `Invoice`](#declaring-several-auto-controllers-for-one-model) uses `app/views/invoices/_invoice.json.jbuilder`. With [`scoped_views: true`](#options), a controller uses its own folder instead, so `Admin::InvoicesController` uses `app/views/admin/invoices/_invoice.json.jbuilder`.
+
+### Conditional Requests
+
+A `show` answers with an `ETag` header. A client that sends the value back in `If-None-Match` is answered 304 while nothing has changed. The `ETag` changes when the record, a record it references, or the user changes.
+
+WARNING: The `ETag` does not change when the template changes. After an edit to `_invoice.json.jbuilder`, a client with an old `ETag` is answered 304 until the record changes.
+
+## Options
+
+`has_auto_controller`, `has_nested_auto_controller` and `has_nested_auto_controllers` take these options.
+
+<div class="table-wrapper">
+<table class="options">
+<thead><tr><th>Option</th><th>Default</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>key_attributes</code></td><td><code>[]</code></td><td>The columns of the index, and the attributes under the heading of the show page. Empty shows every attribute.
+<pre lang="ruby">has_auto_controller key_attributes: [ :number, :status ]</pre></td></tr>
+<tr><td><code>field_groups</code></td><td><code>nil</code></td><td>A hash of <code>group: [ attributes ]</code> that divides the form and the Details tab into groups.
+<pre lang="ruby">has_auto_controller field_groups: {
+  invoice: [ :number, :client_id, :status ],
+  dates: [ :issued_on, :due_on ]
+}</pre></td></tr>
+<tr><td><code>permit</code></td><td>From the columns</td><td>The attributes the form takes. <code>[]</code> gives a form with no fields. A trailing hash names nested attributes.
+<pre lang="ruby">has_auto_controller permit: [ :number, :client_id, :status ]</pre></td></tr>
+<tr><td><code>render_as_badge</code></td><td><code>[]</code></td><td>The attributes to show as a badge. An enum is a badge without it.
+<pre lang="ruby">has_auto_controller key_attributes: [ :number, :payment_state ],
+  render_as_badge: [ :payment_state ]</pre></td></tr>
+<tr><td><code>name</code></td><td>From the model</td><td>The name in the sidebar, the headings, the breadcrumbs and the flash messages.
+<pre lang="ruby">has_auto_controller name: "Bill"</pre></td></tr>
+<tr><td><code>submit_label</code></td><td>Create or Update, and the name</td><td>The label of the submit button.
+<pre lang="ruby">has_nested_auto_controller Invoice,
+  submit_label: "Record payment"</pre></td></tr>
+<tr><td><code>sidebar</code></td><td><code>true</code></td><td><code>true</code>, <code>false</code>, or the icon and group of the entry. A nested controller has no entry.
+<pre lang="ruby">has_auto_controller sidebar: {
+  icon: "banknotes", group: "Billing"
+}</pre></td></tr>
+<tr><td><code>searchable</code></td><td><code>false</code></td><td><code>true</code> adds the model to the global search.
+<pre lang="ruby">has_auto_controller searchable: true</pre></td></tr>
+<tr><td><code>includes</code></td><td><code>[]</code></td><td>The associations the index loads with the records. The searches match their columns too.
+<pre lang="ruby">has_auto_controller key_attributes: [ :number, :client_id ],
+  includes: [ :client ]</pre></td></tr>
+<tr><td><code>scope</code></td><td><code>nil</code></td><td>A lambda that returns the relation, or the record that holds the collection.
+<pre lang="ruby">has_auto_controller scope: -&gt; { Current.user }</pre></td></tr>
+<tr><td><code>only</code></td><td>All seven actions</td><td>The actions, as <code>resources only:</code> takes them. The pages hide the buttons of the others.
+<pre lang="ruby">has_auto_controller only: %i[ index show ]</pre></td></tr>
+<tr><td><code>after_save_redirect_to</code></td><td><code>:show</code>, or <code>:parent</code> if nested</td><td>The page after a save: <code>:show</code>, <code>:index</code>, <code>:parent</code>, or a lambda that returns the record to show.
+<pre lang="ruby">has_auto_controller after_save_redirect_to: :index</pre></td></tr>
+<tr><td><code>allow_unauthenticated</code></td><td><code>[]</code></td><td>The actions that need no sign-in.
+<pre lang="ruby">has_auto_controller allow_unauthenticated: %i[ index show ]</pre></td></tr>
+<tr><td><code>ignore_has_many</code></td><td><code>[]</code></td><td>The collections to leave out of the tabs.
+<pre lang="ruby">has_auto_controller ignore_has_many: [ :ledger_entries ]</pre></td></tr>
+<tr><td><code>ignore_belongs_to</code></td><td><code>[]</code></td><td>The associations to leave out of the form.
+<pre lang="ruby">has_auto_controller scope: -&gt; { Current.user },
+  ignore_belongs_to: [ :user ]</pre></td></tr>
+<tr><td><code>authorized_by_parent</code></td><td><code>nil</code></td><td>The verb of the parent's policy that a nested controller checks before each action.
+<pre lang="ruby">has_nested_auto_controller Invoice,
+  authorized_by_parent: :issuable_by</pre></td></tr>
+<tr><td><code>parent_scope</code></td><td><code>nil</code></td><td>For a nested controller, a lambda that receives the parent model and returns the parents it works with. Any other parent gets 404.
+<pre lang="ruby">has_nested_auto_controller Invoice,
+  parent_scope: -&gt;(invoices) { invoices.issued }</pre></td></tr>
+<tr><td><code>controller_name</code></td><td>From the model</td><td>The class of the controller, for a second controller of the same model. The routes take their name from it.
+<pre lang="ruby">has_auto_controller controller_name: "DraftInvoicesController",
+  scope: -&gt; { Invoice.draft }</pre></td></tr>
+<tr><td><code>path</code></td><td>From the model</td><td>The path of the routes.
+<pre lang="ruby">has_auto_controller path: "bills"</pre></td></tr>
+<tr><td><code>scoped_views</code></td><td><code>false</code></td><td><code>true</code> makes the controller look for the record partial in its own folder, not in the model's.
+<pre lang="ruby">has_auto_controller controller_name: "DraftInvoicesController",
+  scoped_views: true
+# app/views/draft_invoices/_invoice.html.erb</pre></td></tr>
+<tr><td><code>include_concerns</code></td><td><code>[]</code></td><td>Modules to include in the controller.
+<pre lang="ruby">has_auto_controller include_concerns: [ Auditable ]</pre></td></tr>
+<tr><td><code>layout</code></td><td><code>"auto"</code></td><td>The layout of the pages.
+<pre lang="ruby">has_auto_controller layout: "print"</pre></td></tr>
+<tr><td><code>api</code></td><td><code>nil</code></td><td><code>:simple</code> gives the model a REST API. See <a href="#auto-api">Auto API</a>.
+<pre lang="ruby">has_auto_controller api: :simple</pre></td></tr>
+</tbody>
+</table>
+</div>

@@ -1,0 +1,31 @@
+<article class="guide">
+  <header class="feature">
+    <h1><%= h title %></h1>
+<% if entry.work_in_progress? -%>
+    <p class="work-in-progress">Work in progress</p>
+<% end -%>
+    <%= page.header %>
+  </header>
+<% if page.chapters.any? -%>
+  <nav class="chapters pane" id="contents" aria-label="Sections" data-arrive="fadeInRight">
+    <a class="navigator-link back" href="index.html"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M11.78 5.22a.75.75 0 0 1 0 1.06L8.06 10l3.72 3.72a.75.75 0 1 1-1.06 1.06l-4.25-4.25a.75.75 0 0 1 0-1.06l4.25-4.25a.75.75 0 0 1 1.06 0Z" clip-rule="evenodd" /></svg>Guides Index</a>
+    <h2><%= h title %></h2>
+    <ol>
+<% page.chapters.each do |chapter| -%>
+      <li><a href="#<%= h chapter.id %>"><span class="number"><%= chapter.number %>.</span> <%= chapter.title %></a>
+<% if chapter.sections.any? -%>
+        <ol>
+<% chapter.sections.each do |section| -%>
+          <li><a href="#<%= h section.id %>"><%= section.title %></a></li>
+<% end -%>
+        </ol>
+<% end -%>
+      </li>
+<% end -%>
+    </ol>
+  </nav>
+<% end -%>
+  <div class="prose">
+    <%= page.body %>
+  </div>
+</article>

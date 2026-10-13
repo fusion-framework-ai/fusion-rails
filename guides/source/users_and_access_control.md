@@ -1,0 +1,288 @@
+# Users and Access Control
+
+Fusion extends standard Rails authentication with one time passcodes and highly flexible policy based declarative authorization that lets you secure access at both record and field level by role or the user's relationship with that record.
+
+--------------------------------------------------------------------------------
+
+## Users
+
+### An Extension of Standard Rails Authentication
+
+Fusion authentication builds on [standard Rails authentication](https://guides.rubyonrails.org/security.html#authentication), adding the missing parts to be production ready:
+
+| Feature | Route helper | Path |
+| --- | --- | --- |
+| User registration <span class="badge fusion">Fusion</span> | `new_user_path` | `/user/new` |
+| Sign in with a password <span class="badge rails">Rails</span> | `new_session_path` | `/session/new` |
+| Sign in with a one time passcode <span class="badge fusion">Fusion</span> | `new_session_path` | `/session/new` |
+| Password reset <span class="badge rails">Rails</span> | `new_password_path` | `/passwords/new` |
+| User invitations <span class="badge fusion">Fusion</span> | `user_invitations_path` | `/user_invitations` |
+| User dashboard <span class="badge fusion">Fusion</span> | `user_dashboard_path` | `/user/dashboard` |
+| Home page <span class="badge fusion">Fusion</span> | `root_path` | `/` |
+
+New users are created with the `member` role. See [Roles](#roles).
+
+### Registration
+
+The Rails authentication generator does not include user registration. Fusion adds it.
+
+A password must be at least 12 characters. Registration is limited to 10 attempts in 3 minutes from one IP address.
+
+### One Time Passcodes
+
+A user can sign in with a one time passcode instead of a password. The user requests a passcode on the sign-in page, and Fusion emails them a 6-digit code.
+
+![The email: Your sign-in code is 941318. This code expires in 5 minutes. If you didn't request this, you can safely ignore this email](../assets/images/users_passcode_email.png)
+
+![The page that asks for the code: We emailed you a code, six boxes for its digits, and a Verify code button](../assets/images/users_passcode_entry.png)
+
+A passcode expires after 5 minutes, or after 5 incorrect attempts. To change these limits, edit `TTL` and `MAX_ATTEMPTS` in `User::OneTimePasscode`.
+
+### Invitations
+
+Use invitations when you want to control who can join your application. An administrator sends an invitation by email and chooses the role that the new user will have. The email links to a page where the invited person sets a password; from then on they sign in with it, or with a one time passcode. An invitation expires after 48 hours.
+
+Only an administrator can send an invitation. The policy on `User::Invitation` enforces this:
+
+```ruby
+# app/models/user/invitation.rb
+policy visible_to: :admin, creatable_by: :admin, editable_by: :admin
+```
+
+An invitation has a first name and a last name, but `User` has no columns for them. To keep the name, add the columns to `users` and set them in `User.build_from_invitation`.
+
+### User Dashboard
+
+By default, after sign-in, the user is taken to the dashboard page (via the `user_url` and the `root_url`) or the page they were trying to open. You can change this either in `after_authentication_url` in `app/controllers/concerns/authentication.rb` or by changing the redirect in the `UsersController` `show` action.
+
+## Policy based Access Control
+
+### Roles
+
+Every user has a role, such as administrator or member. A policy grants access according to the role of the user.
+
+#### Defining Roles
+
+Roles are defined as an enum on the `User` model. A new application has three roles:
+
+```ruby
+# app/models/user.rb
+enum :role, { admin: "admin", member: "member", readonly: "readonly" }, default: :member, prefix: true
+```
+
+To add a role, add it to the enum. The `role` column is a string, so you don't need a migration.
+
+New users are created with the `member` role, so a new application has no administrator. Create the first administrator in the console:
+
+```ruby
+User.find_by(email_address: "you@example.com").role_admin!
+```
+
+The role methods have a `role_` prefix, as in `user.role_member?`, because Active Record already defines `readonly?`. The exception is `user.admin?`, which has no prefix.
+
+#### Role Hierarchies
+
+`role_hierarchy` defines which roles include other roles. In this example, an administrator can do everything that a manager can do, and a manager can do everything that a member can do:
+
+```ruby
+# app/models/user.rb
+role_hierarchy admin: %i[manager], manager: %i[member], member: %i[readonly]
+```
+
+A policy can only use a role that is listed in `role_hierarchy`. If a role does not include any other role, give it an empty list: `auditor: []`.
+
+`user.has_role?(:member)` returns true for a member, and for any user whose role includes `member`.
+
+### Declaring a Policy
+
+A policy defines who can see, create, edit and destroy a record. You declare the policy on the model:
+
+```ruby
+# app/models/post.rb
+class Post < ApplicationRecord
+  belongs_to :owner, class_name: "User"
+
+  policy do
+    visible_to     :member
+    creatable_by   :member
+    editable_by    :owner, :manager
+    destroyable_by :admin
+  end
+end
+```
+
+Each line is a rule. A rule has a verb, such as `editable_by`, followed by one or more checks, such as `:owner`. The user needs to pass only one of the checks.
+
+| Check | Who passes the check |
+| --- | --- |
+| A role, such as `:member` | A user with that role, or with a role that includes it |
+| `:admin` | An administrator |
+| `:owner` | The owner of the record |
+| `:anyone` | Every user |
+| `:nobody` | No user |
+| A derived role | See [Creating Derived Policy Roles](#creating-derived-policy-roles) |
+
+An administrator is not given access automatically. A rule must include `:admin`, or a role that the `admin` role includes.
+
+If a policy does not declare a verb, nobody can perform that action.
+
+WARNING: A model without a policy is accessible to every signed-in user. To deny access to everyone, declare an empty policy: `policy do end`.
+
+Each verb adds a method to the record:
+
+| Verb | Method | Controller actions |
+| --- | --- | --- |
+| `visible_to` | `post.visible_to?(user)` | `index`, `show` |
+| `creatable_by` | `post.creatable_by?(user)` | `new`, `create` |
+| `editable_by` | `post.editable_by?(user)` | `edit`, `update` |
+| `destroyable_by` | `post.destroyable_by?(user)` | `destroy` |
+
+`visible_to` also adds a scope to the model, which returns the records that the user can see: `Post.for_user(user)`.
+
+The `:owner` check compares the record's `owner` to the user, and in SQL, for `for_user`, uses the `owned_by(user)` scope that the policy derives from the same `belongs_to`. If your models use a different method name, set it in an initializer:
+
+```ruby
+# config/initializers/fusion_policy.rb
+FusionPolicy.owner_method = :user
+```
+
+A record owned through a collection on the user, such as the projects in `user.assigned_projects`, names the user's association with `owned_through` in its policy block instead:
+
+```ruby
+# app/models/project.rb
+class Project < ApplicationRecord
+  policy do
+    owned_through :assigned_projects
+    visible_to :owner
+    editable_by :owner
+  end
+end
+```
+
+### Custom Policy Permissions
+
+To add a permission of your own, declare a verb ending in `_by` in the policy, with the checks that grant it:
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  policy do
+    visible_to :member
+    issuable_by :member
+    refundable_by :admin
+  end
+end
+```
+
+Each verb adds a method to the record:
+
+```ruby
+invoice.issuable_by?(user)   # true for a member or an administrator
+invoice.refundable_by?(user) # true for an administrator only
+```
+
+To enforce the verb in a controller of your own, pass it without `_by` as the action:
+
+```ruby
+# app/controllers/refunds_controller.rb
+def create
+  @invoice = Invoice.find(params[:invoice_id])
+  authorize!(@invoice, action: :refundable)
+  @invoice.refunds.create!
+  redirect_to @invoice
+end
+```
+
+A user the verb refuses gets the Not authorized page, with status 403 Forbidden. A nested auto controller enforces a verb of its parent with [`authorized_by_parent:`](auto_controller.md#custom-policy-permissions).
+
+### Enforcing a Policy in a Controller
+
+[Auto Controller](auto_controller.md) is the recommended approach, because it enforces policies by default. A model that declares `has_auto_controller` needs no controller code.
+
+Auto Controller applies the policy to every page and every JSON response. It hides the buttons for actions that the user is not allowed to perform, and it responds with 403 Forbidden when a request is denied.
+
+If you write your own controller, include `FusionPolicy::Authorizable`. Use `authorized_scope` to load a list of records, and `authorize!` to check a single record:
+
+```ruby
+# app/controllers/posts_controller.rb
+before_action :set_post, only: %i[show edit update destroy]
+
+def index
+  @posts = authorized_scope(Post.all)
+end
+
+private
+  def set_post
+    @post = Post.find(params[:id])
+    authorize!(@post)
+  end
+```
+
+`authorize!` uses the name of the controller action to decide which verb to check, so a single call in `set_post` covers `show`, `edit`, `update` and `destroy`.
+
+In development and test, Fusion raises `FusionPolicy::MissingAuthorization` if an action renders a response without calling `authorize!` or `authorized_scope`.
+
+In your own code, a policy is only applied when you call it. `Post.all` returns every post, so use `Post.for_user(user)` to load only the posts that the user can see.
+
+### Creating Derived Policy Roles
+
+A derived role is worked out from the user and the record, not stored on the user. Define it with `FusionPolicy.define_check` and two lambdas, each given the user. The `ruby:` lambda runs on one record, so it can read the record's attributes. The `sql:` lambda runs on the model class and returns the records that pass:
+
+```ruby
+# config/initializers/fusion_policy.rb
+FusionPolicy.define_check :teammate,
+  ruby: ->(user) { team_id == user.team_id },
+  sql:  ->(user) { where(team_id: user.team_id) }
+```
+
+Name it in a policy like any role:
+
+```ruby
+# app/models/project.rb
+class Project < ApplicationRecord
+  belongs_to :team
+
+  policy visible_to: [ :teammate, :admin ], editable_by: :teammate
+end
+```
+
+A check on one record runs the `ruby:` lambda:
+
+```ruby
+project.visible_to?(user)   # true when the project belongs to the user's team
+project.editable_by?(user)  # the same check
+```
+
+A query runs the `sql:` lambda:
+
+```ruby
+Project.for_user(user)      # a teammate: the projects WHERE team_id = the user's team
+```
+
+An auto controller uses both: its index loads `Project.for_user(user)`, and each page checks its record with `visible_to?` or `editable_by?`.
+
+The two lambdas state one rule twice, so test that they agree. See [Testing Policies](testing.md#testing-policies).
+
+### Field Level Policy Checks
+
+A field level policy check restricts who can read a single field of a record:
+
+```ruby
+# app/models/salary_record.rb
+policy do
+  visible_to :manager, :owner
+
+  field(:amount) { visible_to :manager, :owner }
+  field(:notes)  { visible_to :manager }
+end
+```
+
+If a user is not allowed to read a field, the field is shown as `[restricted]` on a page and as `null` in JSON. The user cannot change the field either.
+
+Inside a user authenticated controller action, `Current.user` is set, and the field level policy checks apply to that user. When you need to set the user explicitly you can:
+
+```ruby
+record.viewed_by(user).notes
+```
+
+WARNING: If no user is set, every field is readable. A job or a mailer that renders a record for a user has no `Current.user`, so it reads the record through `viewed_by(user)`.

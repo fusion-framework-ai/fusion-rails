@@ -45,7 +45,7 @@ module FusionSkills
 
       Dir.children(source[:path]).sort.each do |skill|
         path = File.join(source[:path], skill)
-        next unless File.directory?(path)
+        next unless File.directory?(path) && installable?(path)
 
         if map.key?(skill)
           raise ArgumentError, "both #{map[skill][:gem]} and #{gem_name} ship a skill named #{skill}"
@@ -56,6 +56,16 @@ module FusionSkills
   end
 
   def self.skill_names = paths_by_skill.keys.sort
+
+  # A skill for the gem's own repository, such as the one for writing its guides,
+  # says `install: false` in its front matter and is not installed anywhere.
+  def self.installable?(path)
+    skill = File.join(path, "SKILL.md")
+    return true unless File.exist?(skill)
+
+    front_matter = File.read(skill)[/\A---\n(.*?)\n---/m, 1].to_s
+    !front_matter.match?(/^install:\s*false\s*$/)
+  end
 
   def self.path_for(skill) = paths_by_skill.fetch(skill)[:path]
 

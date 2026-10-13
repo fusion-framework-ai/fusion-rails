@@ -1,4 +1,4 @@
-# The four suites: the Rails-free unit suite, the dummy-app request suite, the
+# The four suites and the guides: the Rails-free unit suite, the dummy-app request suite, the
 # generated-app suite on each database, and fusion-agent's own suite. The
 # generated-app jobs share nothing with the first two but a checkout: they bundle
 # test/app/Gemfile, the Gemfile a generated app runs on, and the rake task does the
@@ -87,3 +87,19 @@ jobs:
           working-directory: fusion-agent
           bundler-cache: true
       - run: bundle exec rake test
+
+  # The guides site builds, and every link in it leads somewhere. The built site is
+  # kept with the run, so a reviewer can open it.
+  guides:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - run: bundle exec rake guides:lint
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: guides
+          path: guides/output

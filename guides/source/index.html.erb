@@ -1,0 +1,29 @@
+<article class="guide">
+  <header class="feature index-feature">
+    <h1><%= h title || "Fusion Guides" %></h1>
+<% if page -%>
+    <%= page.header %>
+<% end -%>
+  </header>
+  <nav class="chapters pane guides-list" id="contents" aria-label="Guides" data-arrive="fadeInLeft">
+    <h2>Guides</h2>
+    <ol>
+<% guides_by_section.flat_map(&:entries).each do |guide| -%>
+      <li><a href="<%= h guide.url %>"><%= h guide.name %></a></li>
+<% end -%>
+    </ol>
+  </nav>
+<% if page -%>
+  <div class="prose index-intro">
+    <%= page.body %>
+  </div>
+<% end -%>
+  <div class="index">
+<% guides_by_section.flat_map(&:entries).each do |guide| -%>
+    <a class="card" href="<%= h guide.url %>">
+      <h2><%= h guide.name %><% if guide.work_in_progress? %> <span class="work-in-progress">Work in progress</span><% end %></h2>
+      <p><%= h guide.summary %></p>
+    </a>
+<% end -%>
+  </div>
+</article>

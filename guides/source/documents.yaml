@@ -1,0 +1,38 @@
+- name: Guides
+  documents:
+    - name: Creating a New Fusion Application
+      url: new_app.html
+      summary: A Rails application with Fusion installed and running, from one command.
+      description: >
+        `fusion new` gives you a Rails application with Fusion installed and running: users and sign-in, the Solid stack on one PostgreSQL database, three themes and a logo, and the Claude Code skill for its conventions.
+    - name: Auto Controller
+      url: auto_controller.html
+      summary: Pages, forms and search for a model from one line; customize or extend them when you need to.
+      description: >
+        When you make a model auto controlled, you avoid writing its controllers, views and searches, and when you need to customize or extend them, you can.
+    - name: Active Record Extensions
+      url: active_record_extensions.html
+      summary: UUIDv7 keys and a change log on every model; money and comments in one line.
+      description: >
+        Fusion extends Active Record: every model has a UUIDv7 primary key and a log of its changes, and one line lets a model hold money or take comments.
+    - name: Users and Access Control
+      url: users_and_access_control.html
+      summary: Rails authentication with one time passcodes, and policies by role and relationship, down to the field.
+      description: >
+        Fusion extends standard Rails authentication with one time passcodes and highly flexible policy based declarative authorization that lets you secure access at both record and field level by role or the user's relationship with that record.
+    - name: Action Mailer Extensions
+      url: action_mailer_extensions.html
+      summary: Every email the application sends, kept and shown on a page.
+      description: >
+        Fusion keeps a record of every email the application sends, so a question about an email is answered by looking at it.
+    - name: Agents
+      url: agent.html
+      summary: An assistant over the application's records, and agents a record engages to do a job.
+      source: ../../fusion-agent/guides/agent.md
+      description: >
+        Fusion gives the application agents: an assistant that finds and drafts its records for the signed-in user, and agents a record engages to do a job. The exchange is stored, shown on a page, and its spend kept.
+    - name: Testing
+      url: testing.html
+      summary: Workflow tests over HTTP; system tests only for what a browser alone can show.
+      description: >
+        A test in a Fusion application walks a workflow the way a user does: open the page, see what is offered, do it, and see where it lands. It reads as the workflow, step by step, and runs over HTTP, without a browser.

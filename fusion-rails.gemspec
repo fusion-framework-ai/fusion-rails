@@ -36,14 +36,15 @@ Gem::Specification.new do |spec|
   spec.files = IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL) do |ls|
     ls.readlines("\x0", chomp: true).reject do |f|
       (f == gemspec) ||
-        f.start_with?(*%w[.git .github .claude .ruby-lsp Gemfile.lock test/ fusion-agent/])
+        f.start_with?(*%w[.git .github .claude .ruby-lsp Gemfile.lock test/ fusion-agent/]) ||
+        (f.start_with?("guides/") && !f.match?(%r{\Aguides/(README\.md|source/[^/]+\.(md|yaml))\z}))
     end
   end
   spec.bindir = "exe"
   spec.executables = spec.files.grep(%r{\Aexe/}) { |f| File.basename(f) }
   spec.require_paths = ["lib"]
 
-  spec.add_dependency "rails", ">= 8.0"
+  spec.add_dependency "rails", ">= 8.1"
   # json 3.0 (2026-09-07) takes parse options as keywords only, and Active Support
   # 8.1.3.1 still hands JSON.parse a positional hash, so ActiveSupport::JSON.decode
   # raises ArgumentError — and with it every jsonb read, JSON request body, and

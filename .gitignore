@@ -9,3 +9,4 @@ Gemfile.lock
 /test/dummy/log/
 /test/dummy/tmp/
 /fusion-agent/test/tmp/
+/guides/output/

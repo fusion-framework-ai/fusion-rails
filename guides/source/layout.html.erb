@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= h page_title %></title>
+<% if entry -%>
+<meta name="description" content="<%= h entry.description %>">
+<% end -%>
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<script>
+  document.documentElement.dataset.theme = window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+</script>
+<link rel="stylesheet" href="<%= asset_path "stylesheets/guides.css" %>">
+<script src="<%= asset_path "javascripts/guides.js" %>" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="site-header">
+  <div class="wrapper">
+    <div class="brand-block">
+      <a class="brand" href="index.html" title="Guides home for fusion-rails <%= h version %>">
+        <%= File.read(File.join(FusionGuides::SOURCE, "_logo.html.erb")) %>
+        <span class="wordmark">Fusion Guides</span>
+      </a>
+    </div>
+    <span class="version">v<%= h version %></span>
+    <button type="button" class="hamburger" aria-label="Open the contents" aria-expanded="false" aria-controls="contents"><span></span><span></span><span></span></button>
+  </div>
+</header>
+<div class="backdrop" hidden></div>
+
+<main id="main">
+<%= content %>
+</main>
+
+<footer class="site-footer">
+  <p>fusion-rails and fusion-agent are released under the MIT License.</p>
+</footer>
+<a class="back-to-top" href="#main" hidden>Back to top</a>
+</body>
+</html>
