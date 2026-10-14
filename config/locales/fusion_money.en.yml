@@ -1,0 +1,5 @@
+# Loaded with the gem's other locale files, by FusionPolicy::Railtie.
+en:
+  errors:
+    messages:
+      not_an_amount: "is not an amount"

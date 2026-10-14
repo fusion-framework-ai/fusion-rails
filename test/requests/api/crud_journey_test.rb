@@ -49,6 +49,16 @@ class ApiCrudJourneyTest < ActionDispatch::IntegrationTest
     assert_equal Money.new("8", "USD"), Product.last.price
   end
 
+  test "a money column given text that is not an amount answers 422 with the error" do
+    admin = bearer(sign_up("admin@example.com", role: :admin), permission: :write)
+
+    assert_no_difference -> { Product.count } do
+      post products_path, params: { name: "Drum kit", sku: "DK-1", price: "abc", organization_id: @organization.id }, headers: admin, as: :json
+    end
+    assert_response :unprocessable_entity
+    assert_equal [ "is not an amount" ], response.parsed_body["price"]
+  end
+
   test "the index pages with a Link header that carries the query and nothing else" do
     25.times { |i| @organization.people.create!(first_name: "Person", last_name: i.to_s) }
 

@@ -39,11 +39,29 @@ module FusionMoney
     end
   end
 
+  # The fixture template writes one key per attribute. A money attribute is two
+  # columns, so its line becomes two, indented as the template indents the first.
+  module Fixture
+    def self.install(generator)
+      generator.prepend(self) unless generator <= self
+    end
+
+    private
+
+    def yaml_key_value(key, value)
+      return super unless attributes.any? { |attribute| attribute.money? && attribute.name == key }
+
+      "#{key}_amount: 9.99\n  #{key}_currency: #{Money.default_currency}"
+    end
+  end
+
   module AfterConfiguration
     def configure!(*)
       super
       require 'rails/generators/active_record/model/model_generator'
+      require 'rails/generators/test_unit/model/model_generator'
       FusionMoney::ModelGenerator.install(ActiveRecord::Generators::ModelGenerator)
+      FusionMoney::Fixture.install(TestUnit::Generators::ModelGenerator)
     end
   end
 end

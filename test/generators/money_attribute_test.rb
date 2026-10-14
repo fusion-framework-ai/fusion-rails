@@ -6,11 +6,13 @@ require 'rails/generators'
 require 'rails/generators/testing/behavior'
 require 'rails/generators/testing/assertions'
 require 'rails/generators/active_record/model/model_generator'
+require 'rails/generators/test_unit/model/model_generator'
 require 'fusion_money/generated_attribute'
 
 Rails::Generators::GeneratedAttribute.singleton_class.prepend(FusionMoney::GeneratedAttribute)
 Rails::Generators::GeneratedAttribute.prepend(FusionMoney::MoneyAttribute)
 FusionMoney::ModelGenerator.install(ActiveRecord::Generators::ModelGenerator)
+FusionMoney::Fixture.install(TestUnit::Generators::ModelGenerator)
 
 # What `price:money` gives a generated model: the column pair in the migration, and
 # `money :price` in the model, so nothing is left to write by hand.
@@ -36,6 +38,25 @@ class MoneyAttributeTest < Rails::Generators::TestCase
 
     assert_file 'app/models/bulletin.rb' do |model|
       assert_no_match(/money/, model)
+    end
+  end
+end
+
+# The fixture names the two columns, with a value, so the generated tests load it.
+class MoneyAttributeFixtureTest < Rails::Generators::TestCase
+  tests TestUnit::Generators::ModelGenerator
+  destination File.expand_path('../tmp', __dir__)
+
+  setup { prepare_destination }
+
+  test 'price:money writes the column pair into the fixture' do
+    run_generator %w[LineItem invoice:references description:string price:money --fixture]
+
+    assert_file 'test/fixtures/line_items.yml' do |fixture|
+      assert_equal(
+        { 'invoice' => 'one', 'description' => 'MyString', 'price_amount' => 9.99, 'price_currency' => 'USD' },
+        YAML.safe_load(fixture)['one']
+      )
     end
   end
 end
