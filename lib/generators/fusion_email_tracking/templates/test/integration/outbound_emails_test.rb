@@ -6,6 +6,7 @@ class OutboundEmailsTest < ActionDispatch::IntegrationTest
 
     get outbound_emails_url
     assert_response :success
+    assert_sidebar_link "Outbound emails", to: outbound_emails_path
   end
 
   test "an email's body is shown without its scripts" do
