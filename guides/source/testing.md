@@ -103,7 +103,7 @@ Every test has these, from `require "fusion_rails/testing"` and `require "fusion
 | `sign_in_as user` | Signs in as the user or the fixture name. In an integration test it writes the session cookie; in a system test it fills the sign-in form. |
 | `submit_agent_message text` | Sends the message from the chat composer and returns when the agent has replied. |
 | `assert_agent_response_contains text` | The text is in one of the agent's replies. |
-| `assert_policy_consistent Model, :verb, users:, records:` | The verb's SQL scope and Ruby predicate agree for every user and record. See [Testing Policies](#testing-policies). |
+| `assert_policy_consistent Model, :visible_to, users:, records:` | The scope `Model.for_user(user)` and the predicate `visible_to?` agree for every user and record. Only `visible_to` has a scope, so any other verb raises `ArgumentError`. See [Testing Policies](#testing-policies). |
 | `assert_response_success with_title:, and_link:, to:` | A successful response headed by the title; an index's heading matches on the title alone, without its count. With `and_link:` and `to:`, the page has that link. |
 | `assert_table_row text, with:` | A row of the index whose first cell is the text, with the other cells in `with:`, in order. |
 | `assert_no_table_row text` | No row whose first cell is the text. |

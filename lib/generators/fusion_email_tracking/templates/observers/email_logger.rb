@@ -1,5 +1,8 @@
 class EmailLogger
+  # Action Mailer calls observers even when perform_deliveries is off and nothing was sent.
   def self.delivered_email(mail)
+    return unless mail.perform_deliveries
+
     OutboundEmail.create!(
       to:            mail.to,
       from:          mail.from,

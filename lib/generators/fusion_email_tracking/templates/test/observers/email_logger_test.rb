@@ -1,6 +1,29 @@
 require "test_helper"
 
 class EmailLoggerTest < ActiveSupport::TestCase
+  class GreetingMailer < ApplicationMailer
+    def hello
+      mail to: "ringo@example.com", subject: "Hello", body: "Hello."
+    end
+  end
+
+  test "an email that is delivered is recorded" do
+    assert_difference -> { OutboundEmail.count }, 1 do
+      GreetingMailer.hello.deliver_now
+    end
+  end
+
+  test "an email that is not delivered is not recorded" do
+    performing = ActionMailer::Base.perform_deliveries
+    ActionMailer::Base.perform_deliveries = false
+
+    assert_no_difference -> { OutboundEmail.count } do
+      GreetingMailer.hello.deliver_now
+    end
+  ensure
+    ActionMailer::Base.perform_deliveries = performing
+  end
+
   test "an email with two parts is recorded with both bodies" do
     email = EmailLogger.delivered_email(Mail.new do
       to "ringo@example.com"

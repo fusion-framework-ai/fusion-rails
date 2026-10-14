@@ -11,6 +11,7 @@ class TestingHelperTest < ActiveSupport::TestCase
 
   Record = Struct.new(:id, :visible) do
     def visible_to?(_user) = visible
+    def editable_by?(_user) = visible
   end
 
   def model_with_scope(ids)
@@ -33,5 +34,15 @@ class TestingHelperTest < ActiveSupport::TestCase
       assert_policy_consistent model_with_scope([1]), :visible_to,
                                users: [User.new], records: records
     end
+  end
+
+  test 'refuses a verb that has no scope to compare' do
+    records = [Record.new(1, true), Record.new(2, false)]
+
+    error = assert_raises(ArgumentError) do
+      assert_policy_consistent model_with_scope([1]), :editable_by,
+                               users: [User.new], records: records
+    end
+    assert_match 'editable_by has no scope', error.message
   end
 end
