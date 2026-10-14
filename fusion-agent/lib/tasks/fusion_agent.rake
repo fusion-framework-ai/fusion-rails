@@ -15,32 +15,4 @@ namespace :fusion_agent do
     #   bin/rails generate fusion_agent:session_chat organizations people
     Rails::Command.invoke :generate, [ "fusion_agent:session_chat" ]
   end
-
-  desc "Rebuild the Tailwind safelist from this gem's own views and JavaScript"
-  task :safelist do
-    gem_root = File.expand_path("../..", __dir__)
-    sources = Dir[File.join(gem_root, "app/views/**/*.erb")] +
-               Dir[File.join(gem_root, "app/helpers/**/*.rb")] +
-               Dir[File.join(gem_root, "app/javascript/controllers/*.js")]
-    target = File.join(gem_root, "lib/generators/fusion_agent/install/templates/fusion-agent.html")
-
-    body = sources.sort.map { |file| "#{File.read(file)}\n" }.join
-
-    File.write(target, <<~HTML)
-      <!--
-        Tailwind safelist for fusion-agent.
-
-        Tailwind finds utility classes by scanning source files, and this gem's views
-        live outside the application they style, so nothing in them would be generated.
-        This file is those views, concatenated, copied into the app by the install
-        generator and never rendered — it exists only to be scanned.
-
-        Rebuild with: bin/rails fusion_agent:safelist
-        Do not edit by hand.
-      -->
-      #{body}
-    HTML
-
-    puts "Wrote #{sources.size} sources to #{target.sub("#{gem_root}/", "")}"
-  end
 end

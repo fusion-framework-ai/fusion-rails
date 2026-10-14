@@ -42,6 +42,18 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     end
   end
 
+  # fusion_rails:install runs this with --force. A migration the app already has may
+  # already have run, so it stays as it is, under its own timestamp.
+  test "keeps an agent tables migration the app already has, even under --force" do
+    earlier = "db/migrate/20250101000000_create_fusion_agent_tables.rb"
+    write earlier, "# an earlier version, already run\n"
+
+    run_generator [ "--force" ]
+
+    assert_file earlier, "# an earlier version, already run\n"
+    assert_equal [ earlier ], Dir.glob("db/migrate/*_create_fusion_agent_tables.rb", base: destination_root)
+  end
+
   # RubyLLM's four tables come from RubyLLM's own template, rendered here, and land
   # first: the engagements table references the registry.
   test "copies RubyLLM's own records migration ahead of the agent tables, and only once" do

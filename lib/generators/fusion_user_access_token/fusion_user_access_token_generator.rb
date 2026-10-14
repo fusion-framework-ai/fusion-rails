@@ -1,11 +1,14 @@
 # frozen_string_literal: true
 
+require "generators/fusion_rails/kept_migrations"
+
 # A user issues access tokens to API clients, and a bearer token signs a JSON request
 # in. Runs after fusion_user: it hangs the tokens off that User and patches the
 # Authentication concern and Current that `rails generate authentication` wrote and
 # fusion_user left alone. Every step is safe to run again.
 class FusionUserAccessTokenGenerator < Rails::Generators::Base
   include Rails::Generators::Migration
+  include FusionRails::KeptMigrations
 
   source_root File.expand_path("templates", __dir__)
 

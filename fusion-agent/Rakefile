@@ -15,4 +15,36 @@ Rake::TestTask.new(:test) do |t|
   t.test_files = FileList["test/**/*_test.rb"].exclude("test/tmp/**/*")
 end
 
+# The Tailwind safelist is built here, from this repository, and ships in the gem;
+# the install generator copies it into an application. It is not a task an
+# application has: there it would rewrite the installed gem.
+namespace :fusion_agent do
+  desc "Rebuild the Tailwind safelist from this gem's views and JavaScript"
+  task :safelist do
+    sources = Dir[File.join(__dir__, "app/views/**/*.erb")] +
+               Dir[File.join(__dir__, "app/helpers/**/*.rb")] +
+               Dir[File.join(__dir__, "app/javascript/controllers/*.js")]
+    target = File.join(__dir__, "lib/generators/fusion_agent/install/templates/fusion-agent.html")
+
+    body = sources.sort.map { |file| "#{File.read(file)}\n" }.join
+
+    File.write(target, <<~HTML)
+      <!--
+        Tailwind safelist for fusion-agent.
+
+        Tailwind finds utility classes by scanning source files, and this gem's views
+        live outside the application they style, so nothing in them would be generated.
+        This file is those views, concatenated, copied into the app by the install
+        generator and never rendered — it exists only to be scanned.
+
+        Built by `rake fusion_agent:safelist` in the fusion-rails repository. Do not
+        edit by hand: to take a newer copy, run bin/rails fusion_agent:install.
+      -->
+      #{body}
+    HTML
+
+    puts "Wrote #{sources.size} sources to #{target.sub("#{__dir__}/", "")}"
+  end
+end
+
 task default: :test

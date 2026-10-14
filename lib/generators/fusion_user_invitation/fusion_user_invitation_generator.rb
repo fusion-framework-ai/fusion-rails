@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
+require "generators/fusion_rails/kept_migrations"
+
 class FusionUserInvitationGenerator < Rails::Generators::Base
   include Rails::Generators::Migration
+  include FusionRails::KeptMigrations
 
   source_root File.expand_path("templates", __dir__)
 

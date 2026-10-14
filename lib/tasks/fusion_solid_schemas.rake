@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "fusion_rails/solid_schemas"
+
 # Fusion apps run the Solid trio in one database, a Postgres schema per connection
 # (public + solid_queue + solid_cache + solid_cable). Those schemas must exist
 # before db:prepare or db:migrate touches the Solid connections, and neither task
@@ -9,15 +11,15 @@
 db_namespace = namespace :db do
   desc "Create the Postgres schemas the Solid connections live in"
   task create_solid_schemas: :load_config do
-    primary = ActiveRecord::Base.configurations.configs_for(env_name: Rails.env, name: "primary")
+    # Only the schemas this environment's connections name in schema_search_path:
+    # only Postgres has schemas, and an app that gives each store its own database
+    # (or SQLite's own file) has nothing to bootstrap.
+    db_configs = ActiveRecord::Base.configurations.configs_for(env_name: Rails.env)
 
-    # Only apps on the schema-per-connection layout have anything to bootstrap, and
-    # only Postgres has schemas: SQLite keeps each Solid store in its own file.
-    if primary && primary.adapter == "postgresql"
-      ActiveRecord::Tasks::DatabaseTasks.create(primary)
-      ActiveRecord::Base.establish_connection(primary)
-      %w[solid_queue solid_cache solid_cable].each do |schema|
-        ActiveRecord::Base.connection.execute("CREATE SCHEMA IF NOT EXISTS #{schema}")
+    FusionRails::SolidSchemas.by_database(db_configs).each do |db_config, schemas|
+      ActiveRecord::Tasks::DatabaseTasks.create(db_config)
+      ActiveRecord::Tasks::DatabaseTasks.with_temporary_connection(db_config) do |connection|
+        schemas.each { |schema| connection.execute("CREATE SCHEMA IF NOT EXISTS #{schema}") }
       end
     end
   end

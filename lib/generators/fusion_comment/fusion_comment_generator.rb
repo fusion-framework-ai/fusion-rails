@@ -2,9 +2,11 @@
 
 require "rails/generators"
 require "rails/generators/active_record"
+require "generators/fusion_rails/kept_migrations"
 
 class FusionCommentGenerator < Rails::Generators::Base
   include ActiveRecord::Generators::Migration
+  include FusionRails::KeptMigrations
 
   source_root File.expand_path("templates", __dir__)
 

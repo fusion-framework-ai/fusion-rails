@@ -10,7 +10,8 @@ module FusionRails
   #
   # Each sub-generator gets --force: they spawn fresh generator runs that do not
   # inherit the --force passed to `rails new`, so without it they prompt on
-  # conflicts (e.g. overwriting app/views/layouts/mailer.html.erb).
+  # conflicts (e.g. overwriting app/views/layouts/mailer.html.erb). A migration the
+  # app already has is kept regardless (FusionRails::KeptMigrations).
   class InstallGenerator < Rails::Generators::Base
     # Apps inform the platform — skill improvements are upstreamed into this gem —
     # so the gem's copy is canonical and overwriting the installed skills is the

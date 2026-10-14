@@ -45,9 +45,11 @@ module FusionAgent
         "db/migrate/create_ruby_llm_records.rb"
     end
 
+    # Skipped when the app has it, --force or not: a migration already written may
+    # already have run, and --force would write it again under a new timestamp.
     def copy_migration
       migration_template "migration/create_fusion_agent_tables.rb.erb",
-        "db/migrate/create_fusion_agent_tables.rb"
+        "db/migrate/create_fusion_agent_tables.rb", force: false, skip: true
     end
 
     # Chips are the default, not an option somebody wires: records the machinery
@@ -99,7 +101,8 @@ module FusionAgent
 
     # Tailwind finds classes by scanning source files, and this gem's views are not
     # in the application tree. The safelist is those views concatenated, never
-    # rendered — rebuild with `bin/rails fusion_agent:safelist` after a gem update.
+    # rendered — built in the gem's repository, so after a gem update the app runs
+    # this installer again to take the new copy.
     def copy_safelist
       copy_file "fusion-agent.html", "app/views/layouts/fusion-agent.safelist.html"
     end
