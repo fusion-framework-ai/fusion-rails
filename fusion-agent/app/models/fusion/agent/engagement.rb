@@ -303,8 +303,10 @@ class Fusion::Agent::Engagement < Fusion::Agent::Record
 
   private
     def broadcast_conversation
-      # Morph (not replace) so the pane updates in place and keeps its scroll.
-      broadcast_action_to engager, action: :replace, attributes: { method: :morph },
+      # Morph (not replace) so the pane updates in place and keeps its scroll. Rendered
+      # in a job: one request can save an engagement several times, and the page needs
+      # only the last rendering.
+      broadcast_action_later_to engager, action: :replace, attributes: { method: :morph },
         target: ActionView::RecordIdentifier.dom_id(self, :conversation),
         **engager.conversation_partial(self)
     end
