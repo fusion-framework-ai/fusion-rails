@@ -17,6 +17,15 @@ module Fusion::Agent::Conversational
 
   def self.provided_tool_specs = Fusion::Agent::Engagable.provided_tool_specs
 
+  # What the agent tells the user once it has proposed a form. It travels in the
+  # proposal tool's result, not the agent's standing rules, so the instruction to
+  # announce a form reaches the model only after a form exists. As a standing rule it
+  # was followed with no form behind it: the agent told the user a form was waiting
+  # that it had never proposed.
+  PROPOSAL_ANNOUNCEMENT = "Tell the user the form is below the conversation and what you " \
+    "pre-filled; they may adjust anything before submitting. You cannot submit it; only " \
+    "they can, and only their next message resolves it."
+
   # The attributes a generated form-proposal tool accepts: the resource's own permit
   # list, read from its auto-controller — the same filter that bounds the form
   # submission bounds what a proposer can pre-fill.
@@ -100,7 +109,8 @@ module Fusion::Agent::Conversational
             description: "the new #{singular.humanize.downcase}",
             proposing: :creation, subject_type: model.name)
           { proposed: "the new #{singular.humanize.downcase} form, pre-filled " \
-            "for the user to review and submit" }
+            "for the user to review and submit",
+            next: Fusion::Agent::Conversational::PROPOSAL_ANNOUNCEMENT }
         end
         Fusion::Agent::Engagable.provided_tool_specs["new_#{singular}"] = -> {
           { description: "Put a pre-filled new-#{singular.humanize.downcase} form in " \
@@ -120,7 +130,8 @@ module Fusion::Agent::Conversational
               record.model_name.param_key => attributes.compact),
             description: "the change to", proposing: :change, subject: record)
           { proposed: "the edit form for #{agent_tool_record_display(record)}, " \
-            "pre-filled with the change for the user to review and submit" }
+            "pre-filled with the change for the user to review and submit",
+            next: Fusion::Agent::Conversational::PROPOSAL_ANNOUNCEMENT }
         end
         Fusion::Agent::Engagable.provided_tool_specs["edit_#{singular}"] = -> {
           { description: "Put a #{singular.humanize.downcase}'s edit form in front of " \

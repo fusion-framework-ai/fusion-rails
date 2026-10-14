@@ -42,8 +42,12 @@ class Fusion::Mention::Token
   # composes a token goes through here. The label defaults to however the rest of
   # the app names that record, so a caller only passes one when it has a better
   # phrase than the record's own name.
+  #
+  # A closing bracket in the label would end the token early, and a backslash escape
+  # would not survive markdown, which reads "\]" as "]". Square brackets become round
+  # ones instead, so "Q3 [draft] plan" still reads as it should.
   def self.reference(record, label = default_label_for(record))
-    "@[#{record.class.name}:#{record.id} #{label}]"
+    "@[#{record.class.name}:#{record.id} #{label.to_s.tr("[]", "()")}]"
   end
 
   # Which attribute holds a record's name is the auto-controller's decision, made once

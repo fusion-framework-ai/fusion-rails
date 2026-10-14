@@ -123,6 +123,18 @@ class SessionChatGeneratorTest < Rails::Generators::TestCase
     end
   end
 
+  # A standing rule to announce a form was followed with no form behind it; the
+  # announcement comes only in a proposal tool's result.
+  test "the session agent's standing rules never tell it to announce a form" do
+    write "app/controllers/sessions_controller.rb", scaffold_sessions_controller
+
+    run_generator
+
+    assert_file "app/models/agents/session_agent.rb" do |agent|
+      assert_no_match(/form is below the conversation/, agent)
+    end
+  end
+
   test "says so when the workflow has no system-test step to put the key in" do
     write "app/controllers/sessions_controller.rb", scaffold_sessions_controller
     write "test/system/assistant_round_trip_test.rb", "# the journey\n"

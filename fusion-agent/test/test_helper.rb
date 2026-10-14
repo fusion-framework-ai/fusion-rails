@@ -73,7 +73,7 @@ rescue ActiveRecord::NoDatabaseError
 end
 
 # The schema, from the migration templates the install generator renders —
-# RubyLLM's own for its four tables, this gem's for the agent tables — evaluated
+# RubyLLM's own for its six tables, this gem's for the agent tables — evaluated
 # fresh every run so neither can drift from the models unnoticed.
 require "generators/ruby_llm/generator_helpers"
 ruby_llm_template = File.join(Gem.loaded_specs["ruby_llm"].full_gem_path,
@@ -90,6 +90,7 @@ ActiveRecord::Base.connection.tap do |connection|
   %w[ fusion_agent_engagement_change_proposals fusion_agent_engagement_conclusions
       fusion_agent_engagement_failures fusion_agent_messages fusion_agent_engagements
       ruby_llm_usages ruby_llm_tool_calls ruby_llm_batches ruby_llm_models
+      ruby_llm_mcp_credentials ruby_llm_provider_files
       active_storage_variant_records active_storage_attachments active_storage_blobs
       people users workspaces ].each do |table|
     connection.drop_table(table, if_exists: true, force: :cascade)
@@ -181,9 +182,11 @@ end
 Fusion::Agent.default_tool_scope = ->(engager, model) { model.where(user: engager.user) }
 
 # The routes the broadcast partials name (retry buttons, composer targets) — drawn
-# exactly as a host draws them, which keeps draw_routes itself under test.
+# exactly as a host draws them, which keeps draw_routes itself under test — and the
+# form routes the proposal tools point at.
 Rails.application.routes.draw do
   Fusion::Agent.draw_routes(self)
+  resources :people, only: %i[ new edit ]
 end
 
 require "rails/test_help"

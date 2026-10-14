@@ -27,6 +27,15 @@ class MentionTokenTest < ActiveSupport::TestCase
     assert_nil token.resolve(visible_to: Object.new)
   end
 
+  test "a label holding square brackets stays inside its token" do
+    tag = Tag.create!(name: "Q3 [draft] plan")
+
+    scanned = Fusion::Mention::Token.scan("See #{Fusion::Mention::Token.reference(tag)} today").sole
+
+    assert_equal tag.id.to_s, scanned.id
+    assert_equal "Q3 (draft) plan", scanned.label
+  end
+
   test "reference writes a token with the record's name, and scan reads it back" do
     reference = Fusion::Mention::Token.reference(@tag)
     assert_equal "@[Tag:#{@tag.id} Urgent]", reference

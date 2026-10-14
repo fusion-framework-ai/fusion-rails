@@ -23,4 +23,12 @@ class MentionsHelperTest < ActionView::TestCase
 
     assert_equal "<p>Hello Jack</p>", html
   end
+
+  test "a deleted record whose label held square brackets reads as its label alone" do
+    tag = Tag.create!(name: "Q3 [draft] plan")
+    token = Fusion::Mention::Token.reference(tag)
+    tag.destroy
+
+    assert_equal "Q3 (draft) plan today", substitute_mentions("#{token} today", visible_to: Object.new)
+  end
 end

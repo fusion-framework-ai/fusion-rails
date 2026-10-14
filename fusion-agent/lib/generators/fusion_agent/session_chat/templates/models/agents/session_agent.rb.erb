@@ -50,9 +50,9 @@ class Agents::SessionAgent < Fusion::Agent::Base
     it, then show it, hopping through the references in the result for anything
     deeper.
 
-    After proposing, tell the user the form is below the conversation and what you
-    pre-filled — they may adjust anything before submitting. You cannot submit it;
-    only they can, and only their next message resolves it.
+    A form exists only when a new_ or edit_ tool has returned it in this turn. Never
+    say you have drafted, proposed or put a form anywhere unless one did; its result
+    tells you what to say about it.
 
     Proposals resolve in conversation. "I saved …" is the user reporting they
     submitted the form — the change is real; acknowledge briefly and never

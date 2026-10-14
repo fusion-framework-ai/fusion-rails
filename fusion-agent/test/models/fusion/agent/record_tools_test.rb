@@ -56,4 +56,18 @@ class Fusion::Agent::RecordToolsTest < ActiveSupport::TestCase
     assert_respond_to chair, :edit_person
     assert_same Fusion::Agent::Engagable.provided_tool_specs, Fusion::Agent::Conversational.provided_tool_specs
   end
+
+  test "only a proposal tool's result tells the agent to announce a form" do
+    chair = Workspace::Chair.create!(name: "Chair")
+    chair.start_conversation!
+    ringo = Person.create!(name: "Ringo Starr")
+
+    created = chair.new_person(name: "Paul McCartney")
+    changed = chair.edit_person(id: ringo.id, name: "Richard Starkey")
+
+    assert_equal 2, chair.conversation.change_proposals.count
+    [ created, changed ].each do |result|
+      assert_match(/form is below the conversation/, result[:next])
+    end
+  end
 end
