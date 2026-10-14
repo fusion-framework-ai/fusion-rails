@@ -96,9 +96,15 @@ redesign.
 ## Developing the gem
 
 ```
-bundle exec rake test           # the gem's own suites (Rails-free)
+bundle exec rake                 # all four suites
+bundle exec rake test            # the Rails-free suite
+bundle exec rake test:requests   # the request suite, in test/dummy
+bundle exec rake test:app        # an application generated from the template, and its tests
+bundle exec rake test:agent      # fusion-agent's suite, on its own Gemfile
 FUSION_RAILS_PATH=$(pwd) exe/fusion new smoke_app   # generate an app against this checkout
 ```
+
+The request suite runs in its own process because `test/test_helper.rb` defines a plain-Ruby `User`, which the dummy application's `User` would collide with.
 
 Module names still reflect the source gems (`FusionMoney`, `FusionUuidKeys`, …);
 consolidation moved the files, not the names. History lives in the original repos.

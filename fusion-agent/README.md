@@ -99,8 +99,7 @@ current install template is the reference for every column).
 There is no upgrade migration: nothing shipped on the old schema carried data
 worth keeping, so write one migration to the new shape (drop the three tables,
 render RubyLLM's records migration, alter the rest — or drop and re-run the
-install generator's migrations). Video analysis records no spend until it becomes
-an engagement (#121).
+install generator's migrations).
 
 ## Developing
 

@@ -36,7 +36,7 @@
       <%= component_example('button "Save", variant: :primary, icon: "check"
 button "Cancel", url: cancel_url, variant: :ghost
 button "Delete", url: org_path(org), method: :delete, variant: [:outline, :error]',
-        options: 'variant: :primary/:secondary/:accent/:ghost/:outline (or an array, e.g. [:outline, :error]). size: :sm/:md/:lg. icon: a heroicon name. url: renders a link. method: e.g. :delete to submit a form. type: "submit". Pass a block for custom label content.') do %>
+        options: 'variant: :primary/:secondary/:accent/:ghost/:outline (or an array, e.g. [:outline, :error]). size: :sm/:md/:lg. icon: a partial in auto/icons: alert, back, check, cube, edit, plus, success or trash. url: renders a link. method: e.g. :delete to submit a form. type: "submit". Pass a block for custom label content.') do %>
         <div class="flex flex-wrap items-center gap-3">
           <%= button "Default" %>
           <%= button "Primary", variant: :primary %>
@@ -68,7 +68,7 @@ button "Delete", url: org_path(org), method: :delete, variant: [:outline, :error
 alert_box type: :error, icon: "alert" do
   # rich block content
 end',
-        options: 'type: :info/:success/:warning/:error. icon: a heroicon name. Pass a block for rich content. Extra HTML options (class:, id:, data:) pass through.') do %>
+        options: 'type: :info/:success/:warning/:error. icon: a partial in auto/icons: alert, back, check, cube, edit, plus, success or trash. Pass a block for rich content. Extra HTML options (class:, id:, data:) pass through.') do %>
         <div class="space-y-3">
           <%= alert_box "Heads up — this is an informational message.", type: :info %>
           <%= alert_box "Saved successfully.", type: :success, icon: "success" %>
