@@ -2,10 +2,13 @@ Description:
   Installs a Comment model, Commentable concern, view partial, and migration
   for polymorphic commenting on any model.
 
-What gets created:
+What gets created/modified:
   - app/models/comment.rb                          (Comment ActiveRecord model)
   - app/models/concerns/commentable.rb             (Commentable concern)
+  - app/models/user.rb                             (injects `has_many :comments`)
   - app/views/comments/_comment.html.erb           (comment partial)
+  - test/models/comment_test.rb                    (model and partial tests)
+  - test/integration/comments_test.rb              (comments page test)
   - db/migrate/TIMESTAMP_create_comments.rb        (creates comments table)
 
 To add comments to a model, include the concern:

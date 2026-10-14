@@ -46,6 +46,13 @@ class ChangeTest < ActiveSupport::TestCase
     assert_equal "[restricted]", entry.value_for("code", logged, viewer: users(:admin))
   end
 
+  test "a destroyed record keeps its earlier changes" do
+    id = @passcode.id
+    @passcode.destroy!
+    logged = Change.where(record_type: @passcode.class.polymorphic_name, record_id: id).pluck(:action)
+    assert_equal %w[created destroyed updated], logged.sort
+  end
+
   test "a model that skips change tracking logs nothing of its own" do
     # One row for the change, and none for the creation of that row.
     assert_difference "Change.count", 1 do

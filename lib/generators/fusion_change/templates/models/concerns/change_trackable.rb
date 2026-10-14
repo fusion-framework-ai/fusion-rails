@@ -2,7 +2,8 @@ module ChangeTrackable
   extend ActiveSupport::Concern
 
   included do
-    has_many :change_log, -> { order(created_at: :desc) }, as: :record, dependent: :destroy, class_name: "Change"
+    # No dependent: the log outlives its record, and a destroyed record keeps every change.
+    has_many :change_log, -> { order(created_at: :desc) }, as: :record, class_name: "Change"
 
     after_create :record_create_change
     after_update :record_update_change
