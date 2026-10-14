@@ -39,11 +39,10 @@ module Auto
     end
 
     # A resource's visibility rule scopes the search as it scopes the index: what a
-    # person may not see on the index they may not find here either.
+    # person may not see on the index they may not find here either. A model with
+    # no policy finds nothing.
     def policy_scoped(model, scope)
-      return scope unless defined?(FusionPolicy) && model.respond_to?(:fusion_policy_defined?) && model.fusion_policy_defined?
-
-      scope.merge(model.for_user(Current.user))
+      AutoController::Authorizable.visible(scope, model)
     end
 
     def resolve_scope(resource)

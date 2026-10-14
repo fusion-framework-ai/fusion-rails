@@ -22,6 +22,22 @@ class ModelTest < ActiveSupport::TestCase
     refute note.editable_by?(@stranger)
   end
 
+  test 'everything: grants every standard verb, and a verb beside it wins wherever it is written' do
+    shared = Class.new do
+      include FusionPolicy::Model
+      attr_accessor :owner
+
+      policy destroyable_by: :admin, everything: :owner
+    end
+    note = shared.new.tap { |record| record.owner = @owner }
+
+    assert note.visible_to?(@owner)
+    assert note.creatable_by?(@owner)
+    assert note.editable_by?(@owner)
+    refute note.destroyable_by?(@owner)
+    assert note.destroyable_by?(@admin)
+  end
+
   test 'any-of list grants if any atom passes' do
     post = Post.new(owner: @owner)
 

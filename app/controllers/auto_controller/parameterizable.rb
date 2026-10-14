@@ -73,8 +73,12 @@ class AutoController
           # inheritance_column is excluded for the same reason as id: an editable STI
           # type is a form field that changes a record's class.
           reserved = [ :id, :created_at, :updated_at, model.inheritance_column.to_sym ]
-          attrs = model.column_names.map(&:to_sym) - reserved - excluded_fks
-          belongs_to_keys = model.reflect_on_all_associations(:belongs_to).map { |a| a.foreign_key.to_sym } - excluded_fks
+          # A polymorphic pair names any class and any id, so a form could move the
+          # record under a record of any kind. It is permitted only when named.
+          polymorphic = model.reflect_on_all_associations(:belongs_to).select(&:polymorphic?)
+                             .flat_map { |association| [ association.foreign_type.to_sym, association.foreign_key.to_sym ] }
+          attrs = model.column_names.map(&:to_sym) - reserved - excluded_fks - polymorphic
+          belongs_to_keys = model.reflect_on_all_associations(:belongs_to).map { |a| a.foreign_key.to_sym } - excluded_fks - polymorphic
 
           model.reflect_on_all_aggregations.each do |aggregation|
             mapped_columns = aggregation.mapping.map { |col, _| col.to_sym }

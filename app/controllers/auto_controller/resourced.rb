@@ -28,7 +28,10 @@ class AutoController
       return unless result.is_a?(Class) && result < ApplicationRecord
 
       parent_id = params[:"#{result.model_name.param_key}_id"]
-      @parent_record ||= parent_relation(result).find(parent_id) if parent_id
+      return @parent_record if @parent_record || parent_id.nil?
+
+      # A child is reached through its parent, so the user must be able to see the parent.
+      @parent_record = parent_relation(result).find(parent_id).tap { |parent| authorize_resource!(:visible, parent) }
     end
 
     # The parents this controller will nest under. A parent outside it is not found,

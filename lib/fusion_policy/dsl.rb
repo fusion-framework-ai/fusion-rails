@@ -65,6 +65,12 @@ module FusionPolicy
       @owned_through_association = user_association.to_sym
     end
 
+    # `everything :member` — the four standard verbs at once. A verb declared after
+    # it replaces its share: `everything :member` then `destroyable_by :admin`.
+    def everything(*atoms)
+      Model::STANDARD_VERBS.each { |verb| @rules[verb] = build_rule(verb, atoms, nil) }
+    end
+
     def field(name, &block)
       collector = FieldDSL.new
       collector.instance_eval(&block) if block

@@ -122,13 +122,15 @@ class AutoController < ApplicationController
   end
 
   def new
-    authorize_creation!
     self.resource = resource_scope.new(prefill_params)
+    authorize_creation!(resource)
     render :inline_new, layout: false if params[:inline].present?
   end
 
   def create
-    authorize_creation!
+    # The record as submitted is what the policy judges, so the values sent are
+    # checked as well as the right to create.
+    authorize_creation!(resource_scope.all.new(resource_params))
     # Created through the scope rather than saved beside it: a record built off a
     # many-to-many collection and then saved on its own persists with no join row,
     # so it would leave its parent silently.
@@ -171,7 +173,11 @@ class AutoController < ApplicationController
   def update
     self.resource = resource_scope.find(params[:id])
     authorize_resource!(:editable)
-    saved = resource.update(resource_params)
+    # Checked again with the values submitted: the right to edit a record is not
+    # the right to give it any values, such as another owner.
+    resource.assign_attributes(resource_params)
+    authorize_resource!(:editable)
+    saved = resource.save
     return(saved ? render(:show) : render_api_errors) if api_request?
 
     if saved

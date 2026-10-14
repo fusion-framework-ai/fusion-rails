@@ -126,7 +126,13 @@ An administrator is not given access automatically. A rule must include `:admin`
 
 If a policy does not declare a verb, nobody can perform that action.
 
-WARNING: A model without a policy is accessible to every signed-in user. To deny access to everyone, declare an empty policy: `policy do end`.
+`everything:` declares all four verbs at once. A verb named beside it replaces its part:
+
+```ruby
+policy everything: :member, destroyable_by: :admin
+```
+
+WARNING: Every page of a model without a policy refuses every user. To open a model to every signed-in user, declare `policy everything: :anyone`. `bin/rails fusion_policy:missing` lists the models shown by auto views that have no policy.
 
 Each verb adds a method to the record:
 

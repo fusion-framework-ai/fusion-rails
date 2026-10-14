@@ -473,7 +473,15 @@ Or declare it inline:
 policy visible_to: :member, creatable_by: :member, editable_by: :member, destroyable_by: :admin
 ```
 
-The index shows only the records the user may see. The pages hide the buttons of the actions the user may not take: with this policy, a member sees no Delete button.
+Or give every verb the same check, and name the one that differs:
+
+```ruby
+policy everything: :member, destroyable_by: :admin
+```
+
+A model without a policy is refused on every page. `policy everything: :anyone` opens it to every signed-in user.
+
+The index shows only the records the user may see. The pages hide the buttons of the actions the user may not take: with this policy, a member sees no Delete button. A new or edited record is checked with the values submitted, so a user who may edit only their own records cannot give one to someone else. A dropdown lists only the records the user may see, and the global search finds only those.
 
 A field the user may not read shows as `[restricted]` on the show page, the index and the [change log](active_record_extensions.md#change-tracking). The form leaves it out:
 

@@ -20,6 +20,17 @@ class DslTest < ActiveSupport::TestCase
     refute dsl.rules[:visible_to].escape_hatch?
   end
 
+  test 'everything declares the four standard verbs, and a verb after it replaces its share' do
+    dsl = collect do
+      everything     :member
+      destroyable_by :admin
+    end
+
+    assert_equal %i[visible_to creatable_by editable_by destroyable_by], dsl.rules.keys
+    assert_equal %i[member], dsl.rules[:editable_by].atoms
+    assert_equal %i[admin], dsl.rules[:destroyable_by].atoms
+  end
+
   test 'records the ruby/sql/reason escape hatch' do
     dsl = collect do
       exportable_by do

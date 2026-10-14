@@ -58,4 +58,17 @@ ActiveRecord::Schema[8.1].define do
     t.string :name, null: false
     t.timestamps
   end
+
+  create_table :secrets, force: true do |t|
+    t.string :name, null: false
+    t.timestamps
+  end
+
+  create_table :notes, force: true do |t|
+    t.references :owner, null: false
+    t.references :product
+    t.references :notable, polymorphic: true
+    t.string :name, null: false
+    t.timestamps
+  end
 end

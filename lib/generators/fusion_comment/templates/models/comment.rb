@@ -4,6 +4,8 @@ class Comment < ApplicationRecord
 
   before_validation :assign_user
 
+  policy everything: :anyone
+
   has_auto_controller scope: -> { Current.user },
     after_save_redirect_to: :parent, sidebar: false, searchable: true
 

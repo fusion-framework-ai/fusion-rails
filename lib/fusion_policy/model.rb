@@ -66,7 +66,8 @@ module FusionPolicy
     class_methods do
       def policy(**declarations, &block)
         dsl = FusionPolicy::DSL.new
-        declarations.each { |verb, atoms| dsl.public_send(verb, *Array(atoms)) }
+        # everything: first, so a verb named beside it replaces its share wherever it is written.
+        declarations.sort_by { |verb, _| verb == :everything ? 0 : 1 }.each { |verb, atoms| dsl.public_send(verb, *Array(atoms)) }
         dsl.instance_eval(&block) if block
 
         @_fusion_policy_rules = dsl.rules
@@ -86,7 +87,11 @@ module FusionPolicy
         where(FusionPolicy.owner_method => user)
       end
 
-      def fusion_policy_defined? = @_fusion_policy_defined == true
+      # A subclass answers with the policy it inherits, as field rules do.
+      def fusion_policy_defined?
+        @_fusion_policy_defined == true ||
+          (superclass.respond_to?(:fusion_policy_defined?) && superclass.fusion_policy_defined?)
+      end
 
       def fusion_policy_field_rules
         @_fusion_policy_field_rules ||
@@ -126,7 +131,11 @@ module FusionPolicy
         end
         rules
       end
-      def fusion_policy_rule(verb) = (@_fusion_policy_rules || {})[verb.to_sym]
+      def fusion_policy_rule(verb)
+        return @_fusion_policy_rules[verb.to_sym] if @_fusion_policy_rules
+
+        superclass.fusion_policy_rule(verb) if superclass.respond_to?(:fusion_policy_rule)
+      end
 
       # Declare an inheritance graph over the model's role attribute and register a
       # fusion-policy atom per role that honours it. Higher roles satisfy lower ones:

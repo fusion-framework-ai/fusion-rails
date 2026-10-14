@@ -63,17 +63,14 @@ module AutoHelper
   end
 
   # --- fusion-policy authorization (soft) -----------------------------------
-  # Each helper falls back to `authenticated?` for models without a policy, so
-  # policy-less screens behave exactly as before.
+  # A model without a policy offers nothing: its controller refuses every action.
 
   def fusion_policy_enforced?(model)
-    defined?(FusionPolicy) &&
-      model.respond_to?(:fusion_policy_defined?) &&
-      model.fusion_policy_defined?
+    AutoController::Authorizable.policy_defined?(model)
   end
 
   def authorized_to_view_index?(model)
-    return authenticated? unless fusion_policy_enforced?(model)
+    return false unless fusion_policy_enforced?(model)
 
     model.viewable_by?(Current.user)
   end
@@ -87,19 +84,19 @@ module AutoHelper
   end
 
   def authorized_to_create?(model)
-    return authenticated? unless fusion_policy_enforced?(model)
+    return false unless fusion_policy_enforced?(model)
 
     model.new.creatable_by?(Current.user)
   end
 
   def authorized_to_edit?(record)
-    return authenticated? unless fusion_policy_enforced?(record.class)
+    return false unless fusion_policy_enforced?(record.class)
 
     record.editable_by?(Current.user)
   end
 
   def authorized_to_destroy?(record)
-    return authenticated? unless fusion_policy_enforced?(record.class)
+    return false unless fusion_policy_enforced?(record.class)
 
     record.destroyable_by?(Current.user)
   end

@@ -63,6 +63,18 @@ class FusionUserGenerator < Rails::Generators::Base
     end
   end
 
+  # Users appear in the dropdown of any record that belongs to one, which lists
+  # only what a policy shows. No auto controller edits users, so the other verbs
+  # stay refused.
+  def inject_user_policy
+    user_model = "app/models/user.rb"
+    return if File.read(File.join(destination_root, user_model)).match?(/^\s*policy\b/)
+
+    inject_into_file user_model, after: "def admin? = role_admin?\n" do
+      "\n  policy visible_to: :anyone\n"
+    end
+  end
+
   def copy_role_migration
     migration_template "migrations/add_role_to_users.rb", "db/migrate/add_role_to_users.rb"
   end

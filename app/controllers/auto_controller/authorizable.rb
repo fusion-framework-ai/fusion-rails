@@ -1,55 +1,64 @@
 class AutoController
-  # Soft integration with fusion-policy. Only active when fusion-policy is loaded
-  # AND the controller's model declares a `policy do ... end` block. Otherwise the
-  # auto-controller behaves exactly as before (gated only by `authenticated?`).
+  # Every action asks the model's policy. A model with no policy is refused, so a
+  # page never shows more than a policy grants; `policy everything: :anyone` opens a
+  # model to every signed-in user.
   module Authorizable
     extend ActiveSupport::Concern
 
     # The denial alone, not the whole of FusionPolicy::Authorizable: its after-action
-    # safety net asks that every rendering action ran a check, and these controllers
-    # check without going through authorize! — and for a model with no policy block
-    # they check nothing at all, which is the soft integration working as intended.
+    # safety net asks that every rendering action ran authorize!, and these
+    # controllers check through the methods below instead.
     included do
-      include FusionPolicy::AccessDeniable if defined?(FusionPolicy)
+      include FusionPolicy::AccessDeniable
+    end
+
+    # Whether a model declares a policy. One without is refused everywhere the
+    # auto views read it.
+    def self.policy_defined?(model)
+      model.respond_to?(:fusion_policy_defined?) && model.fusion_policy_defined?
+    end
+
+    # The records of a relation the user may see: none when the model has no policy.
+    def self.visible(relation, model = relation.klass, user = Current.user)
+      policy_defined?(model) ? relation.merge(model.for_user(user)) : relation.none
     end
 
     private
 
-    def policy_enforced?
-      defined?(FusionPolicy) &&
-        model.respond_to?(:fusion_policy_defined?) &&
-        model.fusion_policy_defined?
+    # Per-record check. action: :visible | :editable | :destroyable
+    def authorize_resource!(action, record = resource)
+      authorize_record!(record, action)
     end
 
-    # Per-record check on the loaded resource. action: :visible | :editable | :destroyable
-    def authorize_resource!(action)
-      return unless policy_enforced?
-
-      result = FusionPolicy.check(Current.user, resource, action)
-      raise FusionPolicy::NotAuthorized, result unless result.authorized?
-    end
-
-    def authorize_creation!
-      return unless policy_enforced?
-
-      result = FusionPolicy.check(Current.user, model.new, :creatable)
-      raise FusionPolicy::NotAuthorized, result unless result.authorized?
+    # The record as it will be saved, so the values submitted are checked too.
+    def authorize_creation!(record = model.new)
+      authorize_record!(record, :creatable)
     end
 
     # Collection gate: 403 when the policy grants no visibility at all.
     def authorize_index!
-      return unless policy_enforced?
-      return if model.viewable_by?(Current.user)
+      return if Authorizable.policy_defined?(model) && model.viewable_by?(Current.user)
 
-      rule = model.fusion_policy_rule(:visible_to)
-      raise FusionPolicy::NotAuthorized,
-            FusionPolicy::Result.new(authorized: false, record: model.new,
-                                     action: :index, verb: :visible_to, rule: rule)
+      raise FusionPolicy::NotAuthorized, refusal(model.new, :index, :visible_to)
     end
 
-    # Index collection, scoped by the policy when enforced.
+    # Index collection, scoped by the policy.
     def policy_scoped(relation)
-      policy_enforced? ? relation.merge(model.for_user(Current.user)) : relation
+      Authorizable.visible(relation, model)
+    end
+
+    def authorize_record!(record, action)
+      unless Authorizable.policy_defined?(record.class)
+        raise FusionPolicy::NotAuthorized, refusal(record, action, FusionPolicy.verb_for(action))
+      end
+
+      result = FusionPolicy.check(Current.user, record, action)
+      raise FusionPolicy::NotAuthorized, result unless result.authorized?
+    end
+
+    def refusal(record, action, verb)
+      rule = record.class.respond_to?(:fusion_policy_rule) ? record.class.fusion_policy_rule(verb) : nil
+      FusionPolicy::Result.new(authorized: false, record: record, action: action, verb: verb, rule: rule)
     end
   end
 end
