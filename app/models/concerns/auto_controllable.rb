@@ -11,6 +11,17 @@ module AutoControllable
       options[:controller_name] ||= "#{parent_model.name.pluralize}::#{name.demodulize.pluralize}Controller"
       options[:after_save_redirect_to] ||= :parent
 
+      # The child nests under the parent's routes by its model name, and links and
+      # redirects to the parent there. A parent whose auto controllers all have a
+      # controller_name: leaves nothing to answer them.
+      parent_controller = "#{parent_model.name.pluralize}Controller"
+      declared = parent_model.root_auto_controller_names
+      if declared.any? && declared.exclude?(parent_controller)
+        raise ArgumentError, "#{name}: has_nested_auto_controller #{parent_model.name} needs #{parent_controller}, " \
+          "and #{parent_model.name} declares only #{declared.to_sentence}. Declare has_auto_controller on #{parent_model.name} " \
+          "without controller_name:; name: and path: rename its pages."
+      end
+
       parent_resource = parent_model.model_name.route_key.to_sym
       child_resource = model_name.route_key.to_sym
       mod = parent_model.name.pluralize.underscore
@@ -67,6 +78,7 @@ module AutoControllable
       namespace.const_set(parts.last, controller_class)
 
       unless _skip_route_registration
+        root_auto_controller_names << controller_name
         if custom_controller_name
           # A second controller for the same model: derive the route from the
           # controller name so it doesn't collide with the model-derived route.
@@ -82,18 +94,21 @@ module AutoControllable
       end
     end
 
+    # The controllers this model's own declarations route at the root, not under a parent.
+    def root_auto_controller_names
+      @root_auto_controller_names ||= []
+    end
+
     private
 
     # The JSON contract a resource exposes on its own routes. true is the plain
-    # shape; :jsonapi is reserved so a model can name it today and not redeclare
-    # when it lands. Anything else is a typo the DSL catches at boot.
+    # shape. Anything else is refused at boot, a style not yet built as much as a typo.
     def auto_api_style(api)
       case api
       when nil, false then nil
       when true then :simple
-      when :jsonapi then raise NotImplementedError, "#{name}: api: :jsonapi is not implemented yet"
       when *AutoController::API_STYLES then api
-      else raise ArgumentError, "#{name}: api: takes true, :simple or :jsonapi, not #{api.inspect}"
+      else raise ArgumentError, "#{name}: api: takes true or :simple, not #{api.inspect}"
       end
     end
   end

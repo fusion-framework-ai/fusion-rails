@@ -131,8 +131,12 @@ class AutoController
         url_for(action: :show, id: resource)
       elsif parent_record
         polymorphic_path(parent_record, tab: collection_name_on(parent_record.class))
-      else
+      elsif self.class.offered_actions.include?(:index)
         url_for(action: :index)
+      else
+        # A controller of the app's own with a form and no index has no list to
+        # return to, so a cancelled form goes back where the user came from.
+        request.referer.presence || "/"
       end
     end
 

@@ -1,14 +1,18 @@
 <% heading = local_assigns.fetch(:heading, nil) %>
-<%= section heading do %>
-  <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
-    <% form_attributes_for(controller_model, attribute_names, record: resource).each do |attribute_name, association| %>
-      <div>
-        <% if association %>
-          <%= render "association_field", form: form, association: association %>
-        <% else %>
-          <%= auto_field(form, attribute_name) %>
-        <% end %>
-      </div>
-    <% end %>
-  </div>
+<%# A group with nothing this user may edit is left off the form, heading and all. %>
+<% fields = form_attributes_for(controller_model, attribute_names, record: resource) %>
+<% if fields.any? %>
+  <%= section heading do %>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
+      <% fields.each do |attribute_name, association| %>
+        <div>
+          <% if association %>
+            <%= render "association_field", form: form, association: association %>
+          <% else %>
+            <%= auto_field(form, attribute_name) %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
 <% end %>

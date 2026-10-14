@@ -6,6 +6,7 @@ Rails.application.routes.draw do
   end
 
   resources :recent_tags, only: %i[ index show ]
+  resources :quick_tags, only: %i[ new create ]
 
   AutoController.draw_routes(self)
   # The design system page is drawn in development only; the dummy draws it to test it.

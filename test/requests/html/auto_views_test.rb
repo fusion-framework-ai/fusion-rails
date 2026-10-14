@@ -45,6 +45,15 @@ class HtmlAutoViewsTest < ActionDispatch::IntegrationTest
     assert_equal %i[index show], RecentTagsController.offered_actions.sort
   end
 
+  test "a form without an index cancels back to where the user came from" do
+    get new_quick_tag_path, headers: { "Referer" => "http://www.example.com/recent_tags" }
+    assert_response :ok
+    assert_select "a[href=?]", "http://www.example.com/recent_tags", text: "Cancel"
+
+    get new_quick_tag_path
+    assert_select "a[href=?]", "/", text: "Cancel"
+  end
+
   test "an option that is not one raises" do
     error = assert_raises(ArgumentError) do
       Class.new(ApplicationController) do
