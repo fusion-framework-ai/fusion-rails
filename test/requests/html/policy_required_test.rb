@@ -57,7 +57,7 @@ class HtmlPolicyRequiredTest < ActionDispatch::IntegrationTest
   end
 
   test "a child is reached only through a parent the user may see" do
-    product = Product.create!(organization: Organization.create!(name: "Apple Corps"), name: "White Album")
+    product = Product.create!(organization: Organization.create!(name: "Apple Corps"), name: "White Album", status: :active)
 
     get product_notes_path(product)
     assert_response :forbidden

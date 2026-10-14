@@ -18,13 +18,16 @@ class Change < ApplicationRecord
     # With the record gone there is nothing to ask the policy about, so anything a
     # policy or a cipher guarded stays withheld. The ciphertext itself is still here.
     return (guarded?(klass, field) || encrypted?(klass, field) ? "[restricted]" : stored) if record.nil?
+    # A change log outlives its schema: a field since renamed or dropped shows as stored.
+    return stored unless record.respond_to?(field)
 
     # The sentinel answers nil? to keep code paths safe, which also makes ERB drop
     # it; its text is what the page should show.
     probe = (viewer && record.respond_to?(:viewed_by) ? record.viewed_by(viewer) : record).public_send(field)
     return probe.to_s if probe.is_a?(FusionPolicy::ForbiddenField)
 
-    encrypted?(klass, field) ? klass.type_for_attribute(field).deserialize(stored) : stored
+    value = encrypted?(klass, field) ? klass.type_for_attribute(field).deserialize(stored) : stored
+    referenced_name(klass, field, value, viewer) || value
   end
 
   # The changes as the log shows them. A money attribute is logged as its two columns,
@@ -49,6 +52,16 @@ class Change < ApplicationRecord
   end
 
   private
+
+  # A foreign key shows the name of the record it pointed to, when the viewer may see
+  # that record and it still exists, and the id otherwise.
+  def referenced_name(klass, field, id, viewer)
+    association = klass.reflect_on_all_associations(:belongs_to).find { |a| !a.polymorphic? && a.foreign_key.to_s == field.to_s }
+    return unless association && id.present?
+
+    target = AutoController::Authorizable.visible(association.klass.all, association.klass, viewer || Current.user).find_by(id: id)
+    target&.public_send(Auto::ModelIntrospection.display_method(association.klass))&.to_s
+  end
 
   def guarded?(klass, field)
     klass.respond_to?(:fusion_policy_field_rules) && klass.fusion_policy_field_rules.key?(field.to_sym)

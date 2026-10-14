@@ -58,6 +58,20 @@ class ChangeTest < ActiveSupport::TestCase
     assert_equal "222222", legacy.value_for("code", "222222", viewer: users(:admin))
   end
 
+  test "a changed foreign key shows the names of the records, as the page does" do
+    @passcode.update!(user: users(:admin))
+    change = @passcode.change_log.find { |logged| logged.record_changes.key?("user_id") }
+    before, after = change.record_changes["user_id"]
+
+    assert_equal users(:one).email_address, change.value_for("user_id", before, viewer: users(:admin))
+    assert_equal users(:admin).email_address, change.value_for("user_id", after, viewer: users(:admin))
+  end
+
+  test "a field since renamed or dropped shows as it was logged" do
+    renamed = Change.create!(record: @passcode, action: "updated", record_changes: { "total_amount" => [ "10", "12" ] })
+    assert_equal "12", renamed.value_for("total_amount", "12", viewer: users(:admin))
+  end
+
   test "a passcode row written before encryption still reads" do
     quoted = User::OneTimePasscode.connection.quote(@passcode.id)
     User::OneTimePasscode.connection.execute("UPDATE user_one_time_passcodes SET code = '123456' WHERE id = #{quoted}")

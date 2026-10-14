@@ -328,7 +328,7 @@ class Approval < ApplicationRecord
 end
 ```
 
-The nested controller approves only a draft invoice, and only for a user the invoice's policy lets approve. The top-level controller has no parent, so the model makes the same checks: the policy lets only an administrator create an approval, and the validation accepts only a draft invoice. `Approval` defines `name` because a model without a `name`, `title` or `label` is named by its id in the conversation.
+The nested controller approves only a draft invoice, and only for a user the invoice's policy lets approve. The top-level controller has no parent, so the model makes the same checks: the policy lets only an administrator create an approval, and the validation accepts only a draft invoice. `Approval` defines `name` because a model without a `name`, `title`, `label` or `email_address` is named by its id in the conversation.
 
 Grant the model on `User` with `only: [ :new ]`, and declare the tool on the agent. The tool takes the attributes the top-level controller permits, so the assistant fills in the invoice. `Issuance` has a top-level auto controller in the same way:
 

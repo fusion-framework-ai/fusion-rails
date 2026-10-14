@@ -46,7 +46,22 @@ module AutoHelper
 
   # has_many associations whose collection the current user is allowed to view.
   def viewable_has_many_associations
-    has_many_associations.select { |association| authorized_to_view_index?(association.klass) }
+    has_many_associations.select do |association|
+      authorized_to_view_index?(association.klass) && nested_controller_serves?(resource, association)
+    end
+  end
+
+  # Whether the nested controller answers for this parent: the parent is in its
+  # parent_scope, and the user passes its authorized_by_parent verb. A tab it would
+  # refuse is left off, and with it the New button.
+  def nested_controller_serves?(parent, association)
+    child = resolve_child_controller(association)
+    return true unless child
+
+    return false if child.parent_scope && !child.parent_scope.call(parent.class).exists?(parent.id)
+    return false if child.authorized_by_parent && !FusionPolicy.check(Current.user, parent, child.authorized_by_parent).authorized?
+
+    true
   end
 
   def tabs_required?

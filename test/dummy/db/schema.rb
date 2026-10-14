@@ -59,6 +59,13 @@ ActiveRecord::Schema[8.1].define do
     t.timestamps
   end
 
+  create_table :payments, force: true do |t|
+    t.references :organization, null: false
+    t.decimal :amount_amount, precision: 12, scale: 2
+    t.string :amount_currency
+    t.timestamps
+  end
+
   create_table :secrets, force: true do |t|
     t.string :name, null: false
     t.timestamps

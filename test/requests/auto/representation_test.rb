@@ -61,7 +61,7 @@ class Auto::RepresentationTest < ActiveSupport::TestCase
   end
 
   test "collections are what the show page tabs" do
-    assert_equal [ :people, :products ], Auto::Representation.new(@organization).collections.map(&:name)
+    assert_equal [ :people, :products, :payments ], Auto::Representation.new(@organization).collections.map(&:name)
   end
 
   test "the agent's record shape: a foreign key becomes its reference, in place" do

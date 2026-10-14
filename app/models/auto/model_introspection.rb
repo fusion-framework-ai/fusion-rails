@@ -13,8 +13,11 @@ module Auto
       @model = model
     end
 
+    # A belongs_to named by its association, such as :client, shows as its foreign key
+    # does: the record's name, linked to its page.
     def visible_columns(attribute_names)
-      attribute_names.reject { |a| polymorphic_type_columns.include?(a) || inheritance_column?(a) }
+      attribute_names.map { |a| foreign_key_of(a) || a }.uniq
+                     .reject { |a| polymorphic_type_columns.include?(a) || inheritance_column?(a) }
     end
 
     def form_attributes(permitted_attributes)
@@ -77,12 +80,13 @@ module Auto
       end
     end
 
+    # A user is named by an email address until it has a name.
     def self.display_method(klass)
-      %i[name title label].detect { |m| klass.method_defined?(m) || klass.column_names.include?(m.to_s) } || :id
+      %i[name title label email_address].detect { |m| klass.method_defined?(m) || klass.column_names.include?(m.to_s) } || :id
     end
 
     def child_columns(association, parent_model, attribute_names: nil)
-      attribute_names ||= association.klass.column_names.map(&:to_sym) - [:id, :created_at, :updated_at]
+      attribute_names ||= aggregated(association.klass, association.klass.column_names.map(&:to_sym) - [:id, :created_at, :updated_at])
 
       back_ref_cols = association.klass.reflect_on_all_associations(:belongs_to).select { |bt|
         if bt.polymorphic?
@@ -142,6 +146,24 @@ module Auto
       @polymorphic_columns ||= polymorphic_associations.values
                                                         .flat_map { |a| [:"#{a.name}_type", a.foreign_key.to_sym] }
                                                         .to_set
+    end
+
+    def foreign_key_of(attribute_name)
+      return unless model.respond_to?(:reflect_on_association)
+
+      association = model.reflect_on_association(attribute_name)
+      association.foreign_key.to_sym if association&.belongs_to? && !association.polymorphic?
+    end
+
+    # A money attribute is two columns; it is shown as one, in the place of the first.
+    def aggregated(klass, columns)
+      klass.reflect_on_all_aggregations.reduce(columns) do |names, aggregation|
+        mapped = aggregation.mapping.map { |column, _| column.to_sym }
+        first = names.index { |name| mapped.include?(name) }
+        next names unless first
+
+        names.reject { |name| mapped.include?(name) }.insert(first, aggregation.name)
+      end
     end
   end
 end
