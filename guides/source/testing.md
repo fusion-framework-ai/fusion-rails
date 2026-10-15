@@ -96,7 +96,7 @@ To watch a test that fails, run it with `VISIBLE=1`, which shows the browser, an
 
 ### Fusion Test Helpers
 
-Every test has these, from `require "fusion_rails/testing"` and `require "fusion_agent/testing"` in `test/test_helper.rb`; `assert_policy_consistent` needs `require "fusion_policy/testing"` and `include FusionPolicy::Testing` in its test. An assertion reads the response of the last request. Give a text as `assert_select` takes it, a string to equal the element's text or a regular expression to match it. Give `to:` the whole path, or a URL; it must end the link's `href` or the form's `action`.
+Every test has these, from `require "fusion_rails/testing"` and `require "fusion_agent/testing"` in `test/test_helper.rb`. An assertion reads the response of the last request. Give a text as `assert_select` takes it, a string to equal the element's text or a regular expression to match it. Give `to:` the whole path, or a URL; it must end the link's `href` or the form's `action`.
 
 | Helper | What it does |
 |---|---|
@@ -127,11 +127,8 @@ Ask the record: a policy gives it a predicate for each of its verbs, the verb wi
 ```ruby
 # test/models/invoice_policy_test.rb
 require "test_helper"
-require "fusion_policy/testing"
 
 class InvoicePolicyTest < ActiveSupport::TestCase
-  include FusionPolicy::Testing
-
   test "Priya approves an invoice and Jack does not" do
     assert invoices(:acme_september).approvable_by?(users(:priya))
     assert_not invoices(:acme_september).approvable_by?(users(:jack))

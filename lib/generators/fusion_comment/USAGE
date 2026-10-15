@@ -5,7 +5,7 @@ Description:
 What gets created/modified:
   - app/models/comment.rb                          (Comment ActiveRecord model)
   - app/models/concerns/commentable.rb             (Commentable concern)
-  - app/models/user.rb                             (injects `has_many :comments`)
+  - app/models/user.rb                             (injects `has_many :comments, dependent: :nullify`)
   - app/views/comments/_comment.html.erb           (comment partial)
   - test/models/comment_test.rb                    (model and partial tests)
   - test/integration/comments_test.rb              (comments page test)

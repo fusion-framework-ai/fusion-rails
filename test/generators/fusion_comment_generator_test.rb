@@ -26,7 +26,7 @@ class FusionCommentGeneratorTest < Rails::Generators::TestCase
     run_generator
 
     assert_file 'app/models/comment.rb', /has_auto_controller scope: -> \{ Current\.user \}/
-    assert_file 'app/models/user.rb', /class User < ApplicationRecord\n  has_many :comments\n/
+    assert_file 'app/models/user.rb', /class User < ApplicationRecord\n  has_many :comments, dependent: :nullify\n/
   end
 
   test 'a second run adds the association once' do

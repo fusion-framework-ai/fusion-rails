@@ -3,7 +3,7 @@ class CreateComments < ActiveRecord::Migration[<%= ActiveRecord::Migration.curre
     primary_key_type, foreign_key_type = primary_and_foreign_key_types
 
     create_table :comments, id: primary_key_type do |t|
-      t.references :user, null: false, foreign_key: true, type: foreign_key_type
+      t.references :user, foreign_key: true, type: foreign_key_type
       t.references :commentable, polymorphic: true, null: false, type: foreign_key_type
       t.text :body
 

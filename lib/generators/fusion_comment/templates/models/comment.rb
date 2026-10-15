@@ -1,8 +1,9 @@
 class Comment < ApplicationRecord
-  belongs_to :user
+  # A comment outlives its author: deleting a user leaves their comments without one.
+  belongs_to :user, optional: true
   belongs_to :commentable, polymorphic: true
 
-  before_validation :assign_user
+  before_validation :assign_user, on: :create
 
   policy everything: :anyone
 

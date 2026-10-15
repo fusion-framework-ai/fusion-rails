@@ -13,4 +13,21 @@ class CommentTest < ActiveSupport::TestCase
   test "a person's comments are theirs" do
     assert_equal [ @comment ], users(:one).comments
   end
+
+  test "a deleted user's comments stay, with no author" do
+    users(:one).destroy!
+
+    assert_nil @comment.reload.user
+    assert_includes ApplicationController.render(@comment), "Deleted user"
+  end
+
+  test "editing a comment with no author leaves it with none" do
+    users(:one).destroy!
+    Current.user = users(:two)
+
+    @comment.reload.update!(body: "Edited.")
+    assert_nil @comment.reload.user
+  ensure
+    Current.reset
+  end
 end

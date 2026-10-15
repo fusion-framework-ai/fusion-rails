@@ -24,7 +24,7 @@ class FusionCommentGenerator < Rails::Generators::Base
     return if File.read(user_model).include?("has_many :comments")
 
     inject_into_file "app/models/user.rb", after: "class User < ApplicationRecord\n" do
-      "  has_many :comments\n"
+      "  has_many :comments, dependent: :nullify\n"
     end
   end
 

@@ -7,8 +7,14 @@
 #   # test/test_helper.rb
 #   require "fusion_rails/testing"
 #
-# Each file includes itself into integration tests as it loads.
+# Each file includes itself into integration tests as it loads, and every test case
+# gets assert_policy_consistent.
+require "fusion_policy/testing"
 require "fusion_rails/testing/form_assertions"
 require "fusion_rails/testing/link_assertions"
 require "fusion_rails/testing/page_assertions"
 require "fusion_rails/testing/sign_in"
+
+ActiveSupport.on_load(:active_support_test_case) do
+  include FusionPolicy::Testing
+end
