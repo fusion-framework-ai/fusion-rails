@@ -118,7 +118,7 @@ To show the changes of a record on a page of your own:
 <%= render @invoice.change_log %>
 ```
 
-The change log respects [field level policy checks](users_and_access_control.md#field-level-policy-checks): a user who cannot read a field sees `[restricted]` in its place. An encrypted attribute stays encrypted in the log, and is shown decrypted to a user who may read it.
+The change log respects [field level policy checks](users_and_access_control.md#field-level-policy-checks): a user who cannot read a field sees `[restricted]` in its place. An encrypted attribute stays encrypted in the log, and is shown decrypted to a user who may read it. An attribute Rails filters from its logs, such as a password digest or a token, is logged as `[FILTERED]`: the log shows that it changed, never its value. Email addresses are the exception, and stay in the log.
 
 WARNING: Methods that skip callbacks record no change. These include `update_column`, `update_all` and `delete`.
 

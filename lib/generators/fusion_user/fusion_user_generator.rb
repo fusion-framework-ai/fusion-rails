@@ -183,10 +183,53 @@ class FusionUserGenerator < Rails::Generators::Base
     end
   end
 
+  # A session nobody uses for two weeks ends, and the cookie that names it no longer
+  # signs in. Rails' sessions otherwise last as long as the cookie, which is 20 years.
+  def inject_session_expiry
+    session_model = "app/models/session.rb"
+    unless File.read(File.join(destination_root, session_model)).include?("INACTIVITY_LIMIT")
+      inject_into_file session_model, after: "belongs_to :user\n" do
+        <<~RUBY.indent(2)
+
+          # A session nobody has used for this long is over.
+          INACTIVITY_LIMIT = 2.weeks
+
+          scope :active, -> { where(updated_at: INACTIVITY_LIMIT.ago..) }
+
+          # Records that the session is in use. Once an hour keeps it alive and spares a
+          # write on every request.
+          def resume
+            touch if updated_at.before?(1.hour.ago)
+            self
+          end
+        RUBY
+      end
+    end
+
+    gsub_file "app/controllers/concerns/authentication.rb",
+      "Session.find_by(id: cookies.signed[:session_id])",
+      "Session.active.find_by(id: cookies.signed[:session_id])&.resume"
+  end
+
+  # The code a person types in signs them in, and its name matches none of the words
+  # Rails filters, so without this line every code reaches the log.
+  def filter_one_time_passcode_from_logs
+    initializer = "config/initializers/filter_parameter_logging.rb"
+    return unless File.exist?(File.join(destination_root, initializer))
+    return if File.read(File.join(destination_root, initializer)).include?(":user_provided_code")
+
+    append_to_file initializer, <<~RUBY
+
+      # The one time passcode a person types in to sign in.
+      Rails.application.config.filter_parameters += [ :user_provided_code ]
+    RUBY
+  end
+
   def copy_one_time_passcode_tests
     copy_file "test/models/user/one_time_passcode_test.rb", "test/models/user/one_time_passcode_test.rb"
     copy_file "test/controllers/user/one_time_passcodes_controller_test.rb", "test/controllers/user/one_time_passcodes_controller_test.rb"
     copy_file "test/fixtures/user/one_time_passcodes.yml", "test/fixtures/user/one_time_passcodes.yml"
+    copy_file "test/integration/session_expiry_test.rb", "test/integration/session_expiry_test.rb"
   end
 
   def inject_auth_layout_into_controllers

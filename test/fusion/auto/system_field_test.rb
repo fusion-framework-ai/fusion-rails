@@ -49,7 +49,8 @@ class AutoSystemFieldTest < Minitest::Test
 
     assert_includes html, "<dt class=\"text-sm text-base-content/60\">ID</dt>"
     assert_includes html, ">0195d7a2...</span>"
-    assert_includes html, %(onclick="navigator.clipboard.writeText('0195d7a2-4c1e-7b3a-9f10-2a6c8e4d1b57')")
+    assert_includes html, %(data-clipboard-text-value="0195d7a2-4c1e-7b3a-9f10-2a6c8e4d1b57")
+    assert_includes html, %(data-action="clipboard#copy")
     assert_includes html, "[icon:clipboard-document]"
   end
 

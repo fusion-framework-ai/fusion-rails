@@ -60,6 +60,17 @@ class ChangeTest < ActiveSupport::TestCase
     end
   end
 
+  test "a password is logged as changed, never as its digest, and the email address as it is" do
+    user = User.create!(email_address: "logged@example.com", password: "a long enough password")
+    created = user.change_log.find_by!(action: "created")
+    assert_equal "[FILTERED]", created.record_changes["password_digest"]
+    assert_equal "logged@example.com", created.record_changes["email_address"]
+
+    user.update!(password: "another long password")
+    updated = user.change_log.find_by!(action: "updated")
+    assert_equal [ "[FILTERED]", "[FILTERED]" ], updated.record_changes["password_digest"]
+  end
+
   test "a value logged before its column was encrypted still reads" do
     legacy = Change.create!(record: @passcode, action: "updated", record_changes: { "code" => [ "111111", "222222" ] })
     assert_equal "222222", legacy.value_for("code", "222222", viewer: users(:admin))

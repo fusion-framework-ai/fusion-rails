@@ -17,6 +17,14 @@ module ChangeTrackable
       skip_callback :update, :after, :record_update_change
       skip_callback :destroy, :after, :record_destroy_change
     end
+
+    # The attributes Rails already keeps out of the logs and `inspect`
+    # (config.filter_parameters): a password digest, a token, a secret key. The log
+    # records that one changed, never its value. Email is left out of the list, so a
+    # change of address stays in the log.
+    def change_log_filter
+      @change_log_filter ||= ActiveSupport::ParameterFilter.new(filter_attributes - [ :email, "email" ])
+    end
   end
 
   private
@@ -37,10 +45,12 @@ module ChangeTrackable
   end
 
   # An encrypted attribute goes into the log as the ciphertext its column holds, never
-  # the plaintext `attributes` returns; everything else goes in as it is, so the log
-  # stays queryable. Change#value_for decrypts for a viewer the field policy allows.
+  # the plaintext `attributes` returns; a filtered one goes in as "[FILTERED]"; anything
+  # else goes in as it is, so the log stays queryable. Change#value_for decrypts for a
+  # viewer the field policy allows.
   def tracked_attributes
-    attributes.merge(encrypted_attribute_names.to_h { |name| [ name, ciphertext_for(name) ] })
+    logged = attributes.to_h { |name, value| [ name, filtered(name, value) ] }
+    logged.merge(encrypted_attribute_names.to_h { |name| [ name, ciphertext_for(name) ] })
   end
 
   # The previous value of an update is encrypted on demand through the attribute's
@@ -50,7 +60,7 @@ module ChangeTrackable
       if encrypted_attribute_names.include?(name)
         [ name, [ before && self.class.type_for_attribute(name).serialize(before), ciphertext_for(name) ] ]
       else
-        [ name, [ before, after ] ]
+        [ name, [ filtered(name, before), filtered(name, after) ] ]
       end
     end
   end
@@ -74,6 +84,10 @@ def money_columns
     [ columns["amount"], columns["currency"] ]
   end
 end
+
+  def filtered(name, value)
+    self.class.change_log_filter.filter_param(name, value)
+  end
 
   def encrypted_attribute_names
     Array(self.class.encrypted_attributes).map(&:to_s)

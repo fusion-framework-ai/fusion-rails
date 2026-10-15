@@ -8,6 +8,7 @@ require 'rails/generators'
 require 'rails/generators/testing/behavior'
 require 'rails/generators/testing/assertions'
 require 'rails/generators/test_unit/authentication/authentication_generator'
+require 'rails/generators/rails/authentication/authentication_generator'
 require 'generators/fusion_user/fusion_user_generator'
 
 class FusionUserGeneratorTest < Rails::Generators::TestCase
@@ -85,6 +86,17 @@ class FusionUserGeneratorTest < Rails::Generators::TestCase
     end
   end
 
+  test 'a session unused for two weeks no longer signs in, and a second run changes nothing' do
+    run_generator
+    run_generator ['--force']
+
+    assert_file 'app/models/session.rb' do |model|
+      assert_equal 1, model.scan('INACTIVITY_LIMIT = 2.weeks').size
+    end
+    assert_file 'app/controllers/concerns/authentication.rb',
+      /Session\.active\.find_by\(id: cookies\.signed\[:session_id\]\)&\.resume if/
+  end
+
   test 'a second run leaves the sign-out test alone' do
     run_generator
     run_generator ['--force']
@@ -139,6 +151,9 @@ class FusionUserGeneratorTest < Rails::Generators::TestCase
     write 'config/routes.rb', "Rails.application.routes.draw do\nend\n"
 
     stock = TestUnit::Generators::AuthenticationGenerator.source_root
+    app = Rails::Generators::AuthenticationGenerator.source_root
+    write 'app/models/session.rb', File.read(File.join(app, 'app/models/session.rb.tt'))
+    write 'app/controllers/concerns/authentication.rb', File.read(File.join(app, 'app/controllers/concerns/authentication.rb.tt'))
     write 'test/controllers/sessions_controller_test.rb', File.read(File.join(stock, 'test/controllers/sessions_controller_test.rb'))
     write 'test/controllers/passwords_controller_test.rb', File.read(File.join(stock, 'test/controllers/passwords_controller_test.rb.tt'))
   end

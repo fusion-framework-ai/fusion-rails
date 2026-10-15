@@ -12,6 +12,12 @@ class User::InvitationTest < ActiveSupport::TestCase
     end
   end
 
+  test "the change log keeps the token out, since it accepts the invitation" do
+    invitation = User::Invitation.create! email_address: "paul@example.com",
+      first_name: "Paul", last_name: "McCartney", role: :member
+    assert_equal "[FILTERED]", invitation.change_log.find_by!(action: "created").record_changes["token"]
+  end
+
   test "accepting creates the user, records it, and reports the invitation accepted" do
     assert_difference -> { User.count }, 1 do
       assert @invitation.accept(password: "a-long-enough-password")

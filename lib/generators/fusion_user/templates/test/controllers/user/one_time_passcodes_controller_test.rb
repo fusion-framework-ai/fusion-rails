@@ -56,6 +56,14 @@ class User::OneTimePasscodesControllerTest < ActionDispatch::IntegrationTest
     assert otp.reload.used?
   end
 
+  test "the code typed in stays out of the log" do
+    patch user_one_time_passcode_path(user_one_time_passcodes(:active)), params: {
+      user_one_time_passcode: { user_provided_code: "123456" }
+    }
+
+    assert_equal "[FILTERED]", request.filtered_parameters.dig("user_one_time_passcode", "user_provided_code")
+  end
+
   test "update with wrong code re-renders edit and increments attempts" do
     otp = user_one_time_passcodes(:active)
 

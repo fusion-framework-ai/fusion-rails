@@ -59,7 +59,7 @@ class AutoCardCellTest < Minitest::Test
     rendered = Auto::CardCell.new(view, Contract.new("contract.pdf"), :signed_copy).render
 
     assert_equal "contract.pdf", rendered
-    assert_equal [ [ "contract.pdf", "/files/contract.pdf", { class: "link", onclick: "event.stopPropagation()" } ] ], view.links
+    assert_equal [ [ "contract.pdf", "/files/contract.pdf", { class: "link" } ] ], view.links
   end
 
   def test_no_file_attached_shows_a_dash

@@ -28,7 +28,7 @@ module Auto
         elsif related
           display = related.public_send(ModelIntrospection.display_method(related.class))
           path = auto_record_path(related)
-          path ? link_to(display, path, class: "link", onclick: "event.stopPropagation()") : display
+          path ? link_to(display, path, class: "link") : display
         else
           muted_dash
         end
@@ -49,12 +49,12 @@ module Auto
       @value ||= record.public_send(attribute_name)
     end
 
-    # The card itself is a link (auto/components/_card), so the download stops the
-    # click from travelling on and opening the record instead.
+    # The card itself is a link (auto/components/_card), and it ignores a click on a
+    # link inside it, so the download opens the file rather than the record.
     def attachment_cell
       return muted_dash unless value.attached?
 
-      link_to(value.filename.to_s, url_for(value), class: "link", onclick: "event.stopPropagation()")
+      link_to(value.filename.to_s, url_for(value), class: "link")
     end
 
     def restricted_span(sentinel)

@@ -64,7 +64,7 @@ module Auto
       truncated = content_tag(:span, "#{id[0, 8]}...", class: "text-base-content/70")
       copy = content_tag(:button, icon("clipboard-document", size: :xs),
         type: "button", class: "btn btn-ghost btn-xs", title: "Copy full ID",
-        onclick: "navigator.clipboard.writeText('#{id}')")
+        "data-controller": "clipboard", "data-clipboard-text-value": id, "data-action": "clipboard#copy")
 
       content_tag(:span, truncated + copy, class: "font-mono text-sm inline-flex items-center gap-1")
     end
