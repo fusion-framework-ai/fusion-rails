@@ -33,6 +33,18 @@ class FusionUserInvitationGeneratorTest < Rails::Generators::TestCase
     assert_migration 'db/migrate/create_user_invitations.rb'
   end
 
+  test 'the acceptance page has a margin above its form and a gutter at the sides' do
+    write_routes
+
+    run_generator
+
+    assert_file 'app/views/user_invitations/acceptances/show.html.erb' do |view|
+      classes = view[/\A<div class="([^"]+)">/, 1].split
+      assert_includes classes, 'pt-12'
+      assert_includes classes, 'px-4'
+    end
+  end
+
   test 'draws the acceptance route beside the auto-controller, below mounted engines' do
     write_routes
 

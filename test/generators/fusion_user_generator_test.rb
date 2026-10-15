@@ -49,6 +49,20 @@ class FusionUserGeneratorTest < Rails::Generators::TestCase
     end
   end
 
+  test 'each sign-in page grows to fit its form, with a margin above and a gutter at the sides' do
+    run_generator
+
+    %w[ sessions/new users/new passwords/new passwords/edit user/one_time_passcodes/edit ].each do |page|
+      assert_file "app/views/#{page}.html.erb" do |view|
+        classes = view[/\A<div class="([^"]+)">/, 1].split
+        assert_includes classes, 'min-h-screen', page
+        assert_not_includes classes, 'h-screen', page
+        assert_includes classes, 'px-4', page
+        assert (classes & %w[ pt-12 py-12 ]).any?, "#{page} has no margin above its form"
+      end
+    end
+  end
+
   test 'a second run leaves the sign-out test alone' do
     run_generator
     run_generator ['--force']

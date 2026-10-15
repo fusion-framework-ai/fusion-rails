@@ -31,6 +31,11 @@ class HtmlRecordsShownTest < ActionDispatch::IntegrationTest
     assert_select "#tab-payments th", text: /Amount amount|Amount currency/, count: 0
   end
 
+  test "a child tab's title is a heading" do
+    get organization_path(@organization)
+    assert_select "#tab-payments h3", text: "Payments"
+  end
+
   test "a nested tab is offered only for a parent in its controller's scope that the user may act for" do
     active = Product.create!(organization: @organization, name: "Abbey Road", status: :active)
     draft = Product.create!(organization: @organization, name: "Get Back")

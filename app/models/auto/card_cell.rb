@@ -2,7 +2,7 @@ module Auto
   class CardCell
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :status_color, :render_as_badge?, :restricted?, to: :view
+    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :status_color, :render_as_badge?, :url_for, :restricted?, to: :view
 
     def initialize(view, record, attribute_name)
       @view = view
@@ -12,7 +12,9 @@ module Auto
     end
 
     def render
-      if (association = introspection.belongs_to_for(attribute_name))
+      if introspection.attachment_for(attribute_name)
+        attachment_cell
+      elsif (association = introspection.belongs_to_for(attribute_name))
         related = record.public_send(association.name)
         if restricted?(related)
           restricted_span(related)
@@ -45,6 +47,14 @@ module Auto
 
     def value
       @value ||= record.public_send(attribute_name)
+    end
+
+    # The card itself is a link (auto/components/_card), so the download stops the
+    # click from travelling on and opening the record instead.
+    def attachment_cell
+      return muted_dash unless value.attached?
+
+      link_to(value.filename.to_s, url_for(value), class: "link", onclick: "event.stopPropagation()")
     end
 
     def restricted_span(sentinel)

@@ -1,7 +1,7 @@
 <div id="tab-<%= association.name %>" data-tabs-target="panel" class="hidden">
   <% new_path = nested_new_path_for(resource, association) %>
   <div class="flex items-center justify-between mb-3">
-    <span class="font-bold text-lg"><%= display_name_for(association.klass).pluralize %></span>
+    <h3 class="font-bold text-lg"><%= display_name_for(association.klass).pluralize %></h3>
     <% if new_path && authorized_to_create?(association.klass) %>
       <%= link_to new_path, class: "btn btn-primary btn-sm rounded-2xl" do %>
         <%= render "auto/icons/plus" %>
