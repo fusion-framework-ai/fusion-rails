@@ -149,7 +149,7 @@ body { background: var(--base-200); }
 .version { font-size: 0.75rem; color: var(--muted); }
 
 /* Footer. */
-.site-footer { width: 100%; padding: 1.5em 1.5em 0.5em; font-size: 0.75em; color: var(--muted); }
+.site-footer { padding: 1.5em 1.5em 0.5em; font-size: 0.75em; color: var(--muted); }
 .site-footer p { max-width: 60rem; margin: 0 auto 0.75em; padding: 0 1.25rem; }
 @media (min-width: 1024px) { .site-footer { margin-left: 19rem; } }
 
