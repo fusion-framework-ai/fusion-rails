@@ -111,16 +111,6 @@ class FusionUserInvitationGenerator < Rails::Generators::Base
     end
   end
 
-  # `visible_to :admin` needs an :admin atom to resolve against.
-  def inject_role_hierarchy
-    user_model = "app/models/user.rb"
-    return if File.read(File.join(destination_root, user_model)).include?("role_hierarchy")
-
-    inject_into_file user_model, after: /enum :role.*\n/ do
-      "  role_hierarchy admin: %i[member], member: %i[readonly]\n"
-    end
-  end
-
   def copy_tests
     copy_file "test/models/user/invitation_test.rb", "test/models/user/invitation_test.rb"
     copy_file "test/integration/user_invitations/accepts_invitation_test.rb",

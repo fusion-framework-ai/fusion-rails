@@ -3,10 +3,12 @@
 require "rails/generators"
 require "rails/generators/active_record"
 require "generators/fusion_rails/kept_migrations"
+require "generators/fusion_rails/application_mailer_callback"
 
 class FusionEmailTrackingGenerator < Rails::Generators::Base
   include ActiveRecord::Generators::Migration
   include FusionRails::KeptMigrations
+  include FusionRails::ApplicationMailerCallback
 
   source_root File.expand_path("templates", __dir__)
 
@@ -37,22 +39,12 @@ class FusionEmailTrackingGenerator < Rails::Generators::Base
   end
 
   def inject_mailer_metadata_into_application_mailer
-    application_mailer = File.join(destination_root, "app/mailers/application_mailer.rb")
-    return if File.read(application_mailer).include?("tag_with_mailer_metadata")
-
-    inject_into_file "app/mailers/application_mailer.rb", after: "layout \"mailer\"\n" do
-      <<~RUBY
-
-          after_action :tag_with_mailer_metadata
-
-          private
-
-          def tag_with_mailer_metadata
-            headers["X-Mailer-Class"]  = self.class.name
-            headers["X-Mailer-Action"] = action_name
-          end
-      RUBY
-    end
+    add_application_mailer_callback "after_action :tag_with_mailer_metadata", <<~RUBY
+      def tag_with_mailer_metadata
+        headers["X-Mailer-Class"]  = self.class.name
+        headers["X-Mailer-Action"] = action_name
+      end
+    RUBY
   end
 
   def copy_migration

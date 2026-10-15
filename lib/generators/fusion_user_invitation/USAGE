@@ -9,7 +9,7 @@ Description:
 
 Prerequisites:
     Run `rails generate fusion_user` first. Invitations rely on what it installs:
-    the User model with its role enum, the Authentication concern, the auth layout,
+    the User model with its roles, the Authentication concern, the auth layout,
     the password-visibility Stimulus controller, and the shake animation.
 
 What gets created:
@@ -32,7 +32,7 @@ Rewording the email:
 
 What gets edited:
     - config/routes.rb        (injects the token-keyed acceptance route)
-    - app/models/user.rb      (injects role_hierarchy, so :admin resolves in policies)
+    - app/models/user.rb      (injects the invitation association and build_from_invitation)
     - test/fixtures/users.yml (appends an admin, which the copied tests sign in as)
 
 What the app decides:

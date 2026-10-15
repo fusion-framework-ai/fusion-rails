@@ -39,14 +39,36 @@ class FusionUserGeneratorTest < Rails::Generators::TestCase
     end
   end
 
-  test 'every email goes from the address in the environment, with the logo attached' do
+  test 'each role is a check a policy can name, without invitations, and only once' do
     run_generator
+    run_generator ['--force']
 
-    assert_file 'app/mailers/application_mailer.rb' do |mailer|
-      assert_match(/default from: ENV\["MAILER_FROM_ADDRESS"\]/, mailer)
-      assert_no_match(/from@example.com/, mailer)
-      assert_match(/before_action :attach_logo/, mailer)
+    assert_file 'app/models/user.rb' do |user|
+      assert_match(/enum :role, .*\n  role_hierarchy admin: %i\[member\], member: %i\[readonly\]\n/, user)
+      assert_equal 1, user.scan('role_hierarchy').size
     end
+  end
+
+  test 'every email goes from the address in the environment, with the logo attached, once' do
+    run_generator
+    run_generator ['--force']
+
+    assert_file 'app/mailers/application_mailer.rb', <<~RUBY
+      class ApplicationMailer < ActionMailer::Base
+        default from: ENV["MAILER_FROM_ADDRESS"]
+        layout "mailer"
+
+        before_action :attach_logo
+
+        private
+
+          # Email carries no stylesheet, so it cannot color the inline mark every page
+          # renders. It attaches the raster drawn from that same partial instead.
+          def attach_logo
+            attachments.inline["logo.png"] = File.read(FusionRails.logo_raster)
+          end
+      end
+    RUBY
   end
 
   test 'each sign-in page grows to fit its form, with a margin above and a gutter at the sides' do

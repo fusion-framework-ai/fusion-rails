@@ -257,6 +257,10 @@ export default class extends Controller {
     as transcript lines. %>
 <%= turbo_stream_from engagement.engager %>
 
+<% unless engagement.engager.respond_to?(:conversation_partial) %>
+  <%# An engager that does not converse has no pane and takes no reply: its exchange, to read. %>
+  <div class="max-w-3xl mx-auto"><%= render "fusion/agent/engagements/messages", engagement: engagement %></div>
+<% else %>
 <div class="max-w-3xl mx-auto">
   <div class="flex flex-col lg:h-[calc(100vh-10rem)] min-h-0" data-controller="conversation">
     <%= render(**engagement.engager.conversation_partial(engagement)) %>
@@ -269,6 +273,7 @@ export default class extends Controller {
     <% end %>
   </div>
 </div>
+<% end %>
 
 <%# locals: (failure:, engagement:) %>
 <%# A turn that broke, shown where the reply would have been. Not a message: it is this

@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
 require "generators/fusion_rails/kept_migrations"
+require "generators/fusion_rails/application_mailer_callback"
 
 class FusionUserGenerator < Rails::Generators::Base
   include Rails::Generators::Migration
   include FusionRails::KeptMigrations
+  include FusionRails::ApplicationMailerCallback
 
   source_root File.expand_path("templates", __dir__)
 
@@ -66,6 +68,17 @@ class FusionUserGenerator < Rails::Generators::Base
     end
   end
 
+  # Each role the enum names becomes a check a policy can name: `visible_to :member`.
+  # Without it, an app that has no invitations has no role checks at all.
+  def inject_role_hierarchy
+    user_model = "app/models/user.rb"
+    return if File.read(File.join(destination_root, user_model)).include?("role_hierarchy")
+
+    inject_into_file user_model, after: /enum :role.*\n/ do
+      "  role_hierarchy admin: %i[member], member: %i[readonly]\n"
+    end
+  end
+
   # Users appear in the dropdown of any record that belongs to one, which lists
   # only what a policy shows. No auto controller edits users, so the other verbs
   # stay refused.
@@ -105,22 +118,13 @@ class FusionUserGenerator < Rails::Generators::Base
   end
 
   def inject_logo_attachment_into_application_mailer
-    inject_into_file "app/mailers/application_mailer.rb", after: "layout \"mailer\"\n" do
-      "\n  before_action :attach_logo\n"
-    end
-
-    inject_into_file "app/mailers/application_mailer.rb", before: /^end/ do
-      <<~RUBY
-
-          private
-
-            # Email carries no stylesheet, so it cannot colour the inline mark every page
-            # renders. It attaches the raster drawn from that same partial instead.
-            def attach_logo
-              attachments.inline["logo.png"] = File.read(FusionRails.logo_raster)
-            end
-      RUBY
-    end
+    add_application_mailer_callback "before_action :attach_logo", <<~RUBY
+      # Email carries no stylesheet, so it cannot color the inline mark every page
+      # renders. It attaches the raster drawn from that same partial instead.
+      def attach_logo
+        attachments.inline["logo.png"] = File.read(FusionRails.logo_raster)
+      end
+    RUBY
   end
 
   def copy_views

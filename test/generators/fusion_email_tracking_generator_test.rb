@@ -41,6 +41,65 @@ class FusionEmailTrackingGeneratorTest < Rails::Generators::TestCase
     end
   end
 
+  test "joins the callback and private method fusion_user gave the mailer" do
+    write "app/mailers/application_mailer.rb", <<~RUBY
+      class ApplicationMailer < ActionMailer::Base
+        default from: ENV["MAILER_FROM_ADDRESS"]
+        layout "mailer"
+
+        before_action :attach_logo
+
+        private
+
+          def attach_logo
+            attachments.inline["logo.png"] = File.read(FusionRails.logo_raster)
+          end
+      end
+    RUBY
+
+    run_generator
+
+    assert_file "app/mailers/application_mailer.rb", <<~RUBY
+      class ApplicationMailer < ActionMailer::Base
+        default from: ENV["MAILER_FROM_ADDRESS"]
+        layout "mailer"
+
+        before_action :attach_logo
+        after_action :tag_with_mailer_metadata
+
+        private
+
+          def attach_logo
+            attachments.inline["logo.png"] = File.read(FusionRails.logo_raster)
+          end
+
+          def tag_with_mailer_metadata
+            headers["X-Mailer-Class"]  = self.class.name
+            headers["X-Mailer-Action"] = action_name
+          end
+      end
+    RUBY
+  end
+
+  test "gives a mailer with no private section an indented one" do
+    run_generator
+
+    assert_file "app/mailers/application_mailer.rb", <<~RUBY
+      class ApplicationMailer < ActionMailer::Base
+        layout "mailer"
+
+        after_action :tag_with_mailer_metadata
+
+        private
+
+          def tag_with_mailer_metadata
+            headers["X-Mailer-Class"]  = self.class.name
+            headers["X-Mailer-Action"] = action_name
+          end
+      end
+    RUBY
+  end
+
   private
     def write(path, content)
       full = File.join(destination_root, path)

@@ -97,14 +97,6 @@ class FusionUserInvitationGeneratorTest < Rails::Generators::TestCase
     assert_file 'app/models/user.rb', /:widened/
   end
 
-  test 'injects role_hierarchy so :admin resolves in the policy' do
-    write_routes
-
-    run_generator
-
-    assert_file 'app/models/user.rb', /role_hierarchy admin: %i\[member\]/
-  end
-
   test 'adds the user column instead of the table when the table is already migrated, and only once' do
     write_routes
     FileUtils.mkdir_p(File.join(destination_root, 'db/migrate'))
@@ -129,9 +121,6 @@ class FusionUserInvitationGeneratorTest < Rails::Generators::TestCase
 
     routes = File.read(File.join(destination_root, 'config/routes.rb'))
     assert_equal 1, routes.scan('resources :user_invitations').size
-
-    user = File.read(File.join(destination_root, 'app/models/user.rb'))
-    assert_equal 1, user.scan('role_hierarchy').size
   end
 
   test 'leaves an edited invitation email alone unless forced' do
