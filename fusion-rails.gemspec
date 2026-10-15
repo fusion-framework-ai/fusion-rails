@@ -45,20 +45,15 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
 
   spec.add_dependency "rails", ">= 8.1"
-  # json 3.0 (2026-09-07) takes parse options as keywords only, and Active Support
-  # 8.1.3.1 still hands JSON.parse a positional hash, so ActiveSupport::JSON.decode
-  # raises ArgumentError — and with it every jsonb read, JSON request body, and
-  # signed or encrypted cookie. Rails fixed the call (rails/rails#58601, on
-  # 8-1-stable since 2026-08-28) but has not released it; drop this cap once
-  # Rails 8.1.4 is out.
-  spec.add_dependency "json", "< 3"
   spec.add_dependency "importmap-rails"
   spec.add_dependency "propshaft"
   # The auto-controller's JSON templates. Every rails new app carries it already.
   spec.add_dependency "jbuilder"
   # FusionHelper's markdown.
   spec.add_dependency "redcarpet"
-  spec.add_dependency "nokogiri"
+  # Sign in with Google, from 37signals. The sign-in page shows the button once the
+  # app sets a Google client id; without one the gem does nothing visible.
+  spec.add_dependency "google_sign_in", "~> 1.3"
 
   spec.add_development_dependency "rake"
   # The request suite boots test/dummy on an in-memory database, with a User that
