@@ -103,3 +103,36 @@ jobs:
         with:
           name: guides
           path: guides/output
+
+  # The site the guides job built goes to guides.fusionrails.org. The Pages project holds
+  # the basic auth credentials as its own secrets, GUIDES_USER and GUIDES_PASSWORD.
+  deploy-guides:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: guides
+    runs-on: ubuntu-latest
+    concurrency: deploy-guides
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # These are the files the guides build reads. If git can't compare, the site deploys.
+      - id: changes
+        run: |
+          if git diff --quiet ${{ github.event.before }} ${{ github.sha }} -- guides fusion-agent/guides lib/fusion_rails/version.rb Gemfile.lock; then
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.changes.outputs.deploy == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: guides
+          path: guides/output
+      - if: steps.changes.outputs.deploy == 'true'
+        run: cp guides/_worker.js guides/output/_worker.js
+      - if: steps.changes.outputs.deploy == 'true'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy guides/output --project-name fusion-guides --branch main --commit-hash ${{ github.sha }}
