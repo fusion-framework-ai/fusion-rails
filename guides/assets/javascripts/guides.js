@@ -39,14 +39,14 @@
     })
   })
 
-  // The theme toggle, as in a Fusion application: a choice is kept in localStorage["theme"]
-  // for the head script to read, and System is the absence of one.
+  // The theme toggle: a choice is kept in localStorage["theme"] for the head script to read.
+  // Unlike a Fusion application's, the absence of one means dark, so System is stored.
   var themeChoices = Array.prototype.slice.call(document.querySelectorAll("[data-theme-choice]"))
   function storedTheme() {
     try { return localStorage.getItem("theme") } catch (error) { return null }
   }
   function markTheme() {
-    var chosen = storedTheme() || "system"
+    var chosen = storedTheme() || "dark"
     themeChoices.forEach(function (button) {
       button.classList.toggle("chosen", button.dataset.themeChoice === chosen)
     })
@@ -54,10 +54,7 @@
   themeChoices.forEach(function (button) {
     button.addEventListener("click", function () {
       var choice = button.dataset.themeChoice
-      try {
-        if (choice === "system") localStorage.removeItem("theme")
-        else localStorage.setItem("theme", choice)
-      } catch (error) {}
+      try { localStorage.setItem("theme", choice) } catch (error) {}
       root.dataset.theme = choice !== "system" ? choice : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
       markTheme()
     })
