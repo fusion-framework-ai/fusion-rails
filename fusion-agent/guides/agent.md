@@ -153,13 +153,15 @@ A method of the engager can be a tool too, for a fact the record tools don't giv
 uses_auto_tool :client_payment_history,
   "List the client's payments, each with its invoice number and how many days after the due date it arrived. " \
   "Use it to judge whether the client usually pays on time.",
-  months: { type: :integer, desc: "How many months of payments to list" }
+  number_of_months: { type: :integer, desc: "How many months of payments to list" }
 ```
 
 ```ruby
 # app/models/invoice.rb
-def client_payment_history(months:)
-  client.remittances.where(paid_on: months.months.ago..).map { { invoice: _1.invoice.number, days_late: _1.days_late } }
+def client_payment_history(number_of_months:)
+  client.remittances.where(paid_on: number_of_months.months.ago..).map do |remittance|
+    { invoice: remittance.invoice.number, days_late: remittance.days_late }
+  end
 end
 ```
 
