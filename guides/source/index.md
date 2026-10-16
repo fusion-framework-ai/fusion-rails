@@ -14,7 +14,9 @@ In Fusion the model is the main abstraction. Generally you don't need controller
 # UUIDv7 ids and change tracking by default
 class Invoice < ApplicationRecord
   # Statuses shown as filterable badges
-  enum :status, { draft: "draft", approved: "approved", issued: "issued", remitted: "remitted", refunded: "refunded", canceled: "canceled" }, default: :draft
+  enum :status, { draft: "draft", approved: "approved", issued: "issued",
+    remitted: "remitted", refunded: "refunded", canceled: "canceled" },
+    default: :draft
 
   # Currency based money as a core type
   money :price_before_tax, :total_tax, :price_after_tax
