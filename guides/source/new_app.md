@@ -1,6 +1,6 @@
 # Creating a New Fusion Application
 
-Rails comes batteries included, Fusion makes it nuclear.
+A Fusion application is a Rails application with the Fusion gems added and good defaults. `fusion new` runs `rails new`, adds the gems, and sets up PostgreSQL, users and sign-in, the Solid stack on one database, and three themes.
 
 --------------------------------------------------------------------------------
 
