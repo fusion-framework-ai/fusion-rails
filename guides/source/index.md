@@ -4,7 +4,9 @@ Rails comes batteries included, Fusion makes it nuclear. Model the business in r
 
 --------------------------------------------------------------------------------
 
-Fusion at a glance:
+## Fusion at a Glance
+
+In Fusion the model is the main abstraction. Generally you don't need controllers or even views, especially when starting out. The model defines what it is, who can do what with it, through which controller actions, and what it exposes to agents. Fusion does the rest.
 
 ```ruby
 # app/models/invoice.rb
@@ -48,10 +50,13 @@ class Invoice < ApplicationRecord
     },
     searchable: true, sidebar: { icon: "banknotes", group: "Billing" }
 
-  # Nest it under every parent: multiple subordinate controllers become trivial
+  # Multiple subordinate controllers are trivial:
+  # /clients/:client_id/invoices, etc.
+  # /projects/:project_id/invoices, etc.
   has_nested_auto_controllers for_parents: [ Client, Project ], permit: [ :number ]
 
   # Have Fusion create AI Agent tools for us
-  provides_agent_tool_crud_access_to :invoices
+  provides_agent_tool_crud_access_to :invoices, :line_items, :approvals, :issuances,
+    :reissuances, :cancellations, :refunds, :remittances
 end
 ```

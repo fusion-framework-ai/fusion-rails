@@ -13,12 +13,12 @@ An engagement is an agent doing a job for a record. The record engages the agent
 An agent is a subclass of `Fusion::Agent::Base` in `app/models/agents/`. Its declarations write the system prompt, choose the model and shape the reply:
 
 ```ruby
-# app/models/agents/drafting_agent.rb
-class Agents::DraftingAgent < Fusion::Agent::Base
-  has_role "You are a technical writer"
-  has_job "write the problem statement from the interview transcript"
-  additionally "Use the client's own words for the problems they named."
-  expects_output "ONLY the finished markdown, with no preamble."
+# app/models/agents/dunning_letter_agent.rb
+class Agents::DunningLetterAgent < Fusion::Agent::Base
+  has_role "You are a credit controller"
+  has_job "write the reminder letter for an overdue invoice"
+  additionally "Quote the invoice number, the amount due and the due date."
+  expects_output "ONLY the finished letter, in markdown, with no preamble."
   uses_model "claude-opus-5"
   writes_at_most 32_000
   output_edited_by Agents::HouseStyleEditorAgent
@@ -40,12 +40,12 @@ Three class methods add text from the record:
 #### Shaping the Reply
 
 ```ruby
-# app/models/agents/readiness_judge_agent.rb
-class Agents::ReadinessJudgeAgent < Fusion::Agent::Base
-  has_role "You are a reviewer"
-  has_job "say whether a draft is ready to publish"
+# app/models/agents/approval_review_agent.rb
+class Agents::ApprovalReviewAgent < Fusion::Agent::Base
+  has_role "You are a finance reviewer"
+  has_job "say whether a draft invoice is ready to approve"
   answers_with_schema({ type: "object", required: %w[verdict],
-    properties: { verdict: { type: "string", enum: %w[ready revise] } } })
+    properties: { verdict: { type: "string", enum: %w[approve revise] } } })
   thinks effort: :low
   caches_prompt ttl: "1h"
   falls_back_to "claude-sonnet-5", on: [ RubyLLM::RateLimitError ]
@@ -122,31 +122,44 @@ An engagement is an engager too, so an agent can engage another agent. `sub_enga
 
 ### Giving an Agent Tools
 
-The model can use only the tools the agent declares. The simplest tool is a method of the record that engages the agent. Declare it on the agent with `uses_auto_tool`, a description and the parameters, each a keyword argument of the method:
+The model can use only the tools the agent declares. Most of them come from the application's records: `provides_agent_tool_crud_access_to`, on the engager, grants tools over the resources it names, scoped to what the engager's `user` may see. The agent declares the ones it uses with `uses_auto_tool`:
 
 ```ruby
-# app/models/agents/summarization_agent.rb
-class Agents::SummarizationAgent < Fusion::Agent::Base
-  has_role "You are an analyst"
-  has_job "read the uploaded file and record what it says"
-  uses_auto_tool :record_summary, "Record the summary of the file", summary: "The summary, in one paragraph"
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  include Fusion::Agent::Engagable
+  provides_agent_tool_crud_access_to :invoices, :line_items, :remittances
+
+  def user = Current.user
 end
 ```
 
 ```ruby
-# app/models/uploaded_file.rb
-class UploadedFile < ApplicationRecord
-  include Fusion::Agent::Engagable
-  after_create_commit :request_summary!
+# app/models/agents/balance_agent.rb
+class Agents::BalanceAgent < Fusion::Agent::Base
+  has_role "You are a credit controller"
+  has_job "explain what is still owed on the invoice, from its line items and the payments against it"
+  uses_auto_tool :show_invoice
+  uses_auto_tool :find_line_items
+  uses_auto_tool :find_remittances
+end
+```
 
-  def request_summary!
-    engage_agent! Agents::SummarizationAgent, with_message: "Read #{name} and record what it says.", with: [ file ]
-  end
+An engager gets `find_` and `show_` tools for each resource. A conversational engager also gets `new_` and `edit_`, which propose a filled-in form for the user to submit; see [Tools for the Records of the Application](#tools-for-the-records-of-the-application).
 
-  def record_summary(summary:)
-    update!(summary: summary)
-    { recorded: name }
-  end
+A method of the engager can be a tool too, for a fact the record tools don't give. Declare it with a description and its parameters, each a keyword argument of the method:
+
+```ruby
+uses_auto_tool :client_payment_history,
+  "List the client's payments, each with its invoice number and how many days after the due date it arrived. " \
+  "Use it to judge whether the client usually pays on time.",
+  months: { type: :integer, desc: "How many months of payments to list" }
+```
+
+```ruby
+# app/models/invoice.rb
+def client_payment_history(months:)
+  client.remittances.where(paid_on: months.months.ago..).map { { invoice: _1.invoice.number, days_late: _1.days_late } }
 end
 ```
 
@@ -157,21 +170,22 @@ A parameter given a string is a required string, described by that string. A par
 Prefer a method on the engager: it has the record, and `uses_auto_tool` makes it a tool in one line. Write a custom tool when the tool is not about the record, such as a call to a service. Write one too when agents with different engagers share it. A custom tool is a subclass of `Fusion::Agent::Tool`:
 
 ```ruby
-# app/models/agents/get_weather_forecast_tool.rb
-class Agents::GetWeatherForecastTool < Fusion::Agent::Tool
-  description "Get the current weather in a given location"
-  parameter :location, desc: "The location name, e.g. San Francisco, CA"
+# app/models/agents/get_exchange_rate_tool.rb
+class Agents::GetExchangeRateTool < Fusion::Agent::Tool
+  description "Get today's exchange rate from one currency to another"
+  parameter :from, desc: "The currency to convert from, e.g. USD"
+  parameter :to, desc: "The currency to convert to, e.g. EUR"
 
-  def execute(location:) = { location: location, forecast: Weather.at(location) }
+  def execute(from:, to:) = { from: from, to: to, rate: ExchangeRates.today(from, to) }
 end
 ```
 
 ```ruby
-# app/models/agents/travel_agent.rb
-class Agents::TravelAgent < Fusion::Agent::Base
-  has_role "You are a travel planner"
-  has_job "plan the day around the weather"
-  uses_tool Agents::GetWeatherForecastTool
+# app/models/agents/currency_agent.rb
+class Agents::CurrencyAgent < Fusion::Agent::Base
+  has_role "You are a billing assistant"
+  has_job "state the invoice's total in the client's currency"
+  uses_tool Agents::GetExchangeRateTool
 end
 ```
 
@@ -352,32 +366,32 @@ An analysis is an engagement over a file that answers with structured data: a ph
 Attach the file to the first message and declare the answer's schema on the agent. The default model reads images and PDFs. `and_await_response: true` waits for the answer, so call `engage_agent!` with it from a job, not from a request:
 
 ```ruby
-# app/models/agents/weather_from_photo_agent.rb
-class Agents::WeatherFromPhotoAgent < Fusion::Agent::Base
-  has_role "You are a meteorologist"
-  has_job "say what the weather is in the photo"
-  answers_with_schema({ type: "object", required: %w[place weather],
-    properties: { place: { type: "string" }, weather: { type: "string" } } })
+# app/models/agents/supplier_invoice_reading_agent.rb
+class Agents::SupplierInvoiceReadingAgent < Fusion::Agent::Base
+  has_role "You are an accounts payable clerk"
+  has_job "read the supplier's invoice in the photo"
+  answers_with_schema({ type: "object", required: %w[supplier number total],
+    properties: { supplier: { type: "string" }, number: { type: "string" }, total: { type: "string" } } })
 end
 ```
 
 ```ruby
-# app/models/photo.rb
-class Photo < ApplicationRecord
+# app/models/supplier_invoice.rb
+class SupplierInvoice < ApplicationRecord
   include Fusion::Agent::Engagable
-  has_one_attached :image
+  has_one_attached :scan
 
-  def weather
-    engagement = engage_agent!(Agents::WeatherFromPhotoAgent, with_message: "What is the weather like here?",
-      with: [ image ], and_await_response: true)
+  def read_scan
+    engagement = engage_agent!(Agents::SupplierInvoiceReadingAgent, with_message: "Read this invoice.",
+      with: [ scan ], and_await_response: true)
     engagement.agent_response&.parsed
   end
 end
 ```
 
 ```ruby
-photo.weather
-# => { "place" => "Paris, France", "weather" => "Clear to partly cloudy with pleasant conditions, bright blue sky with scattered white clouds, good visibility, mild autumn day" }
+supplier_invoice.read_scan
+# => { "supplier" => "Acme Paper Co.", "number" => "AP-2207", "total" => "412.50 USD" }
 ```
 
 A failed turn leaves `parsed` `nil`; see [Failed Turns](#failed-turns).
