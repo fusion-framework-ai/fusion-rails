@@ -59,11 +59,11 @@ class FusionUserGenerator < Rails::Generators::Base
     return if File.read(File.join(destination_root, user_model)).include?("enum :role")
 
     inject_into_file user_model, after: "has_secure_password\n" do
-      <<~RUBY
-          # prefix: avoids colliding with ActiveRecord's reserved `readonly?`.
-          enum :role, { admin: "admin", member: "member", readonly: "readonly" }, default: :member, prefix: true
+      <<~RUBY.indent(2)
+        # prefix: avoids colliding with ActiveRecord's reserved `readonly?`.
+        enum :role, { admin: "admin", member: "member", readonly: "readonly" }, default: :member, prefix: true
 
-          def admin? = role_admin?
+        def admin? = role_admin?
       RUBY
     end
   end

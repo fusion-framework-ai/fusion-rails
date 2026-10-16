@@ -33,6 +33,7 @@ class FusionChangeGenerator < Rails::Generators::Base
 
   def copy_change_test
     copy_file "test/models/change_test.rb", "test/models/change_test.rb"
+    copy_file "test/tasks/fusion_change_filter_test.rb", "test/tasks/fusion_change_filter_test.rb"
   end
 
   def copy_migration

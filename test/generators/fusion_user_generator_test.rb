@@ -40,6 +40,23 @@ class FusionUserGeneratorTest < Rails::Generators::TestCase
     end
   end
 
+  test 'the role enum and admin? sit in the class body, indented like the lines around them' do
+    run_generator
+
+    assert_file 'app/models/user.rb' do |user|
+      assert_includes user, <<~RUBY.indent(2)
+        has_secure_password
+        # prefix: avoids colliding with ActiveRecord's reserved `readonly?`.
+        enum :role, { admin: "admin", member: "member", readonly: "readonly" }, default: :member, prefix: true
+        role_hierarchy admin: %i[member], member: %i[readonly]
+
+        def admin? = role_admin?
+
+        policy visible_to: :anyone
+      RUBY
+    end
+  end
+
   test 'each role is a check a policy can name, without invitations, and only once' do
     run_generator
     run_generator ['--force']
