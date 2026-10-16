@@ -85,7 +85,7 @@ class Invoice < ApplicationRecord
 end
 ```
 
-`provides_agent_tool_crud_access_to :invoices` gives the agent `find_invoices` and `show_invoice`, scoped to what the engager's `user` may see; [Tools for the Records of the Application](#tools-for-the-records-of-the-application) has the full grant. `engage_agent!` creates a `Fusion::Agent::Engagement` for the invoice, stores the message, enqueues the turn and returns the engagement. The job asks the model, which reads the invoice through its tool, and stores the reply. When the job has run, the reply is on the engagement:
+`provides_agent_tool_crud_access_to :invoices` gives the agent `find_invoices` and `show_invoice`, scoped to what the engager's `user` may see; [Auto CRUD Tools](#auto-crud-tools) has the full grant. `engage_agent!` creates a `Fusion::Agent::Engagement` for the invoice, stores the message, enqueues the turn and returns the engagement. The job asks the model, which reads the invoice through its tool, and stores the reply. When the job has run, the reply is on the engagement:
 
 ```ruby
 engagement = invoice.last_agent_engagement
@@ -120,34 +120,148 @@ engagement.reply_to_agent!("Read this too.", with: [ file ])
 
 An engagement is an engager too, so an agent can engage another agent. `sub_engagement?` is true of the second, and `root_engager` is the application's record at the top.
 
-### Giving an Agent Tools
+### Failed Turns
 
-The model can use only the tools the agent declares. Most of them come from the application's records: `provides_agent_tool_crud_access_to`, on the engager, grants tools over the resources it names, scoped to what the engager's `user` may see. The agent declares the ones it uses with `uses_auto_tool`:
+When the agent fails, it will create a `failed_turn`, and you can check for this:
 
 ```ruby
 # app/models/invoice.rb
 class Invoice < ApplicationRecord
   include Fusion::Agent::Engagable
-  provides_agent_tool_crud_access_to :invoices, :line_items, :remittances
 
-  def user = Current.user
+  def request_review!
+    engagement = engage_agent!(Agents::ApprovalReviewAgent,
+      with_message: "Review draft invoice #{number}.", and_await_response: true)
+
+    raise AgentFailure.new(engagement.failed_turn) if engagement.failed?
+  end
+end
+```
+
+A conversation turn that ends with no text fails with `Fusion::Agent::Engagement::EmptyReplyError`.
+
+### Spend
+
+Every request to a provider stores one usage row with its tokens and its price, against a cost center. The cost center is the record the engager's `cost_center` method returns, or else `Fusion::Agent.default_cost_center`, which is the engager itself unless the application sets it. The editor's and researcher's calls count against it too, as does the call that checks a conversation's first reply answered the message. One query gives a record's spend:
+
+```ruby
+spend = Fusion::Agent::Engagement.spend_for(invoice)
+spend.total_tokens
+spend.cost.total   # nil while a row has tokens and no price; see spend.unpriced
+```
+
+`Fusion::Agent::Spend.of` takes any relation of engagements. A `Spend` has `tokens`, a `RubyLLM::Tokens`, and `cost`, a `RubyLLM::Cost` in dollars. `unpriced` is the number of requests with tokens and no price yet.
+
+## Tools
+
+An agent can use only the tools it declares.
+
+### Auto CRUD Tools
+
+Grant tools over your models with `provides_agent_tool_crud_access_to` on the engager. Declare the ones the agent uses with `uses_auto_tool`:
+
+```ruby
+# app/models/user.rb
+class User < ApplicationRecord
+  include Fusion::Agent::Conversational
+  converses_with Agents::SessionAgent
+  provides_agent_tool_crud_access_to :clients, :projects, :invoices, :line_items, :remittances
+
+  def conversation_visible_to?(viewer) = viewer == self
+  def conversation_editable_by?(viewer) = viewer == self
+  def user = self
 end
 ```
 
 ```ruby
-# app/models/agents/balance_agent.rb
-class Agents::BalanceAgent < Fusion::Agent::Base
-  has_role "You are a credit controller"
-  has_job "explain what is still owed on the invoice, from its line items and the payments against it"
+# app/models/agents/session_agent.rb
+class Agents::SessionAgent < Fusion::Agent::Base
+  has_role "You are the assistant for the signed-in user's working session"
+  has_job "help the user find records and draft new ones or changes to them"
+  uses_auto_tool :find_anything
+  uses_auto_tool :find_clients
+  uses_auto_tool :show_client
+  uses_auto_tool :new_client
+  uses_auto_tool :find_projects
+  uses_auto_tool :show_project
+  uses_auto_tool :find_invoices
   uses_auto_tool :show_invoice
+  uses_auto_tool :new_invoice
+  uses_auto_tool :edit_invoice
   uses_auto_tool :find_line_items
+  uses_auto_tool :new_line_item
   uses_auto_tool :find_remittances
+  uses_auto_tool :new_remittance
 end
 ```
 
-An engager gets `find_` and `show_` tools for each resource. A conversational engager also gets `new_` and `edit_`, which propose a filled-in form for the user to submit; see [Tools for the Records of the Application](#tools-for-the-records-of-the-application).
+The agent has the privileges of the user who engages it. Every tool goes through each model's [policy](../../guides/source/users_and_access_control.md#declaring-a-policy), so the agent finds, reads and drafts only what that user could in the application itself.
 
-A method of the engager can be a tool too, for a fact the record tools don't give. Declare it with a description and its parameters, each a keyword argument of the method:
+For `invoices`, the grant gives the agent:
+
+* `find_invoices` and `show_invoice`, to search and read invoices. The agent sees only the fields the user may read.
+* `new_invoice` and `edit_invoice`, to draft an invoice. The draft has the attributes the invoice's [auto controller](../../guides/source/auto_controller.md#setting-permitted-attributes) permits.
+
+`find_anything` searches every granted resource at once, and returns at most 5 records of each.
+
+The agent never saves a draft. The user sees it as a filled-in form under the conversation, and saves or cancels it, and the agent is told which. For this reason, only a conversational engager can grant `new_` and `edit_`. Any other engager gets `find_` and `show_`.
+
+To grant only some of the tools, pass `only:` with some of `:index`, `:show`, `:new` and `:edit`:
+
+```ruby
+provides_agent_tool_crud_access_to :clients, only: [ :index, :show ]
+```
+
+To scope one resource's tools another way, pass `scope:`, a lambda run on the engager:
+
+```ruby
+provides_agent_tool_crud_access_to :invoices, scope: -> { Invoice.for_user(user) }
+```
+
+#### Auto CRUD Tools Need a Top-Level Auto Controller
+
+Auto CRUD tools draft records through a model's top-level auto controller. If a model has only nested auto controllers, give it a top-level one too. That controller has no parent, so the model must enforce the parent's rules itself:
+
+```ruby
+# app/models/approval.rb
+class Approval < ApplicationRecord
+  belongs_to :invoice
+  belongs_to :user, default: -> { Current.user }
+
+  policy visible_to: :member, creatable_by: :admin
+
+  # To support provides_agent_tool_crud_access_to :approvals
+  has_auto_controller only: %i[new create], permit: [ :invoice_id, :note ],
+    submit_label: "Approve", sidebar: false
+  has_nested_auto_controller Invoice,
+    parent_scope: ->(invoices) { invoices.draft }, authorized_by_parent: :approvable_by,
+    only: %i[new create], permit: [ :note ], submit_label: "Approve"
+
+  validates :invoice, inclusion: { in: ->(_) { Invoice.draft }, message: "must be a draft" }, on: :create
+
+  def name = invoice.number
+end
+```
+
+Give the model a `name`, or the conversation shows the record's id.
+
+To let the agent only create records, grant `only: [ :new ]`:
+
+```ruby
+# app/models/user.rb
+provides_agent_tool_crud_access_to :approvals, only: [ :new ]
+```
+
+```ruby
+# app/models/agents/session_agent.rb
+uses_auto_tool :new_approval
+```
+
+### Exposing Methods as Tools
+
+If the record tools don't give the agent what it needs, write a custom tool. The simplest custom tool is a method on a model. If a method on a model does not suit the tool, write a standalone tool.
+
+Declare a method of the engager as a tool with `uses_auto_tool`, a description and its parameters. Each parameter is a keyword argument of the method:
 
 ```ruby
 uses_auto_tool :client_payment_history,
@@ -167,11 +281,9 @@ end
 
 A parameter given a string is a required string, described by that string. A parameter given a Hash takes `type:` (`:integer`, `:boolean`, `:array`), `required: false`, `desc:` and `enum:`. The model receives the method's return value as JSON. When the method raises `ArgumentError`, `ActiveRecord::RecordInvalid` or `ActiveRecord::RecordNotFound`, the model receives `{ error: … }` and the turn goes on. A value outside `enum:` is answered the same way.
 
-#### Writing a Custom Tool
+### Standalone Custom Tools
 
-The simplest tool is a method on a model, declared with `uses_auto_tool`. The method already has the record, so the tool needs no other code.
-
-If a method on a model does not suit the tool, write a standalone tool. For example, write one when agents with different engagers use the same tool.
+Write a standalone tool when agents with different engagers use the same tool.
 
 A standalone tool is a subclass of `Fusion::Agent::Tool`. Declare its description and its parameters. `execute` does the work, and the model receives its return value as JSON. This is the payment history tool from above, as a standalone tool:
 
@@ -203,62 +315,54 @@ end
 
 In `execute`, `engager` is the record that engaged the agent.
 
-### Failed Turns
-
-A turn that raises is not retried. The engagement records a `Fusion::Agent::Engagement::Failure`, with `error_class` and `error_message`, and the conversation shows it with a Try again button. `failed_turn` is the failure of the newest turn, or `nil` after a reply or a retry; `Failure#retry!` enqueues the turn again. A turn of a conversation that ends with no text fails with `Fusion::Agent::Engagement::EmptyReplyError`.
-
-### Spend
-
-Every request to a provider stores one usage row with its tokens and its price, against a cost center. The cost center is the record the engager's `cost_center` method returns, or else `Fusion::Agent.default_cost_center`, which is the engager itself unless the application sets it. The editor's and researcher's calls count against it too, as does the call that checks a conversation's first reply answered the message. One query gives a record's spend:
-
-```ruby
-spend = Fusion::Agent::Engagement.spend_for(invoice)
-spend.total_tokens
-spend.cost.total   # nil while a row has tokens and no price; see spend.unpriced
-```
-
-`Fusion::Agent::Spend.of` takes any relation of engagements. A `Spend` has `tokens`, a `RubyLLM::Tokens`, and `cost`, a `RubyLLM::Cost` in dollars. `unpriced` is the number of requests with tokens and no price yet.
-
 ## Conversations
 
 A conversation is an engagement with a person in it, shown on the record's page.
 
 ### Conversing with an Agent on a Record's Page
 
-`Fusion::Agent::Conversational` gives a record a conversation with one agent. `converses_with` names the agent, `provides_agent_tool_crud_access_to` grants it tools over the records named, and `after_agent_turn` is where the record keeps what the agent wrote:
+`Fusion::Agent::Conversational` gives a record a conversation with one agent, shown on a page. The session chat is the common case: each signed-in user converses with an assistant that finds and drafts the application's records. One generator builds it. Each argument is a resource the assistant may use:
+
+```bash
+$ bin/rails generate fusion_agent:session_chat clients projects invoices line_items remittances
+```
+
+The chat is at `/session`, behind a button in the navbar, with a page of past conversations. The provider's key must be in the environment, `ANTHROPIC_API_KEY` for a Claude model; see [Environment Variables](../../guides/source/new_app.md#environment-variables).
+
+The generator makes `User` conversational:
 
 ```ruby
-# app/models/invoice.rb
-class Invoice < ApplicationRecord
+# app/models/user.rb
+class User < ApplicationRecord
   include Fusion::Agent::Conversational
+  converses_with Agents::SessionAgent
+  provides_agent_tool_crud_access_to :clients, :projects, :invoices, :line_items, :remittances
 
-  converses_with Agents::CollectionsAgent
-  provides_agent_tool_crud_access_to :invoices
-  after_create_commit :start_conversation!
-
-  def user = Current.user
-
-  def after_agent_turn(engagement)
-    update!(collection_note: engagement.agent_output)
-  end
+  def conversation_visible_to?(viewer) = viewer == self
+  def conversation_editable_by?(viewer) = viewer == self
+  def user = self
 end
 ```
 
-The record needs one partial, `app/views/invoices/_conversation.html.erb`, with two locals: the record, as `invoice:`, and `engagement:`. The engagement partial that renders it subscribes the page to the record's Turbo stream, so each reply appears without a reload:
+By default, whoever the record's policy lets see it may read its conversation, and whoever it lets edit it may reply. A user's conversations are theirs alone, so `User` overrides `conversation_visible_to?` and `conversation_editable_by?`.
+
+A conversational record needs a `_conversation` partial under its views, with the record and `engagement:` as locals:
 
 ```erb
-<%# app/views/invoices/_conversation.html.erb %>
-<%# locals: (invoice:, engagement: invoice.conversation) %>
+<%# app/views/users/_conversation.html.erb %>
+<%# locals: (user:, engagement: user.conversation) %>
 <%= tag.div id: (dom_id(engagement, :conversation) if engagement), class: "flex flex-col min-h-0 grow" do %>
   <%= render "fusion/agent/engagements/messages", engagement: engagement,
-        opening_message: engagement&.agent_class&.opening_message_for(invoice) %>
+        opening_message: engagement&.agent_class&.opening_message_for(user) %>
 <% end %>
 ```
 
-To put the conversation and its reply form on a page:
+To use another partial, define `conversation_partial(engagement)` on the record.
+
+To put the conversation and its reply form on a page, render the engagement partial. Each reply then appears without a reload:
 
 ```erb
-<%= render "fusion/agent/engagements/engagement", engagement: @invoice.conversation %>
+<%= render "fusion/agent/engagements/engagement", engagement: Current.user.start_conversation! %>
 ```
 
 `Conversational` gives the record:
@@ -268,7 +372,7 @@ To put the conversation and its reply form on a page:
 * `agents_working?`, true while the agent owes a reply.
 * `turns_taken`, `expected_turns` and `turns_remaining`, against the agent's `expects_turns`.
 
-Whoever the record's policy lets see it may read the conversation, and whoever it lets edit it may reply. To decide otherwise, define `conversation_visible_to?(user)` and `conversation_editable_by?(user)` on the record. The partial is `_conversation` under the record's views; `conversation_partial(engagement)` names another, with its locals.
+To give the assistant more of the application, grant the resource on `User` and declare its tools on the agent; see [Auto CRUD Tools](#auto-crud-tools).
 
 While a turn is due, `engagement.current_activity` says what is happening:
 
@@ -278,96 +382,9 @@ While a turn is due, `engagement.current_activity` says what is happening:
 
 It is `nil` after a failed turn, and after 3 minutes with no reply. The partial `fusion/agent/engagements/progress` shows the turns that remain.
 
-### Tools for the Records of the Application
-
-`provides_agent_tool_crud_access_to`, on an engager, makes tools over the resources it names, scoped to what the record's `user` may see by the models' [policies](../../guides/source/users_and_access_control.md#declaring-a-policy). The agent declares the ones it uses:
-
-```ruby
-# app/models/user.rb
-class User < ApplicationRecord
-  include Fusion::Agent::Conversational
-  converses_with Agents::SessionAgent
-  provides_agent_tool_crud_access_to :invoices
-
-  def conversation_visible_to?(viewer) = viewer == self
-  def conversation_editable_by?(viewer) = viewer == self
-  def user = self
-end
-```
-
-```ruby
-# app/models/agents/session_agent.rb
-class Agents::SessionAgent < Fusion::Agent::Base
-  has_role "You are the assistant for the signed-in user's working session"
-  has_job "help the user find records and draft new ones or changes to them"
-  uses_auto_tool :find_anything
-  uses_auto_tool :find_invoices
-  uses_auto_tool :show_invoice
-  uses_auto_tool :new_invoice
-  uses_auto_tool :edit_invoice
-end
-```
-
-For `invoices` the grant makes `find_invoices`, `show_invoice`, `new_invoice` and `edit_invoice`, and `find_anything`, which searches every granted resource and returns at most 5 records of each. `only:` limits a grant to some of `:index`, `:show`, `:new` and `:edit`. The two proposal tools put a form in a conversation, so an engager that isn't conversational grants only `:index` and `:show`. `scope:`, on a grant of one resource, is a lambda evaluated on the conversational record (`User` here), in place of `Fusion::Agent.default_tool_scope`: `scope: -> { Invoice.for_user(user) }`. The tools return only the fields the user may read; `new_invoice` and `edit_invoice` take the attributes the model's [auto controller](../../guides/source/auto_controller.md#setting-permitted-attributes) permits.
-
-`new_invoice` and `edit_invoice` save nothing. Each creates a `Fusion::Agent::Engagement::ChangeProposal`, which the page shows as the record's form under the conversation, filled in. When the user submits it, the agent hears "I saved" and the record's name. When the user cancels it, the agent hears "Cancel that". Another message from the user withdraws the proposal.
-
 ### Concluding a Conversation
 
 A conversation ends when a party concludes it. `conclude!(summary: nil)` records a `Fusion::Agent::Engagement::Conclusion`, and `concluded?` is then true. An agent that declares `expects_turns` is concluded two replies after that number: `expects_turns 5` concludes after reply 7. A concluded conversation shows no reply form. `reply_to_agent!` removes the conclusion, and the conversation goes on.
-
-### The Session Chat
-
-One generator gives the signed-in user a conversation on `User` with the record tools. The assistant finds the records of the application and drafts new ones. Each argument is a resource, the plural name of a model:
-
-```bash
-$ bin/rails generate fusion_agent:session_chat invoices
-```
-
-The chat is at `/session`, behind a button in the navbar, with a page of past conversations. The assistant answers from the records the user may see, and names each one as a link.
-
-Asked to draft a record, the assistant proposes it as a filled-in form under the conversation. The user submits it. The assistant never saves anything itself.
-
-The generator writes the agent, `app/models/agents/session_agent.rb`, and grants the resources on `User`. To give the assistant more of the application, grant the resource on `User` and declare its tools on the agent. The provider's key must be in the environment, `ANTHROPIC_API_KEY` for a Claude model; see [Environment Variables](../../guides/source/new_app.md#environment-variables).
-
-### Proposing the Form of a Nested Model
-
-`new_` tools propose the form of a model's top-level auto controller. A model whose pages are nested under a parent, such as the approval of an invoice, has no top-level form, so it declares a second auto controller for the agent, left out of the sidebar:
-
-```ruby
-# app/models/approval.rb
-class Approval < ApplicationRecord
-  belongs_to :invoice
-  belongs_to :user, default: -> { Current.user }
-
-  policy visible_to: :member, creatable_by: :admin
-
-  has_nested_auto_controller Invoice,
-    parent_scope: ->(invoices) { invoices.draft }, authorized_by_parent: :approvable_by,
-    only: %i[new create], permit: [ :note ], submit_label: "Approve"
-  has_auto_controller only: %i[new create], permit: [ :invoice_id, :note ],
-    submit_label: "Approve", sidebar: false
-
-  validates :invoice, inclusion: { in: ->(_) { Invoice.draft }, message: "must be a draft" }, on: :create
-
-  def name = invoice.number
-end
-```
-
-The nested controller approves only a draft invoice, and only for a user the invoice's policy lets approve. The top-level controller has no parent, so the model makes the same checks: the policy lets only an administrator create an approval, and the validation accepts only a draft invoice. `Approval` defines `name` because a model without a `name`, `title`, `label` or `email_address` is named by its id in the conversation.
-
-Grant the model on `User` with `only: [ :new ]`, and declare the tool on the agent. The tool takes the attributes the top-level controller permits, so the assistant fills in the invoice. `Issuance` has a top-level auto controller in the same way:
-
-```ruby
-# app/models/user.rb
-provides_agent_tool_crud_access_to :approvals, :issuances, only: [ :new ]
-```
-
-```ruby
-# app/models/agents/session_agent.rb
-uses_auto_tool :new_approval
-uses_auto_tool :new_issuance
-```
 
 ## Analyses
 
