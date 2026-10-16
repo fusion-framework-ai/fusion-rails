@@ -1,6 +1,6 @@
 # Agents
 
-Fusion gives the application agents: an assistant that finds and drafts its records for the signed-in user, and agents a record engages to do a job. Every exchange is stored, can be shown on a page, and records what it cost.
+In Fusion, a model declares its agents the way it declares its policies and its controllers. Fusion builds the tools over the records the user may see, the conversation on the record's page, and a stored history of every exchange with what it cost.
 
 --------------------------------------------------------------------------------
 
