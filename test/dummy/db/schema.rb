@@ -71,6 +71,15 @@ ActiveRecord::Schema[8.1].define do
     t.timestamps
   end
 
+  create_table :api_clients, force: true do |t|
+    t.string :name, null: false
+    t.string :email_address
+    t.string :password_digest
+    t.string :token
+    t.string :api_key
+    t.timestamps
+  end
+
   create_table :notes, force: true do |t|
     t.references :owner, null: false
     t.references :product

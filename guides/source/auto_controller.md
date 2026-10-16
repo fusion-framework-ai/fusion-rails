@@ -447,7 +447,7 @@ Here the controller reads and writes `Current.user.projects`. `ignore_belongs_to
 
 ### Setting Permitted Attributes
 
-`permit:` names the attributes the form accepts. Without it, the form accepts every column:
+`permit:` names the attributes the form accepts. Without it, the form accepts every column except those that hold secrets. A column whose name `config.filter_parameters` filters from the logs, such as `password_digest`, `token` or `api_key`, is left out of the pages, the form, the JSON and the search. Email addresses are the exception. To show or accept one, name it in `permit:`:
 
 ```ruby
 has_auto_controller permit: [ :number, :client_id, :status ]

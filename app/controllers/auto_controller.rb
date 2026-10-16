@@ -46,7 +46,9 @@ class AutoController < ApplicationController
 
   def self.searchable_columns(model, viewer: nil)
     # array? is PostgreSQL's column asking; another adapter has no arrays to skip.
+    secret = Auto::ModelIntrospection.for(model).secret_columns
     model.columns.select { |c| c.type.in?(%i[string text]) && !(c.respond_to?(:array?) && c.array?) }
+      .reject { |c| secret.include?(c.name.to_sym) }
       .reject { |c| viewer && field_withheld_from?(model, c.name, viewer) }
       .map { |c| "#{model.table_name}.#{c.name}" }
   end

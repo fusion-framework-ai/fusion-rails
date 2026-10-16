@@ -81,6 +81,16 @@ module Auto
     end
 
     # A user is named by an email address until it has a name.
+    # The columns Rails keeps out of its logs and `inspect` (filter_attributes): a
+    # password digest, a token, a key. Email is the exception, as in the change log.
+    # The auto views neither show, accept nor search them unless `permit:` names them.
+    def secret_columns
+      @secret_columns ||= begin
+        filter = ActiveSupport::ParameterFilter.new(model.filter_attributes - [ :email, "email" ])
+        model.column_names.reject { |name| filter.filter_param(name, true) == true }.map(&:to_sym)
+      end
+    end
+
     def self.display_method(klass)
       %i[name title label email_address].detect { |m| klass.method_defined?(m) || klass.column_names.include?(m.to_s) } || :id
     end

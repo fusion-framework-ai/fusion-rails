@@ -77,7 +77,9 @@ class AutoController
           # record under a record of any kind. It is permitted only when named.
           polymorphic = model.reflect_on_all_associations(:belongs_to).select(&:polymorphic?)
                              .flat_map { |association| [ association.foreign_type.to_sym, association.foreign_key.to_sym ] }
-          attrs = model.column_names.map(&:to_sym) - reserved - excluded_fks - polymorphic
+          # A password digest, a token or a key is never a field unless named.
+          secret = Auto::ModelIntrospection.for(model).secret_columns
+          attrs = model.column_names.map(&:to_sym) - reserved - excluded_fks - polymorphic - secret
           belongs_to_keys = model.reflect_on_all_associations(:belongs_to).map { |a| a.foreign_key.to_sym } - excluded_fks - polymorphic
 
           model.reflect_on_all_aggregations.each do |aggregation|
