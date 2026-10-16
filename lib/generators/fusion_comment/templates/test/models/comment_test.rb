@@ -22,6 +22,13 @@ class CommentTest < ActiveSupport::TestCase
     assert_includes ApplicationController.render(@comment), "Deleted user"
   end
 
+  test "a deactivated user's comments stay theirs, marked as from a former user" do
+    users(:one).deactivate
+
+    assert_equal users(:one), @comment.reload.user
+    assert_includes ApplicationController.render(@comment), "(former user)"
+  end
+
   test "editing a comment with no author leaves it with none" do
     users(:one).destroy!
     Current.user = users(:two)

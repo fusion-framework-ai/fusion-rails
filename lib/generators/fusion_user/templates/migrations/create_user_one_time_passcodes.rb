@@ -3,7 +3,9 @@ class CreateUserOneTimePasscodes < ActiveRecord::Migration[<%= ActiveRecord::Mig
     primary_key_type, foreign_key_type = primary_and_foreign_key_types
 
     create_table :user_one_time_passcodes, id: primary_key_type do |t|
-      t.references :user, null: false, foreign_key: true, type: foreign_key_type
+      # A sign-up's passcode has no user yet, only the address it was sent to.
+      t.references :user, foreign_key: true, type: foreign_key_type
+      t.string :email_address
       t.string :uuid, null: false
       t.string :code, null: false
       t.datetime :used_at

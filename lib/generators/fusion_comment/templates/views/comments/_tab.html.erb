@@ -1,11 +1,17 @@
 <%# The Comments tab of a record: its comments as a conversation, oldest first and
-    paged by the comments' own nested index, with a box under them to add one. %>
+    paged by the comments' own nested index, with a box under them to add one. A model
+    with no nested comment pages, such as a user's own comments, lists them to read. %>
 <h3 class="font-bold text-lg mb-3">Comments</h3>
-<%= turbo_frame_tag dom_id(parent, :comments), src: polymorphic_path([ parent, Comment ]), loading: "lazy" do %>
-  <div class="flex items-center justify-center py-10">
-    <span class="loading loading-spinner loading-lg"></span>
-  </div>
-<% end %>
-<% if authorized_to_create?(Comment) %>
-  <%= render "comments/form", parent: parent %>
+<% if (comments_path = nested_index_path_for(parent, association)) %>
+  <%= turbo_frame_tag dom_id(parent, :comments), src: comments_path, loading: "lazy" do %>
+    <div class="flex items-center justify-center py-10">
+      <span class="loading loading-spinner loading-lg"></span>
+    </div>
+  <% end %>
+  <% if authorized_to_create?(Comment) %>
+    <%= render "comments/form", parent: parent %>
+  <% end %>
+<% else %>
+  <div class="peer divide-y divide-base-200"><%= render partial: "comments/comment", collection: parent.public_send(association.name) %></div>
+  <p class="hidden peer-empty:block py-6 text-center text-base-content/50 italic">No comments yet.</p>
 <% end %>

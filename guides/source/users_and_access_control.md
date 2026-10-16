@@ -24,9 +24,12 @@ New users are created with the `member` role. See [Roles](#roles).
 
 ### Registration
 
-The Rails authentication generator does not include user registration. Fusion adds it.
+The Rails authentication generator does not include user registration. Fusion adds it, in two steps, so a new account always has an email address its owner has proved:
 
-A password must be at least 12 characters. Registration is limited to 10 attempts in 3 minutes from one IP address.
+1. The person enters their email address, and Fusion emails them a 6-digit code.
+2. They enter the code and choose a password, and they are signed in.
+
+An address that already has an account gets no code. Its owner is emailed that they already have an account, with a link to sign in, and the person signing up sees the same page as anyone else, so it never says which addresses are taken. A password must be at least 12 characters. Each step is limited to 10 attempts in 3 minutes from one IP address.
 
 ### One Time Passcodes
 
@@ -50,6 +53,22 @@ policy visible_to: :admin, creatable_by: :admin, editable_by: :admin
 ```
 
 An invitation has a first name and a last name, but `User` has no columns for them. To keep the name, add the columns to `users` and set them in `User.build_from_invitation`.
+
+### Deactivating a User
+
+When someone leaves, an administrator deactivates them rather than deleting them. Open **Users** from the menu under your picture, at the top right, choose the person, and click **Deactivate**. They are signed out everywhere, their one time passcodes and access tokens are deleted, and they can no longer sign in. Everything they wrote stays theirs: their comments and changes show their email address with "(former user)" beside it.
+
+A deactivated user is never reactivated. If the person comes back, they sign up or are invited again, and become a new user with the same email address. An address belongs to one active user at a time.
+
+```ruby
+user.deactivate
+user.deactivated? # => true
+User.active       # the users who can sign in
+```
+
+Delete a user only to erase their data. Their comments then show "Deleted user", and their changes "System".
+
+`User`'s policy lets members, and the roles above them, see active users only, so a deactivated user is in no dropdown. The Users page checks for an admin itself and lists everyone.
 
 ### User Dashboard
 

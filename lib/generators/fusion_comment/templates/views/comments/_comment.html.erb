@@ -10,6 +10,9 @@
   <div class="flex-1 min-w-0">
     <div class="flex items-center gap-2">
       <span class="text-sm font-semibold"><%= comment.user&.email_address || "Deleted user" %></span>
+      <% if comment.user.try(:deactivated?) %>
+        <span class="text-xs text-base-content/50">(former user)</span>
+      <% end %>
       <span class="text-xs text-base-content/50"><%= relative_time(comment.created_at) %></span>
       <% if comment.edited? %>
         <span class="text-xs text-base-content/50">· edited</span>

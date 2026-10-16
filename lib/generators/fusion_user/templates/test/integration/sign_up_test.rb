@@ -1,0 +1,76 @@
+require "test_helper"
+
+# Signing up proves the address: a code goes to it, and the account is made only
+# with that code and a password.
+class SignUpTest < ActionDispatch::IntegrationTest
+  include ActionMailer::TestHelper
+
+  PASSWORD = "a long enough password"
+
+  test "a new address gets a code, and the code and a password make the account" do
+    assert_emails 1 do
+      post user_path, params: { user: { email_address: "ringo@example.com" } }
+    end
+    passcode = User::OneTimePasscode.order(:created_at).last
+    assert_redirected_to edit_user_sign_up_path(passcode)
+
+    assert_difference "User.count" do
+      patch user_sign_up_path(passcode), params: { sign_up: { user_provided_code: passcode.code, password: PASSWORD, password_confirmation: PASSWORD } }
+    end
+    assert_redirected_to root_url
+    assert cookies[:session_id].present?
+    assert User.find_by!(email_address: "ringo@example.com").authenticate(PASSWORD)
+  end
+
+  test "without the code, no account is made" do
+    post user_path, params: { user: { email_address: "ringo@example.com" } }
+    passcode = User::OneTimePasscode.order(:created_at).last
+
+    assert_no_difference "User.count" do
+      patch user_sign_up_path(passcode), params: { sign_up: { user_provided_code: "000000", password: PASSWORD, password_confirmation: PASSWORD } }
+    end
+    assert_response :unprocessable_entity
+    assert_equal 1, passcode.reload.attempts
+  end
+
+  test "an address with an account is told so by email, gets no code, and sees the same page" do
+    user = users(:one)
+
+    assert_emails 1 do
+      post user_path, params: { user: { email_address: user.email_address } }
+    end
+    assert_equal "You already have an account", ActionMailer::Base.deliveries.last.subject
+    assert_no_difference "User::OneTimePasscode.count" do
+      post user_path, params: { user: { email_address: user.email_address } }
+    end
+    follow_redirect!
+    assert_response :success
+    assert_select "h1", "Create your account"
+
+    assert_no_difference "User.count" do
+      patch request.path.delete_suffix("/edit"), params: { sign_up: { user_provided_code: "123456", password: PASSWORD, password_confirmation: PASSWORD } }
+    end
+    assert_response :unprocessable_entity
+    assert user.reload.authenticate("password")
+  end
+
+  test "a used code cannot make a second account" do
+    post user_path, params: { user: { email_address: "ringo@example.com" } }
+    passcode = User::OneTimePasscode.order(:created_at).last
+    patch user_sign_up_path(passcode), params: { sign_up: { user_provided_code: passcode.code, password: PASSWORD, password_confirmation: PASSWORD } }
+
+    assert_no_difference "User.count" do
+      patch user_sign_up_path(passcode), params: { sign_up: { user_provided_code: passcode.code, password: PASSWORD, password_confirmation: PASSWORD } }
+    end
+    assert_response :unprocessable_entity
+  end
+
+  test "the code and the password stay out of the log" do
+    post user_path, params: { user: { email_address: "ringo@example.com" } }
+    passcode = User::OneTimePasscode.order(:created_at).last
+    patch user_sign_up_path(passcode), params: { sign_up: { user_provided_code: passcode.code, password: PASSWORD, password_confirmation: PASSWORD } }
+
+    assert_equal "[FILTERED]", request.filtered_parameters.dig("sign_up", "user_provided_code")
+    assert_equal "[FILTERED]", request.filtered_parameters.dig("sign_up", "password")
+  end
+end

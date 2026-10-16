@@ -16,6 +16,7 @@
     <div class="min-w-0">
       <p class="text-sm leading-6">
         <strong class="font-semibold"><%= change.user&.then { |u| u.respond_to?(:name) && u.name.present? ? u.name : u.email_address } || "System" %></strong>
+        <% if change.user.try(:deactivated?) %><span class="opacity-70">(former user)</span><% end %>
         <span><%= change.action %> <%= time_ago_in_words(change.created_at) %> ago</span>
       </p>
       <% unless %w[created destroyed].include?(change.action) %>

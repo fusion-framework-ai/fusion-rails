@@ -1,5 +1,10 @@
 class User::OneTimePasscode < ApplicationRecord
-  belongs_to :user
+  # A sign-in's passcode belongs to its user. A sign-up's is sent to an address that
+  # may have no user yet, and proves the person owns it.
+  belongs_to :user, optional: true
+
+  normalizes :email_address, with: ->(e) { e.strip.downcase }
+  validates :email_address, format: { with: URI::MailTo::EMAIL_REGEXP }, unless: :user
 
   MAX_ATTEMPTS = 5
   TTL = 5.minutes
@@ -16,6 +21,10 @@ class User::OneTimePasscode < ApplicationRecord
 
   def to_param
     uuid
+  end
+
+  def recipient
+    user&.email_address || email_address
   end
 
   def expired?

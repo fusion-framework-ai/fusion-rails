@@ -27,6 +27,11 @@ class FusionUserGenerator < Rails::Generators::Base
     copy_file "controllers/user/one_time_passcodes_controller.rb", "app/controllers/user/one_time_passcodes_controller.rb"
   end
 
+  # Signing up proves the address with a passcode before the account exists.
+  def copy_sign_ups_controller
+    copy_file "controllers/user/sign_ups_controller.rb", "app/controllers/user/sign_ups_controller.rb"
+  end
+
   def copy_one_time_passcode_model
     copy_file "models/user/one_time_passcode.rb", "app/models/user/one_time_passcode.rb"
   end
@@ -80,14 +85,22 @@ class FusionUserGenerator < Rails::Generators::Base
   end
 
   # Users appear in the dropdown of any record that belongs to one, which lists
-  # only what a policy shows. No auto controller edits users, so the other verbs
-  # stay refused.
+  # only what a policy shows: active users, to members and to the roles above them.
+  # No auto controller edits users, so the other verbs stay refused.
   def inject_user_policy
     user_model = "app/models/user.rb"
     return if File.read(File.join(destination_root, user_model)).match?(/^\s*policy\b/)
 
     inject_into_file user_model, after: "def admin? = role_admin?\n" do
-      "\n  policy visible_to: :anyone\n"
+      <<~RUBY.indent(2)
+
+        policy do
+          visible_to do
+            ruby { |user| user&.has_role?(:member) && !deactivated? }
+            sql  { |user| user&.has_role?(:member) ? active : none }
+          end
+        end
+      RUBY
     end
   end
 
@@ -95,8 +108,81 @@ class FusionUserGenerator < Rails::Generators::Base
     migration_template "migrations/add_role_to_users.rb", "db/migrate/add_role_to_users.rb"
   end
 
+  # A user who leaves is deactivated, not deleted: they can no longer sign in, and what
+  # they wrote keeps them as its author. A deactivated user is never reactivated; a
+  # person who comes back signs up, or is invited, as a new user with the same address.
+  def inject_user_deactivation
+    user_model = "app/models/user.rb"
+    return if File.read(File.join(destination_root, user_model)).include?("def deactivate\n")
+
+    inject_into_file user_model, before: /^end\s*\z/ do
+      <<~RUBY.indent(2)
+
+        # Deleting a user is for erasing their data. One who leaves is deactivated, for good.
+        scope :active, -> { where(deactivated_at: nil) }
+
+        # An address belongs to one active user. A deactivated user keeps theirs, so what
+        # they wrote still shows it, and the address is free to sign up again.
+        validates :email_address, uniqueness: { conditions: -> { active } }
+
+        def deactivated? = deactivated_at.present?
+
+        # Signs them out everywhere and takes away every way back in.
+        def deactivate
+          transaction do
+            sessions.destroy_all
+            one_time_passcodes.delete_all
+            access_tokens.delete_all if respond_to?(:access_tokens)
+            update!(deactivated_at: Time.current)
+          end
+        end
+      RUBY
+    end
+  end
+
+  def copy_deactivation_migration
+    migration_template "migrations/add_deactivated_at_to_users.rb", "db/migrate/add_deactivated_at_to_users.rb"
+  end
+
+  def copy_users_page
+    copy_file "controllers/admin/users_controller.rb", "app/controllers/admin/users_controller.rb"
+    copy_file "views/admin/users/_additional_action_buttons.html.erb", "app/views/admin/users/_additional_action_buttons.html.erb"
+  end
+
+  # A deactivated user's password, and their address for a reset, no longer find them.
+  def inject_active_users_into_sign_in
+    gsub_file "app/controllers/sessions_controller.rb", "User.authenticate_by(", "User.active.authenticate_by("
+    gsub_file "app/controllers/passwords_controller.rb",
+      "User.find_by(email_address: params[:email_address])", "User.active.find_by(email_address: params[:email_address])"
+  end
+
+  def inject_users_page_routes
+    routes_file = File.join(destination_root, "config/routes.rb")
+    return if File.read(routes_file).include?("resources :users, only: %i[ index show destroy ]")
+
+    inject_into_file "config/routes.rb", after: "Rails.application.routes.draw do\n" do
+      "  namespace :admin do\n" \
+      "    resources :users, only: %i[ index show destroy ]\n" \
+      "  end\n"
+    end
+  end
+
+  # The Users page is an admin's, so its link sits in the user menu, shown to admins.
+  def inject_users_link_into_user_menu
+    menu = "app/views/layouts/navbar/_user.html.erb"
+    return unless File.exist?(File.join(destination_root, menu))
+    return if File.read(File.join(destination_root, menu)).include?("admin_users_path")
+
+    inject_into_file menu, before: "        <li>\n          <%= button_to session_path" do
+      "        <% if Current.user.admin? %>\n" \
+      "          <li><%= link_to \"Users\", admin_users_path %></li>\n" \
+      "        <% end %>\n"
+    end
+  end
+
   def copy_one_time_passcode_mailer
     copy_file "mailers/user/one_time_passcode_mailer.rb", "app/mailers/user/one_time_passcode_mailer.rb"
+    copy_file "mailers/user/sign_up_mailer.rb", "app/mailers/user/sign_up_mailer.rb"
   end
 
   def copy_mailer_layout
@@ -135,6 +221,9 @@ class FusionUserGenerator < Rails::Generators::Base
     copy_file "views/users/new.html.erb", "app/views/users/new.html.erb"
     copy_file "views/user/dashboards/show.html.erb", "app/views/user/dashboards/show.html.erb"
     copy_file "views/user/one_time_passcodes/edit.html.erb", "app/views/user/one_time_passcodes/edit.html.erb"
+    copy_file "views/user/sign_ups/edit.html.erb", "app/views/user/sign_ups/edit.html.erb"
+    copy_file "views/user/sign_up_mailer/account_exists.html.erb", "app/views/user/sign_up_mailer/account_exists.html.erb"
+    copy_file "views/user/sign_up_mailer/account_exists.text.erb", "app/views/user/sign_up_mailer/account_exists.text.erb"
     copy_file "views/user/one_time_passcode_mailer/send_code.html.erb", "app/views/user/one_time_passcode_mailer/send_code.html.erb"
     copy_file "views/user/one_time_passcode_mailer/send_code.text.erb", "app/views/user/one_time_passcode_mailer/send_code.text.erb"
   end
@@ -230,6 +319,8 @@ class FusionUserGenerator < Rails::Generators::Base
     copy_file "test/controllers/user/one_time_passcodes_controller_test.rb", "test/controllers/user/one_time_passcodes_controller_test.rb"
     copy_file "test/fixtures/user/one_time_passcodes.yml", "test/fixtures/user/one_time_passcodes.yml"
     copy_file "test/integration/session_expiry_test.rb", "test/integration/session_expiry_test.rb"
+    copy_file "test/integration/user_deactivation_test.rb", "test/integration/user_deactivation_test.rb"
+    copy_file "test/integration/sign_up_test.rb", "test/integration/sign_up_test.rb"
   end
 
   def inject_auth_layout_into_controllers
@@ -288,6 +379,14 @@ class FusionUserGenerator < Rails::Generators::Base
     inject_into_file "config/routes.rb", after: "Rails.application.routes.draw do\n" do
       "  namespace :user do\n    resources :one_time_passcodes, only: [:create, :edit, :update]\n  end\n"
     end
+  end
+
+  # The second step of signing up sits in the namespace the step above wrote.
+  def inject_sign_up_route
+    routes_file = File.join(destination_root, "config/routes.rb")
+    return if File.read(routes_file).include?("resources :sign_ups")
+
+    inject_into_file "config/routes.rb", "    resources :sign_ups, only: [:edit, :update]\n", after: "  namespace :user do\n"
   end
 
   # The dashboard sits in the namespace the step above wrote.

@@ -1,0 +1,4 @@
+<% unless resource.deactivated? || resource == Current.user %>
+  <%= button_to "Deactivate", admin_user_path(resource), method: :delete, class: "btn btn-error btn-outline btn-sm rounded-2xl",
+        form: { data: { turbo_confirm: "Deactivate #{resource.email_address}? They are signed out for good, and can only come back as a new user." } } %>
+<% end %>

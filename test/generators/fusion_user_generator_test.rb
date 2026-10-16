@@ -52,7 +52,12 @@ class FusionUserGeneratorTest < Rails::Generators::TestCase
 
         def admin? = role_admin?
 
-        policy visible_to: :anyone
+        policy do
+          visible_to do
+            ruby { |user| user&.has_role?(:member) && !deactivated? }
+            sql  { |user| user&.has_role?(:member) ? active : none }
+          end
+        end
       RUBY
     end
   end
@@ -112,6 +117,22 @@ class FusionUserGeneratorTest < Rails::Generators::TestCase
     end
     assert_file 'app/controllers/concerns/authentication.rb',
       /Session\.active\.find_by\(id: cookies\.signed\[:session_id\]\)&\.resume if/
+  end
+
+  test 'a deactivated user cannot sign in, and a second run changes nothing' do
+    run_generator
+    run_generator ['--force']
+
+    assert_file 'app/models/user.rb' do |user|
+      assert_equal 1, user.scan(/def deactivate$/).size
+    end
+    assert_file 'app/controllers/sessions_controller.rb', /User\.active\.authenticate_by\(/
+    assert_file 'config/routes.rb' do |routes|
+      assert_equal 1, routes.scan('resources :users, only: %i[ index show destroy ]').size
+      assert_equal 1, routes.scan('resources :sign_ups').size
+    end
+    assert_file 'app/controllers/admin/users_controller.rb', /has_auto_views model: User/
+    assert_migration 'db/migrate/add_deactivated_at_to_users.rb'
   end
 
   test 'a second run leaves the sign-out test alone' do

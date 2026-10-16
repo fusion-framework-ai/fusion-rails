@@ -24,7 +24,7 @@ class User::Invitation < ApplicationRecord
   def accepted? = accepted_at.present?
   def expired? = created_at < EXPIRY.ago
   def acceptable? = !accepted? && !expired?
-  def user_already_exists? = User.exists?(email_address:)
+  def user_already_exists? = User.active.exists?(email_address:)
 
   def status
     return "accepted" if accepted?

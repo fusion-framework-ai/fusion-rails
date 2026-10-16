@@ -5,7 +5,7 @@ class User::OneTimePasscodesController < ApplicationController
     with: -> { redirect_to new_session_url, alert: "Try again later." }
 
   def create
-    user = User.find_by(email_address: params[:email_address])
+    user = User.active.find_by(email_address: params[:email_address])
     if user.present?
       one_time_passcode = user.one_time_passcodes.create!
       User::OneTimePasscodeMailer.send_code(one_time_passcode).deliver_later

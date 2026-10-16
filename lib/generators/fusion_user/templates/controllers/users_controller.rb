@@ -13,19 +13,22 @@ class UsersController < ApplicationController
     @user = User.new
   end
 
+  # Signing up starts with the address: a code goes to it, and the next page takes
+  # the code and a password. An address that already has an account is sent a
+  # note to sign in instead, and the same page follows, so it never says which
+  # addresses are taken.
   def create
-    @user = User.new(user_params)
+    @user = User.new(params.expect(user: [ :email_address ]))
 
-    if @user.save
-      start_new_session_for @user
-      redirect_to after_authentication_url
+    if (existing = User.active.find_by(email_address: @user.email_address))
+      User::SignUpMailer.account_exists(existing).deliver_later
+      redirect_to edit_user_sign_up_path(SecureRandom.uuid), notice: "We sent a 6-digit code to your email."
+    elsif (passcode = User::OneTimePasscode.new(email_address: @user.email_address)).save
+      User::OneTimePasscodeMailer.send_code(passcode).deliver_later
+      redirect_to edit_user_sign_up_path(passcode), notice: "We sent a 6-digit code to your email."
     else
+      @user.errors.add(:email_address, "is not an email address")
       render :new, status: :unprocessable_entity
     end
   end
-
-  private
-    def user_params
-      params.require(:user).permit(:email_address, :password, :password_confirmation)
-    end
 end
