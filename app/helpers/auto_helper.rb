@@ -212,12 +212,12 @@ module AutoHelper
     AutoController.controller_for_model(klass)&.display_name || klass.model_name.human
   end
 
+  # A record is named in its breadcrumb as its links name it: its name, title, label
+  # or email address, whichever it has. Without one, its model and id.
   def breadcrumb_label(record)
-    if record.respond_to?(:name) && record.name.present?
-      record.name
-    else
-      "#{display_name_for(record.class)} #{record.id}"
-    end
+    method = Auto::ModelIntrospection.display_method(record.class)
+    label = record.public_send(method) unless method == :id
+    label.present? ? label.to_s : "#{display_name_for(record.class)} #{record.id}"
   end
 
 def search_form_url(model, parent: nil)
