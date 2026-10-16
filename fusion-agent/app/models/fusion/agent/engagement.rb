@@ -301,6 +301,8 @@ class Fusion::Agent::Engagement < Fusion::Agent::Record
       .order(:created_at).last
   end
 
+  def failed? = failed_turn.present?
+
   private
     def broadcast_conversation
       # Morph (not replace) so the pane updates in place and keeps its scroll. Rendered
