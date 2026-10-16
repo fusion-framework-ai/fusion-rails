@@ -338,6 +338,18 @@ The index renders the partial once for each record, with the record as a local n
 
 A parent's `has_many` tab renders the same partial, so the records look the same there as on their own index.
 
+### Replacing a Tab
+
+To draw a model's tab on its parents' show pages yourself, add a `_tab` partial to the model's folder. It replaces the tab's heading, its New button and its list, and has the parent record as `parent`:
+
+```erb
+<%# app/views/line_items/_tab.html.erb %>
+<h3 class="font-bold text-lg mb-3">Line items</h3>
+<%= render parent.line_items %>
+```
+
+The comment generator uses one to show a record's comments as a conversation.
+
 ### Replacing a Partial
 
 The pages are built from these partials:

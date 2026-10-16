@@ -30,4 +30,32 @@ class CommentTest < ActiveSupport::TestCase
   ensure
     Current.reset
   end
+
+  test "a comment needs a body" do
+    assert_not Comment.new(user: users(:one), commentable: users(:two), body: " ").valid?
+  end
+
+  test "only the author edits a comment, and the author or an admin deletes it" do
+    assert @comment.editable_by?(users(:one))
+    assert_not @comment.editable_by?(users(:two))
+    assert_not @comment.editable_by?(users(:admin))
+
+    assert @comment.destroyable_by?(users(:one))
+    assert_not @comment.destroyable_by?(users(:two))
+    assert @comment.destroyable_by?(users(:admin))
+  end
+
+  test "a comment changed after it was posted says so" do
+    assert_not @comment.edited?
+    travel 1.minute
+    @comment.update!(body: "Changed.")
+    assert @comment.edited?
+  end
+
+  test "a record's conversation lists its comments, and says when there are none" do
+    html = ApplicationController.render(partial: "comments/collection",
+      locals: { parent: users(:two), records: [ @comment ], model: Comment, attribute_names: [], pagination: { current_page: 1, has_prev: false, has_next: false } })
+    assert_includes html, "Looks right to me."
+    assert_includes html, "No comments yet."
+  end
 end

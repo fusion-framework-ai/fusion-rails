@@ -3,9 +3,19 @@ class Comment < ApplicationRecord
   belongs_to :user, optional: true
   belongs_to :commentable, polymorphic: true
 
+  validates :body, presence: true
+
   before_validation :assign_user, on: :create
 
-  policy everything: :anyone
+  # Anyone who can see a record reads its comments and adds one. Only the author
+  # edits a comment; the author or an admin deletes it.
+  policy do
+    owned_through :comments
+    visible_to :anyone
+    creatable_by :anyone
+    editable_by :owner
+    destroyable_by :owner, :admin
+  end
 
   has_auto_controller scope: -> { Current.user },
     after_save_redirect_to: :parent, sidebar: false, searchable: true
@@ -13,6 +23,10 @@ class Comment < ApplicationRecord
   # Uncomment and edit once the parent models exist, e.g.:
   # has_nested_auto_controllers for_parents: [ Organization, Person ],
   #   permit: [ :body ]
+
+  def edited?
+    updated_at - created_at > 1.second
+  end
 
   private
 

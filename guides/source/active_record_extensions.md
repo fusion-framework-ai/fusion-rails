@@ -154,7 +154,7 @@ invoice.comments.create!(body: "Sent to the client.")
 
 The author of a comment is `Current.user`.
 
-Auto Controller shows the comments of a record in its Comments tab. For the tab to have a form, uncomment the `has_nested_auto_controllers` line in `app/models/comment.rb`, and list the model in it:
+Auto Controller shows the comments of a record in its Comments tab, as a conversation: oldest first, 20 to a page, with a box under them to add one. The author of a comment can edit or delete it in place, and an admin can delete it. For the tab to appear, uncomment the `has_nested_auto_controllers` line in `app/models/comment.rb`, and list the model in it:
 
 ```ruby
 # app/models/comment.rb

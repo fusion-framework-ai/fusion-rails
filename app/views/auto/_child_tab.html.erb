@@ -1,4 +1,10 @@
 <div id="tab-<%= association.name %>" data-tabs-target="panel" class="hidden">
+<%# A model can draw its own tab: app/views/comments/_tab.html.erb replaces the
+    heading, the New button and the list, and is given the parent record. %>
+<% tab_partial = "#{association.klass.model_name.collection}/tab" %>
+<% if lookup_context.exists?(tab_partial, [], true) %>
+  <%= render tab_partial, parent: resource, association: association %>
+<% else %>
   <% new_path = nested_new_path_for(resource, association) %>
   <div class="flex items-center justify-between mb-3">
     <h3 class="font-bold text-lg"><%= display_name_for(association.klass).pluralize %></h3>
@@ -24,4 +30,5 @@
       <%= render "collection", model: association.klass, records: resource.public_send(association.name), attribute_names: child_attribute_names_for(association), parent: resource %>
     <% end %>
   <% end %>
+<% end %>
 </div>

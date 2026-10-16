@@ -1,0 +1,11 @@
+<%# The Comments tab of a record: its comments as a conversation, oldest first and
+    paged by the comments' own nested index, with a box under them to add one. %>
+<h3 class="font-bold text-lg mb-3">Comments</h3>
+<%= turbo_frame_tag dom_id(parent, :comments), src: polymorphic_path([ parent, Comment ]), loading: "lazy" do %>
+  <div class="flex items-center justify-center py-10">
+    <span class="loading loading-spinner loading-lg"></span>
+  </div>
+<% end %>
+<% if authorized_to_create?(Comment) %>
+  <%= render "comments/form", parent: parent %>
+<% end %>

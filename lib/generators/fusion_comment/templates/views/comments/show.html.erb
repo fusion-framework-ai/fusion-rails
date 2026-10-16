@@ -1,0 +1,7 @@
+<%# Cancelling an edit in a Comments tab puts the comment back, in place. Anywhere
+    else, the standard show page. %>
+<% if turbo_frame_request? && parent_record %>
+  <%= render "comments/comment", comment: resource, parent: parent_record %>
+<% else %>
+  <%= render template: "auto/show" %>
+<% end %>

@@ -38,12 +38,13 @@ class FusionCommentGeneratorTest < Rails::Generators::TestCase
     end
   end
 
-  test 'copies the open comment model, its concern, its partial and a migration' do
+  test 'copies the comment model, its concern, its conversation views and a migration' do
     run_generator
 
-    assert_file 'app/models/comment.rb', /policy everything: :anyone/
-    assert_file 'app/models/concerns/commentable.rb'
-    assert_file 'app/views/comments/_comment.html.erb'
+    assert_file 'app/models/comment.rb', /editable_by :owner\n    destroyable_by :owner, :admin/
+    assert_file 'app/models/concerns/commentable.rb', /order\(:created_at\)/
+    %w[ _comment _collection _form _tab edit show ].each { |view| assert_file "app/views/comments/#{view}.html.erb" }
+    %w[ create update destroy ].each { |action| assert_file "app/views/comments/#{action}.turbo_stream.erb" }
     assert_migration 'db/migrate/create_comments.rb', /create_table :comments/
   end
 

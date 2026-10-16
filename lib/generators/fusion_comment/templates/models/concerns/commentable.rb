@@ -2,6 +2,7 @@ module Commentable
   extend ActiveSupport::Concern
 
   included do
-    has_many :comments, as: :commentable, dependent: :destroy
+    # Oldest first: the comments of a record read as a conversation.
+    has_many :comments, -> { order(:created_at) }, as: :commentable, dependent: :destroy
   end
 end

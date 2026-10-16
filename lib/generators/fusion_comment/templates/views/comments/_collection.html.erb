@@ -1,0 +1,10 @@
+<%# The comments of one record, in its Comments tab, as a conversation. The list of
+    every comment, which has no parent, is the standard one. %>
+<% if parent %>
+  <%# No whitespace inside the list: an empty list is :empty, and shows the line after it. %>
+  <div id="<%= dom_id(parent, :comment_list) %>" class="peer divide-y divide-base-200"><%= render partial: "comments/comment", collection: records, locals: { parent: parent } %></div>
+  <p class="hidden peer-empty:block py-6 text-center text-base-content/50 italic">No comments yet.</p>
+  <%= render "auto/pagination", pagination: pagination %>
+<% else %>
+  <%= render "auto/collection", model: model, records: records, attribute_names: attribute_names, pagination: pagination, parent: parent %>
+<% end %>

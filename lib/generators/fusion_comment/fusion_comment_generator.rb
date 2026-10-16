@@ -28,8 +28,13 @@ class FusionCommentGenerator < Rails::Generators::Base
     end
   end
 
-  def copy_comment_view
-    copy_file "views/comments/_comment.html.erb", "app/views/comments/_comment.html.erb"
+  # A record's Comments tab is a conversation: these replace the auto views for
+  # comments where they are reached under a parent, and fall back to them elsewhere.
+  def copy_comment_views
+    %w[ _comment.html.erb _collection.html.erb _form.html.erb _tab.html.erb edit.html.erb show.html.erb
+        create.turbo_stream.erb update.turbo_stream.erb destroy.turbo_stream.erb ].each do |view|
+      copy_file "views/comments/#{view}", "app/views/comments/#{view}"
+    end
   end
 
   def copy_comment_tests

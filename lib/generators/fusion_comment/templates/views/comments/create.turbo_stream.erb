@@ -1,0 +1,2 @@
+<%= turbo_stream.append dom_id(parent_record, :comment_list), partial: "comments/comment", locals: { comment: resource, parent: parent_record } %>
+<%= turbo_stream.replace dom_id(parent_record, :new_comment), partial: "comments/form", locals: { parent: parent_record } %>
