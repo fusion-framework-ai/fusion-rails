@@ -1,9 +1,8 @@
 module ApplicationHelper
-  # Renders the relative-time-element web component; the exact timestamp rides
-  # the title for hover.
+  # "3 hours ago", with the exact time on hover.
   def relative_time(datetime)
     return "" unless datetime
-    tag.relative_time(datetime.iso8601, title: datetime.strftime("%-d %b %Y %H:%M"), datetime: datetime.iso8601)
+    tag.time "#{time_ago_in_words(datetime)} ago", datetime: datetime.iso8601, title: datetime.strftime("%-d %b %Y %H:%M")
   end
 
   # Gravatar answers an address it has no picture for with a transparent image, so the

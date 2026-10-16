@@ -7,6 +7,7 @@ class CommentTest < ActiveSupport::TestCase
 
   test "the partial renders one comment as well as a collection" do
     assert_includes ApplicationController.render(@comment), "Looks right to me."
+    assert_includes ApplicationController.render(@comment), "less than a minute ago"
     assert_includes ApplicationController.render([ @comment ]), "Looks right to me."
   end
 

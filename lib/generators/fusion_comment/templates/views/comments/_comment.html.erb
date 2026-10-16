@@ -10,8 +10,7 @@
   <div class="flex-1 min-w-0">
     <div class="flex items-center gap-2">
       <span class="text-sm font-semibold"><%= comment.user&.email_address || "Deleted user" %></span>
-      <%= tag.time "#{time_ago_in_words(comment.created_at)} ago", datetime: comment.created_at.iso8601,
-            title: comment.created_at.strftime("%-d %b %Y %H:%M"), class: "text-xs text-base-content/50" %>
+      <span class="text-xs text-base-content/50"><%= relative_time(comment.created_at) %></span>
       <% if comment.edited? %>
         <span class="text-xs text-base-content/50">· edited</span>
       <% end %>
