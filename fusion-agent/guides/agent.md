@@ -169,29 +169,39 @@ A parameter given a string is a required string, described by that string. A par
 
 #### Writing a Custom Tool
 
-Prefer a method on the engager: it has the record, and `uses_auto_tool` makes it a tool in one line. Write a custom tool when the tool is not about the record, such as a call to a service. Write one too when agents with different engagers share it. A custom tool is a subclass of `Fusion::Agent::Tool`:
+The simplest tool is a method on a model, declared with `uses_auto_tool`. The method already has the record, so the tool needs no other code.
+
+If a method on a model does not suit the tool, write a standalone tool. For example, write one when agents with different engagers use the same tool.
+
+A standalone tool is a subclass of `Fusion::Agent::Tool`. Declare its description and its parameters. `execute` does the work, and the model receives its return value as JSON. This is the payment history tool from above, as a standalone tool:
 
 ```ruby
-# app/models/agents/get_exchange_rate_tool.rb
-class Agents::GetExchangeRateTool < Fusion::Agent::Tool
-  description "Get today's exchange rate from one currency to another"
-  parameter :from, desc: "The currency to convert from, e.g. USD"
-  parameter :to, desc: "The currency to convert to, e.g. EUR"
+# app/models/agents/client_payment_history_tool.rb
+class Agents::ClientPaymentHistoryTool < Fusion::Agent::Tool
+  description "List the client's payments, each with its invoice number and how many days after the due date it arrived. " \
+    "Use it to judge whether the client usually pays on time."
+  parameter :number_of_months, type: :integer, desc: "How many months of payments to list"
 
-  def execute(from:, to:) = { from: from, to: to, rate: ExchangeRates.today(from, to) }
+  def execute(number_of_months:)
+    engager.client.remittances.where(paid_on: number_of_months.months.ago..).map do |remittance|
+      { invoice: remittance.invoice.number, days_late: remittance.days_late }
+    end
+  end
 end
 ```
 
+To give the tool to an agent, declare it with `uses_tool`:
+
 ```ruby
-# app/models/agents/currency_agent.rb
-class Agents::CurrencyAgent < Fusion::Agent::Base
-  has_role "You are a billing assistant"
-  has_job "state the invoice's total in the client's currency"
-  uses_tool Agents::GetExchangeRateTool
+# app/models/agents/credit_check_agent.rb
+class Agents::CreditCheckAgent < Fusion::Agent::Base
+  has_role "You are a credit controller"
+  has_job "say whether the client should be given more credit"
+  uses_tool Agents::ClientPaymentHistoryTool
 end
 ```
 
-Inside `execute`, `engager` is the record. Return a Hash; it reaches the model as JSON.
+In `execute`, `engager` is the record that engaged the agent.
 
 ### Failed Turns
 
