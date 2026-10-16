@@ -241,6 +241,8 @@ FusionPolicy.define_check :teammate,
   sql:  ->(user) { where(team_id: user.team_id) }
 ```
 
+With no user, as in a job or a mailer, every check fails and `for_user` returns no records, except `:anyone`. Your lambdas are never given `nil`. To write a check for a visitor who is not signed in, declare it with `anonymous: true`, and it is given `nil` too.
+
 Name it in a policy like any role:
 
 ```ruby

@@ -60,7 +60,7 @@ module FusionPolicy
     # `owned_through` replaces this (and the owned_by scope) with membership in a
     # collection on the user.
     def owned_by?(user)
-      public_send(FusionPolicy.owner_method) == user
+      !user.nil? && public_send(FusionPolicy.owner_method) == user
     end
 
     class_methods do
@@ -84,7 +84,7 @@ module FusionPolicy
 
       # The default owner-method scope, overridden by `owned_through`.
       def owned_by(user)
-        where(FusionPolicy.owner_method => user)
+        user.nil? ? none : where(FusionPolicy.owner_method => user)
       end
 
       # A subclass answers with the policy it inherits, as field rules do.
@@ -180,9 +180,11 @@ module FusionPolicy
       # collections (no exists?) answer in memory.
       def _fusion_define_ownership(association)
         define_singleton_method(:owned_by) do |user|
-          where(id: user.public_send(association))
+          user.nil? ? none : where(id: user.public_send(association))
         end
         define_method(:owned_by?) do |user|
+          return false if user.nil?
+
           collection = user.public_send(association)
           collection.respond_to?(:exists?) ? collection.exists?(id) : collection.include?(self)
         end

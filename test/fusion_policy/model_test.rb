@@ -178,4 +178,37 @@ class ModelTest < ActiveSupport::TestCase
     assert note.owned_by?(@owner)
     refute note.owned_by?(@stranger)
   end
+
+  test 'with no user, every check fails except :anyone' do
+    open_note = Class.new do
+      include FusionPolicy::Model
+      policy visible_to: :anyone
+    end
+
+    assert open_note.new.visible_to?(nil)
+    refute Note.new(owner: @owner).visible_to?(nil)
+    refute Post.new(owner: @owner).destroyable_by?(nil)  # :owner, :admin
+    refute Post.new(owner: @owner).publishable_by?(nil)  # :manager
+    refute Vault.new.visible_to?(nil)                    # a role from role_hierarchy
+    refute Playlist.new(id: 1).visible_to?(nil)          # owned_through
+  end
+
+  test 'a record with no owner is owned by nobody, including no user' do
+    refute Note.new(owner: nil).owned_by?(nil)
+    refute Note.new(owner: nil).visible_to?(nil)
+    refute Playlist.new(id: 1).owned_by?(nil)
+  end
+
+  test 'an app check declared anonymous is asked about a missing user' do
+    FusionPolicy.define_check :signed_out, ruby: ->(user) { user.nil? }, sql: ->(user) { user.nil? ? all : none }, anonymous: true
+    open_to_visitors = Class.new do
+      include FusionPolicy::Model
+      policy visible_to: :signed_out
+    end
+
+    assert open_to_visitors.new.visible_to?(nil)
+    refute open_to_visitors.new.visible_to?(@owner)
+  ensure
+    FusionPolicy.checks.delete(:signed_out)
+  end
 end

@@ -22,9 +22,10 @@ module FusionPolicy
     attr_accessor :owner_method
     attr_reader :checks
 
-    # Register an app-defined role atom.
-    def define_check(name, ruby:, sql:)
-      @checks[name.to_sym] = Check.new(name.to_sym, ruby: ruby, sql: sql)
+    # Register an app-defined role atom. With no user, as outside a request, a check
+    # fails without being asked, unless it is declared `anonymous: true`.
+    def define_check(name, ruby:, sql:, anonymous: false)
+      @checks[name.to_sym] = Check.new(name.to_sym, ruby: ruby, sql: sql, anonymous: anonymous)
     end
 
     def check_for(name)
@@ -61,7 +62,10 @@ module FusionPolicy
       if rule.escape_hatch?
         !!record.instance_exec(user, &rule.ruby)
       else
-        rule.atoms.any? { |atom| record.instance_exec(user, &check_for(atom).ruby) }
+        rule.atoms.any? do |atom|
+          check = check_for(atom)
+          (user || check.anonymous?) && record.instance_exec(user, &check.ruby)
+        end
       end
     end
 
@@ -74,7 +78,8 @@ module FusionPolicy
         klass.instance_exec(user, &rule.sql)
       else
         rule.atoms.reduce(klass.none) do |relation, atom|
-          relation.or(klass.instance_exec(user, &check_for(atom).sql))
+          check = check_for(atom)
+          user || check.anonymous? ? relation.or(klass.instance_exec(user, &check.sql)) : relation
         end
       end
     end
@@ -82,7 +87,7 @@ module FusionPolicy
 
   # Built-in atoms — always available. Admin is an atom you list, NOT a hidden
   # bypass: it only grants access where you write it.
-  define_check :anyone, ruby: ->(_user) { true }, sql: ->(_user) { all }
+  define_check :anyone, ruby: ->(_user) { true }, sql: ->(_user) { all }, anonymous: true
   define_check :nobody, ruby: ->(_user) { false }, sql: ->(_user) { none }
   define_check :admin, ruby: lambda(&:admin?), sql: ->(user) { user.admin? ? all : none }
 
