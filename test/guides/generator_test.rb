@@ -8,7 +8,7 @@ class GuidesGeneratorTest < ActiveSupport::TestCase
       assert_equal %w[comments.html index.html money.html], Dir.glob("*.html", base: output).sort
 
       index = Nokogiri::HTML5(File.read(File.join(output, "index.html")))
-      assert_equal "Fusion Guides", index.at_css("title").text
+      assert_equal "Fusion Rails Guides", index.at_css("title").text
       # The guides are cards, in the catalogue's order, each with its name and its description.
       assert_equal %w[money.html comments.html], index.css(".index .card").map { |a| a["href"] }
       assert_equal %w[Money Comments], index.css(".index .card h2").map { |h| h.text.sub("Work in progress", "").strip }
@@ -23,7 +23,7 @@ class GuidesGeneratorTest < ActiveSupport::TestCase
     generated do |output|
       page = Nokogiri::HTML5(File.read(File.join(output, "money.html")))
 
-      assert_equal "Money — Fusion Guides", page.at_css("title").text
+      assert_equal "Money — Fusion Rails Guides", page.at_css("title").text
       assert_equal "Money", page.at_css(".feature h1").text
       assert_includes page.at_css(".feature").text, "How to declare an amount."
       # The chapters start with the way back to the index.
@@ -51,7 +51,7 @@ class GuidesGeneratorTest < ActiveSupport::TestCase
       assert_match(%r{\Ajavascripts/guides-\h{12}\.js\z}, script)
       assert File.file?(File.join(output, stylesheet))
       assert File.file?(File.join(output, script))
-      assert File.file?(File.join(output, "fonts/ibm-plex-sans.woff2"))
+      assert File.file?(File.join(output, "fonts/instrument-sans.woff2"))
     end
   end
 

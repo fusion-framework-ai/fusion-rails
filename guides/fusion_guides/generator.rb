@@ -49,7 +49,7 @@ module FusionGuides
       # The index's copy, rendered and checked like a guide's.
       def index(catalogue)
         source = catalogue.index_source or return []
-        entry = Catalogue::Entry.new("Fusion Guides", "index.html", "", "", source, nil, false)
+        entry = Catalogue::Entry.new("Fusion Rails Guides", "index.html", "", "", source, nil, false)
         guide = Guide.new(source)
         [ entry, guide, Markdown.new(links: Links.new(catalogue: catalogue, source: source)).render(guide) ]
       end

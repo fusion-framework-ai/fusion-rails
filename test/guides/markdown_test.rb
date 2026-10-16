@@ -78,6 +78,31 @@ class GuidesMarkdownTest < ActiveSupport::TestCase
     end
   end
 
+  test "a block that opens by naming its file shows the file above the code" do
+    text = "# Comments\n\n```ruby\n# app/models/comment.rb\nclass Comment\nend\n```\n\n" \
+           "```erb\n<%# app/views/comments/_comment.html.erb %>\n<p>Hi</p>\n```\n"
+
+    within_guides("comments.md" => text) do |source|
+      ruby, erb = Nokogiri::HTML5.fragment(render(source, "comments.md").body).css(".code")
+
+      assert_equal "app/models/comment.rb", ruby.at_css(".code-file").text
+      assert_equal "class Comment\nend", ruby.at_css("button.copy")["data-copy"]
+      assert_equal "class Comment\nend\n", ruby.at_css("pre code").text
+      assert_equal "app/views/comments/_comment.html.erb", erb.at_css(".code-file").text
+    end
+  end
+
+  test "a block that opens with any other comment keeps it" do
+    text = "# Comments\n\n```ruby\n# a comment, not a file\nclass Comment\nend\n```\n"
+
+    within_guides("comments.md" => text) do |source|
+      block = Nokogiri::HTML5.fragment(render(source, "comments.md").body).at_css(".code")
+
+      assert_nil block.at_css(".code-file")
+      assert_includes block.at_css("pre code").text, "# a comment, not a file"
+    end
+  end
+
   test "a fence with no language is counted" do
     within_guides("comments.md" => "# Comments\n\n```\nplain\n```\n") do |source|
       assert_equal 1, render(source, "comments.md").unlabelled_fences

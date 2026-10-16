@@ -1,4 +1,4 @@
-# Fusion Guides
+# Fusion Rails Guides
 
 Rails comes batteries included, Fusion makes it nuclear. Model the business in rich models and Fusion writes the controllers, the views and the agent tools for you.
 

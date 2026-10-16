@@ -5,7 +5,7 @@ export default {
     if (!env.GUIDES_USER || request.headers.get("Authorization") !== expected) {
       return new Response("Authentication required", {
         status: 401,
-        headers: { "WWW-Authenticate": 'Basic realm="Fusion Guides"' }
+        headers: { "WWW-Authenticate": 'Basic realm="Fusion Rails Guides"' }
       })
     }
     return env.ASSETS.fetch(request)

@@ -32,7 +32,7 @@ module FusionGuides
     end
 
     def page_title
-      entry && title ? "#{title} — Fusion Guides" : "Fusion Guides"
+      entry && title ? "#{title} — Fusion Rails Guides" : "Fusion Rails Guides"
     end
 
     def render(template, layout:)
