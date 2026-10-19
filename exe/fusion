@@ -1,0 +1,43 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require_relative "../lib/fusion_rails/version"
+require_relative "../lib/fusion_rails/cli"
+
+def usage
+  warn "Usage:"
+  warn "  fusion new APP_NAME [--skip-agent]"
+  warn "  fusion -v"
+end
+
+skip_agent = !ARGV.delete("--skip-agent").nil?
+
+if ARGV.length == 0 || ARGV.length > 2
+  usage
+  exit 1
+end
+
+command  = ARGV[0]
+app_name = ARGV[1]
+
+case command
+when "-v", "--version"
+  puts FusionRails.version_string
+  exit 0
+when "new"
+  if app_name.nil? || app_name.empty?
+    warn "Error: Application name required"
+    usage
+    exit 1
+  end
+else
+  warn "Error: Invalid command '#{command}'"
+  usage
+  exit 1
+end
+
+begin
+  FusionRails::CLI.run(app_name, skip_agent: skip_agent)
+rescue FusionRails::Error => e
+  abort "Error: #{e.message}"
+end
