@@ -61,7 +61,7 @@ class User::OneTimePasscodesControllerTest < ActionDispatch::IntegrationTest
       user_one_time_passcode: { user_provided_code: "123456" }
     }
 
-    assert_equal "[FILTERED]", request.filtered_parameters.dig("user_one_time_passcode", "user_provided_code")
+    assert_not_includes request.filtered_parameters.to_s, "123456"
   end
 
   test "update with wrong code re-renders edit and increments attempts" do

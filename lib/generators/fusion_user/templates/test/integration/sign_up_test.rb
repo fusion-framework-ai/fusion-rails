@@ -73,4 +73,50 @@ class SignUpTest < ActionDispatch::IntegrationTest
     assert_equal "[FILTERED]", request.filtered_parameters.dig("sign_up", "user_provided_code")
     assert_equal "[FILTERED]", request.filtered_parameters.dig("sign_up", "password")
   end
+
+  test "with direct sign-up off, the sign-up pages refuse and the sign-in page offers none" do
+    with_settings(enable_direct_sign_up: false) do
+      get new_user_path
+      assert_redirected_to new_session_path
+
+      assert_no_emails do
+        post user_path, params: { user: { email_address: "ringo@example.com" } }
+      end
+      assert_redirected_to new_session_path
+
+      get new_session_path
+      assert_select "a[href='#{new_user_path}']", 0
+    end
+  end
+
+  test "an address outside the allowed domains is refused, and one inside gets a code" do
+    with_settings(allowed_sign_up_email_domains: %w[ fusionframe.work hellowave.co.uk ]) do
+      assert_no_emails do
+        post user_path, params: { user: { email_address: "ringo@example.com" } }
+      end
+      assert_response :unprocessable_entity
+      assert_includes response.body, "Sign-up is open to addresses at fusionframe.work and hellowave.co.uk."
+
+      assert_no_emails do
+        post user_path, params: { user: { email_address: "ringo@mail.fusionframe.work" } }
+      end
+      assert_response :unprocessable_entity
+
+      assert_emails 1 do
+        post user_path, params: { user: { email_address: "Ringo@FusionFrame.work" } }
+      end
+      assert_response :redirect
+    end
+  end
+
+  private
+    # Changes config.fusion_user for one test.
+    def with_settings(**settings)
+      config = Rails.configuration.fusion_user
+      before = settings.keys.to_h { |key| [ key, config[key] ] }
+      settings.each { |key, value| config[key] = value }
+      yield
+    ensure
+      before.each { |key, value| config[key] = value }
+    end
 end

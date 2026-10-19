@@ -132,6 +132,9 @@ class FusionUserGeneratorTest < Rails::Generators::TestCase
       assert_equal 1, routes.scan('resources :sign_ups').size
     end
     assert_file 'app/controllers/admin/users_controller.rb', /has_auto_views model: User/
+    assert_file 'config/initializers/fusion_user.rb', /enable_direct_sign_up = true/
+    assert_file 'app/models/user/sign_up.rb'
+    assert_file 'app/controllers/user/google_sign_ins_controller.rb'
     assert_migration 'db/migrate/add_deactivated_at_to_users.rb'
   end
 

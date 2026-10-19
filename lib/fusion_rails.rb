@@ -18,7 +18,12 @@ require "fusion_skills"
 FusionSkills.register "fusion-rails", File.expand_path("../skills", __dir__),
   version: FusionRails::VERSION
 
-require "fusion_rails/railtie" if defined?(Rails::Railtie)
+if defined?(Rails::Railtie)
+  require "fusion_rails/railtie"
+  # The sign-in page's Google button and callback. A host's Bundler.require loads
+  # only its own Gemfile's gems, not their dependencies, so the engine is loaded here.
+  require "google_sign_in"
+end
 
 module FusionRails
   # The logo as a file on disk, for the one reader that cannot use the partial: email,

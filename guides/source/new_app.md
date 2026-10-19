@@ -56,6 +56,7 @@ Fusion draws the routes and defines `InvoicesController`, with index, new, show 
 | `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY`, `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT` | Active Record Encryption, for every encrypted attribute | `fusion new`, for development and test; for production you make three values, each with `openssl rand -hex 32` |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | The keys of the language model providers that [agents](../../fusion-agent/guides/agent.md) call; set the key for the provider of the model you use | You, before the first agent runs |
 | `DEFAULT_AGENT_MODEL` | The model an agent uses when its declaration names none; `claude-opus-5` by default | You, to use another model |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The Google client that [Sign in with Google](users_and_access_control.md#sign-in-with-google) uses; the button appears once both are set | You, from the Google Cloud Console |
 | `SOLID_QUEUE_IN_PUMA` | Runs background jobs inside Puma, with no separate worker process | You, on the server, to `1` |
 
 Make the production encryption keys once and keep them: an attribute encrypted with one set of keys cannot be read with another.
@@ -230,4 +231,6 @@ The task needs `vipsthumbnail`, which comes with libvips.
 * `config/initializers/active_record_encryption.rb`: the Active Record Encryption keys, read from the environment.
 * `config/initializers/fusion_agent.rb`: the records an agent's tools can reach, the cost center its spend is charged to, and the models the application offers. See [The Agent Layer](../../fusion-agent/guides/agent.md).
 * `config/initializers/ruby_llm.rb`: the provider keys, read from the environment, and the default model.
+* `config/initializers/fusion_user.rb`: who can get in: direct sign-up, Sign in with Google, and the email domains an account may be created for. See [Who Can Get In](users_and_access_control.md#who-can-get-in).
+* `config/initializers/google_sign_in.rb`: the Google client for Sign in with Google, read from the environment.
 * `config/initializers/mission_control.rb`: the jobs page at `/jobs`, which only an admin can open. Its base controller is `app/controllers/mission_control_controller.rb`.

@@ -32,6 +32,18 @@ class FusionUserGenerator < Rails::Generators::Base
     copy_file "controllers/user/sign_ups_controller.rb", "app/controllers/user/sign_ups_controller.rb"
   end
 
+  # Sign in with Google returns here from the google_sign_in gem's callback.
+  def copy_google_sign_in
+    copy_file "controllers/user/google_sign_ins_controller.rb", "app/controllers/user/google_sign_ins_controller.rb"
+    copy_file "config/initializers/google_sign_in.rb", "config/initializers/google_sign_in.rb"
+  end
+
+  # The settings for how people get in, and the one place that reads them.
+  def copy_sign_up_settings
+    copy_file "config/initializers/fusion_user.rb", "config/initializers/fusion_user.rb"
+    copy_file "models/user/sign_up.rb", "app/models/user/sign_up.rb"
+  end
+
   def copy_one_time_passcode_model
     copy_file "models/user/one_time_passcode.rb", "app/models/user/one_time_passcode.rb"
   end
@@ -321,6 +333,7 @@ class FusionUserGenerator < Rails::Generators::Base
     copy_file "test/integration/session_expiry_test.rb", "test/integration/session_expiry_test.rb"
     copy_file "test/integration/user_deactivation_test.rb", "test/integration/user_deactivation_test.rb"
     copy_file "test/integration/sign_up_test.rb", "test/integration/sign_up_test.rb"
+    copy_file "test/integration/google_sign_in_test.rb", "test/integration/google_sign_in_test.rb"
   end
 
   def inject_auth_layout_into_controllers
@@ -387,6 +400,13 @@ class FusionUserGenerator < Rails::Generators::Base
     return if File.read(routes_file).include?("resources :sign_ups")
 
     inject_into_file "config/routes.rb", "    resources :sign_ups, only: [:edit, :update]\n", after: "  namespace :user do\n"
+  end
+
+  def inject_google_sign_in_route
+    routes_file = File.join(destination_root, "config/routes.rb")
+    return if File.read(routes_file).include?("resource :google_sign_in")
+
+    inject_into_file "config/routes.rb", "    resource :google_sign_in, only: :show\n", after: "  namespace :user do\n"
   end
 
   # The dashboard sits in the namespace the step above wrote.

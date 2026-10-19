@@ -78,18 +78,33 @@
       <% end %>
     </div>
 
-    <div class="text-sm text-base-content/50 my-4"></div>
+    <%# Shown when enabled (config/initializers/fusion_user.rb) and the app has a Google
+        client (config/initializers/google_sign_in.rb).
+        Google's branding rules: the full-color "G", unchanged, on its light button
+        (white, #747775 border, #1F1F1F text), which turns to its dark one on hover
+        (#131314, #8E918F border, #E3E3E3 text), as the other buttons invert. %>
+    <% if User::SignUp.google? %>
+      <div class="text-sm text-base-content/50 my-4"></div>
 
-    <button data-login-form-target="googleBtn"
-            data-action="click->login-form#showGoogle"
-            disabled
-            class="btn btn-outline btn-primary [&:not(:hover)]:bg-white w-full rounded-2xl cursor-pointer">
-      <div class="float-left p-0 m-0"><%= image_tag 'google_g_logo.svg', class: "opacity-40" %></div>
-      <div class="ml-1">Sign in with Google</div>
-    </button>
+      <%# Turbo would submit the form with fetch, which cannot follow the redirect to
+          Google's sign-in page; the browser must navigate there itself. %>
+      <div data-turbo="false">
+        <%= google_sign_in_button proceed_to: user_google_sign_in_url,
+              class: "btn w-full rounded-2xl cursor-pointer gap-3 border bg-white text-[#1F1F1F] border-[#747775] hover:bg-[#131314] hover:text-[#E3E3E3] hover:border-[#8E918F]" do %>
+          <%= image_tag "google_g_logo.svg", alt: "", class: "w-5 h-5" %>
+          Sign in with Google
+        <% end %>
+      </div>
 
-    <div class="mt-8 text-sm text-center">
-      <%= link_to "Need an account?", new_user_path, class: "link link-primary" %>
-    </div>
+      <% if alert = flash[:google_alert] %>
+        <p class="text-error font-light italic text-sm mt-2" id="google_alert"><%= alert %></p>
+      <% end %>
+    <% end %>
+
+    <% if User::SignUp.open? %>
+      <div class="mt-8 text-sm text-center">
+        <%= link_to "Need an account?", new_user_path, class: "link link-primary" %>
+      </div>
+    <% end %>
   </div>
 </div>

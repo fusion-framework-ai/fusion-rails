@@ -5,6 +5,7 @@ class User::SignUpsController < ApplicationController
   layout "auth"
   allow_unauthenticated_access
   rate_limit to: 10, within: 3.minutes, only: :update, with: -> { redirect_to new_user_url, alert: "Try again later." }
+  before_action -> { redirect_to new_session_path, notice: "Sign-up is by invitation only." unless User::SignUp.open? }
 
   def edit
   end

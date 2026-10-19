@@ -15,8 +15,10 @@ Fusion authentication builds on [standard Rails authentication](https://guides.r
 | User registration <span class="badge fusion">Fusion</span> | `new_user_path` | `/user/new` |
 | Sign in with a password <span class="badge rails">Rails</span> | `new_session_path` | `/session/new` |
 | Sign in with a one time passcode <span class="badge fusion">Fusion</span> | `new_session_path` | `/session/new` |
+| Sign in with Google <span class="badge fusion">Fusion</span> | `new_session_path` | `/session/new` |
 | Password reset <span class="badge rails">Rails</span> | `new_password_path` | `/passwords/new` |
 | User invitations <span class="badge fusion">Fusion</span> | `user_invitations_path` | `/user_invitations` |
+| Users, for admins <span class="badge fusion">Fusion</span> | `admin_users_path` | `/admin/users` |
 | User dashboard <span class="badge fusion">Fusion</span> | `user_dashboard_path` | `/user/dashboard` |
 | Home page <span class="badge fusion">Fusion</span> | `root_path` | `/` |
 
@@ -31,6 +33,8 @@ The Rails authentication generator does not include user registration. Fusion ad
 
 An address that already has an account gets no code. Its owner is emailed that they already have an account, with a link to sign in, and the person signing up sees the same page as anyone else, so it never says which addresses are taken. A password must be at least 12 characters. Each step is limited to 10 attempts in 3 minutes from one IP address.
 
+To close registration, so that an invitation is the only way in, or to limit it to your own email domains, see [Who Can Get In](#who-can-get-in).
+
 ### One Time Passcodes
 
 A user can sign in with a one time passcode instead of a password. The user requests a passcode on the sign-in page, and Fusion emails them a 6-digit code.
@@ -40,6 +44,53 @@ A user can sign in with a one time passcode instead of a password. The user requ
 ![The page that asks for the code: We emailed you a code, six boxes for its digits, and a Verify code button](../assets/images/users_passcode_entry.png)
 
 A passcode expires after 5 minutes, or after 5 incorrect attempts. To change these limits, edit `TTL` and `MAX_ATTEMPTS` in `User::OneTimePasscode`.
+
+### Who Can Get In
+
+Three settings in `config/initializers/fusion_user.rb` decide how people get an account:
+
+```ruby
+# config/initializers/fusion_user.rb
+Rails.application.configure do
+  config.fusion_user.enable_direct_sign_up = true
+  config.fusion_user.enable_google_sign_in = true
+  config.fusion_user.allowed_sign_up_email_domains = %w[ fusionframe.work hellowave.co.uk ]
+end
+```
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| `enable_direct_sign_up` | `true` | Anyone may create an account at `/user/new`. When `false`, an invitation is the only way in: the sign-up page refuses, the sign-in page has no "Need an account?" link, and Google signs in existing users only. |
+| `enable_google_sign_in` | `true` | The "Sign in with Google" button, which also needs a Google client. |
+| `allowed_sign_up_email_domains` | `[]`, any address | The email domains an account may be created for, by signing up or through Google. A domain matches exactly, so `fusionframe.work` does not admit `mail.fusionframe.work`. A refused address is told which domains are open. Invitations and existing users are not limited. |
+
+### Sign in with Google
+
+The sign-in page offers "Sign in with Google" once the application has a Google client. Google sends the person back with their verified email address. The active user with that address is signed in. An address with no account gets a new member account, since Google has proved the address is theirs, as the passcode does at sign-up. [Who Can Get In](#who-can-get-in) can turn the button off or limit which addresses get an account. The button follows [Google's branding rules](https://developers.google.com/identity/branding-guidelines), with the full-color "G" on a white button. It is built on 37signals' [`google_sign_in`](https://github.com/basecamp/google_sign_in) gem, which fusion-rails depends on.
+
+#### Setting Up Google
+
+Create the Google client in the [Google Auth Platform](https://console.cloud.google.com/auth/overview) of the Google Cloud Console:
+
+1. Select a project from the projects menu at the top of the page, or create one for the application.
+2. On [Branding](https://console.cloud.google.com/auth/branding), enter the application's name and a support email address. Under **Authorized domains**, add your production domain, such as `example.com`.
+3. On [Audience](https://console.cloud.google.com/auth/audience), choose who can sign in:
+   * **Internal**: only people in your Google Workspace organization.
+   * **External**: anyone with a Google account.
+
+   A new external app starts in **Testing**, which usually admits only the test users you list. The application asks only for the person's name and email address, and Google exempts that from the test-user list, so anyone can sign in while it is in Testing. Clicking **Publish app** moves it to **In production**. Neither needs a review from Google.
+4. On [Clients](https://console.cloud.google.com/auth/clients), click **Create client** and choose **Web application**. Under **Authorized redirect URIs**, add `https://example.com/google_sign_in/callback`, with your own domain.
+5. Click **Create**, and copy the client ID and the client secret. Keep the secret private.
+
+Set them in the application's environment:
+
+```bash
+# .env
+GOOGLE_CLIENT_ID=1234567890-abc123def456.apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=...
+```
+
+To use Google in development, create a second client the same way, with the redirect URI `http://localhost:3000/google_sign_in/callback`, and put its ID and secret in your local `.env`. A separate client keeps development and production apart, as the `google_sign_in` gem recommends.
 
 ### Invitations
 
