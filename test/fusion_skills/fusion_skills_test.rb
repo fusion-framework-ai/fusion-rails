@@ -85,6 +85,16 @@ class FusionSkillsTest < ActiveSupport::TestCase
     end
   end
 
+  test "an app that never installed is not warned that it is behind" do
+    within_gems("alpha" => %w[dhh]) do |root|
+      assert_silent { FusionSkills.warn_if_installed_skills_are_behind(root) }
+
+      FusionSkills.write_manifest(root, [])
+      _, err = capture_io { FusionSkills.warn_if_installed_skills_are_behind(root) }
+      assert_match(/1 not installed/, err)
+    end
+  end
+
   private
     # Throwaway gems: each name gets a skills root holding the given skill dirs,
     # registered at version 1.0; the block gets a throwaway app root.

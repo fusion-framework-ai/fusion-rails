@@ -77,4 +77,79 @@ class FusionSkillsGeneratorTest < Rails::Generators::TestCase
     assert_match(/edited since the last install/, output)
     assert_file '.claude/skills/dhh/SKILL.md', /edited here/
   end
+
+  test 'installs each gem\'s rules into its own folder, and the index after the precedence' do
+    register_rules 'test-gem', 'PRECEDENCE.md' => "# Precedence\n\n1. What was asked.\n",
+      'INDEX.md' => "- Models: `.claude/rules/test-gem/models.md`\n",
+      'models.md' => "---\npaths: app/models/**\n---\n\n# Models\n"
+    register_rules 'werks', 'INDEX.md' => "- Design: `.claude/rules/werks/design.md`\n", 'design.md' => "# Design\n",
+      layer: :delivery
+
+    run_generator
+
+    assert_file '.claude/rules/test-gem/models.md', /paths: app\/models/
+    assert_file '.claude/rules/werks/design.md'
+    assert_no_file '.claude/rules/test-gem/INDEX.md'
+    assert_no_file '.claude/rules/test-gem/PRECEDENCE.md'
+    assert_file '.claude/rules/fusion-rails.md' do |index|
+      assert_match(/\A<!-- Written by bin\/rails fusion_skills:install/, index)
+      order = [ '# Precedence', '## test-gem', 'test-gem/models.md', '## werks: adds to the rules above, never overrides them' ]
+      assert_equal order, order.sort_by { |text| index.index(text) }
+    end
+  end
+
+  test 'removes the skills and rules it installed that no gem ships any more, and nothing else' do
+    register_rules 'retiring-gem', 'INDEX.md' => "- Old\n", 'old.md' => "# Old\n"
+    FileUtils.mkdir_p(File.join(@gem_root, 'old-skill'))
+    File.write(File.join(@gem_root, 'old-skill', 'SKILL.md'), "# old\n")
+    run_generator
+    own = File.join(destination_root, '.claude/skills/my-own/SKILL.md')
+    FileUtils.mkdir_p(File.dirname(own))
+    File.write(own, "# mine\n")
+
+    FileUtils.rm_rf(File.join(@gem_root, 'old-skill'))
+    FusionSkills.sources.delete('retiring-gem')
+    run_generator
+
+    assert_no_file '.claude/skills/old-skill'
+    assert_no_file '.claude/rules/retiring-gem'
+    assert_no_file '.claude/rules/fusion-rails.md'
+    assert_file '.claude/skills/dhh/SKILL.md'
+    assert_file '.claude/skills/my-own/SKILL.md', /mine/
+  end
+
+  test 'refuses when an installed rule was edited in the app, and --force overwrites' do
+    register_rules 'test-gem', 'INDEX.md' => "- Models\n", 'models.md' => "# Models\n"
+    run_generator
+    File.write(File.join(destination_root, '.claude/rules/test-gem/models.md'), 'edited here')
+
+    output = capture(:stderr) { run_generator }
+    assert_match(/edited since the last install/, output)
+    assert_file '.claude/rules/test-gem/models.md', /edited here/
+
+    run_generator [ '--force' ]
+    assert_file '.claude/rules/test-gem/models.md', /# Models/
+  end
+
+  test '--only installs skills and leaves rules and retirement alone' do
+    register_rules 'test-gem', 'INDEX.md' => "- Models\n", 'models.md' => "# Models\n"
+
+    run_generator [ '--only', 'dhh' ]
+
+    assert_file '.claude/skills/dhh/SKILL.md'
+    assert_no_file '.claude/rules/test-gem/models.md'
+    assert_no_file '.claude/rules/fusion-rails.md'
+  end
+
+  private
+
+  def register_rules(gem_name, layer: :fusion, **files)
+    folder = File.join(destination_root, "#{gem_name}_rules")
+    files.each do |name, content|
+      FileUtils.mkdir_p(File.dirname(File.join(folder, name)))
+      File.write(File.join(folder, name), content)
+    end
+    skills = gem_name == 'test-gem' ? @gem_root : File.join(destination_root, "#{gem_name}_skills")
+    FusionSkills.register gem_name, skills, version: '1.0', rules: folder, layer: layer
+  end
 end

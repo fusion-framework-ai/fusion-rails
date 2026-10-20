@@ -24,6 +24,9 @@ module FusionAgent
 
     source_root File.expand_path("templates", __dir__)
 
+    class_option :skip_claude_rules, type: :boolean, default: false,
+      desc: "Install no Claude Code skills or usage rules"
+
     # Fusion::Agent::Message declares has_many_attached, so a turn dies
     # mid-generate without Active Storage's tables — found live, on a host that
     # had never needed them (PG::UndefinedTable, surfaced by the broken-turn UI
@@ -120,7 +123,7 @@ module FusionAgent
     end
 
     def install_skills
-      invoke_sibling FusionSkills::InstallGenerator, force: true
+      invoke_sibling FusionSkills::InstallGenerator, force: true unless options[:skip_claude_rules]
     end
 
     def report

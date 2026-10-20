@@ -4,9 +4,10 @@ require "rails/generators"
 require "fusion_skills"
 
 module FusionSkills
-  # Copies every registered gem's skills into the host's `.claude/skills/` — the
-  # one installer for the whole bundle. Re-running it after `bundle update` is
-  # how an app takes new versions.
+  # Copies every registered gem's skills into the host's `.claude/skills/`, and its
+  # usage rules into `.claude/rules/<gem>/` with the assembled index — the one
+  # installer for the whole bundle. Re-running it after `bundle update` is how an
+  # app takes new versions, and how a skill or rules a gem no longer ships leave.
   #
   # It refuses when an installed skill differs from what the last install wrote,
   # and names the files. A difference means somebody edited a skill in the app
@@ -32,7 +33,8 @@ module FusionSkills
     def refuse_on_local_edits
       return if options[:force]
 
-      edited = FusionSkills.locally_edited(destination_root, skills)
+      edited = FusionSkills.locally_edited(destination_root, skills + retiring)
+      edited += FusionSkills.locally_edited_rules(destination_root) if everything?
       return if edited.empty?
 
       raise Thor::Error, <<~MESSAGE
@@ -40,9 +42,9 @@ module FusionSkills
 
         #{edited.map { |path| "  #{path}" }.join("\n")}
 
-        A skill is edited in its gem, not in the app — a change here is lost the next
-        time anybody installs. Move it into the gem and release, or re-run with
-        --force to discard it.
+        A skill or a rule is edited in its gem, not in the app — a change here is lost
+        the next time anybody installs. Move it into the gem and release, or re-run
+        with --force to discard it.
       MESSAGE
     end
 
@@ -72,16 +74,55 @@ module FusionSkills
       end
     end
 
+    # Rules, the index and retirement are all-or-nothing: `--only` installs some
+    # skills and leaves everything else as it was.
+    def copy_rules
+      return unless everything?
+
+      FusionSkills.rule_gems.each do |gem_name|
+        folder = FusionSkills.rules_sources[gem_name][:rules]
+        FusionSkills.rule_files(gem_name).each do |entry|
+          create_file File.join(FusionSkills::RULES_DIRECTORY, gem_name, entry), File.read(File.join(folder, entry)), force: true
+        end
+      end
+    end
+
+    def write_index
+      return unless everything?
+
+      if (index = FusionSkills.assembled_index)
+        create_file FusionSkills::INDEX, index, force: true
+      elsif File.exist?(File.join(destination_root, FusionSkills::INDEX))
+        remove_file FusionSkills::INDEX
+      end
+    end
+
+    def remove_what_no_gem_ships
+      return unless everything?
+
+      retiring.each { |skill| remove_dir File.join(FusionSkills::SKILLS_DIRECTORY, skill) }
+      FusionSkills.retired_rule_gems(destination_root).each { |gem_name| remove_dir File.join(FusionSkills::RULES_DIRECTORY, gem_name) }
+    end
+
     def record_what_was_installed
-      FusionSkills.write_manifest(destination_root, skills)
+      FusionSkills.write_manifest(destination_root, skills, rules: everything?)
     end
 
     def report
       say_status :installed,
         "#{skills.size} #{'skill'.pluralize(skills.size)} from #{FusionSkills.sources.keys.join(', ')} into .claude/skills/", :green
+      return unless everything? && FusionSkills.rule_gems.any?
+
+      say_status :installed, "usage rules from #{FusionSkills.rule_gems.join(', ')} into .claude/rules/", :green
     end
 
     private
+      def everything? = options[:only].blank?
+
+      def retiring
+        @retiring ||= everything? ? FusionSkills.retired_skills(destination_root) : []
+      end
+
       def skills
         requested = options[:only]
         return FusionSkills.skill_names if requested.blank?

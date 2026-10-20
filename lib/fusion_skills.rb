@@ -14,13 +14,26 @@ require "json"
 # everything the bundle registered into `.claude/skills/`, records one manifest,
 # and warns once at boot in development when the installed copies fall behind.
 #
+# A gem can also register usage rules, Claude Code rule files (`rules:`), which load
+# without the model choosing them: each gem's folder is copied to
+# `.claude/rules/<gem>/`, and one index, `.claude/rules/fusion-rails.md`, is
+# assembled from every gem's `INDEX.md`, after the `PRECEDENCE.md` one gem ships.
+# A gem whose rules add to the others without overriding them registers
+# `layer: :delivery`, and its index comes last, marked so.
+#
 # The manifest is what lets an upgrade tell the two reasons an installed file
 # differs from the gem apart: the gem moving ahead is ordinary and safe to
 # overwrite; somebody editing the skill in the app is not, and is the thing worth
 # stopping for. Skills are edited in their gem, never in the app.
 module FusionSkills
   SKILLS_DIRECTORY = ".claude/skills"
+  RULES_DIRECTORY = ".claude/rules"
+  INDEX = ".claude/rules/fusion-rails.md"
   MANIFEST = ".claude/.fusion-skills-manifest.json"
+
+  # In a gem's rules folder, these two assemble the index and are not copied.
+  INDEX_SOURCE = "INDEX.md"
+  PRECEDENCE_SOURCE = "PRECEDENCE.md"
 
   # The per-set manifests this registry replaced. Read once for edit-protection
   # continuity, deleted after the first unified install writes their successor.
@@ -32,8 +45,42 @@ module FusionSkills
 
   def self.sources = @sources ||= {}
 
-  def self.register(gem_name, path, version:)
-    sources[gem_name] = { path: path, version: version }
+  def self.register(gem_name, path, version:, rules: nil, layer: :fusion)
+    sources[gem_name] = { path: path, version: version, rules: rules, layer: layer }
+  end
+
+  # The gems that ship rules, the public ones first, each in registration order.
+  def self.rules_sources
+    with_rules = sources.select { |_, source| source[:rules] && Dir.exist?(source[:rules]) }
+    with_rules.sort_by.with_index { |(_, source), position| [ source[:layer] == :delivery ? 1 : 0, position ] }.to_h
+  end
+
+  def self.rule_gems = rules_sources.keys
+
+  # A gem's rule files, relative to its folder, less the two that build the index.
+  def self.rule_files(gem_name)
+    folder = rules_sources.fetch(gem_name)[:rules]
+    Dir.glob("**/*.md", base: folder).sort - [ INDEX_SOURCE, PRECEDENCE_SOURCE ]
+  end
+
+  # The one always-loaded file: the precedence, then every gem's index. nil when no
+  # bundled gem ships rules.
+  def self.assembled_index
+    return if rules_sources.empty?
+
+    precedence = rules_sources.values.map { |source| File.join(source[:rules], PRECEDENCE_SOURCE) }.find { |path| File.exist?(path) }
+    sections = rules_sources.filter_map do |gem_name, source|
+      index = File.join(source[:rules], INDEX_SOURCE)
+      next unless File.exist?(index)
+
+      heading = source[:layer] == :delivery ? "## #{gem_name}: adds to the rules above, never overrides them" : "## #{gem_name}"
+      "#{heading}\n\n#{File.read(index).strip}\n"
+    end
+
+    [ "<!-- Written by bin/rails fusion_skills:install from the bundled fusion gems. " \
+      "Edits here are lost on the next install. -->\n",
+      (File.read(precedence).strip + "\n" if precedence),
+      *sections ].compact.join("\n")
   end
 
   # Every registered skill, with the one rule the union imposes: a skill name is
@@ -108,24 +155,71 @@ module FusionSkills
   end
 
   def self.read_manifest(path)
+    read_full_manifest(path)&.dig("files")
+  end
+  private_class_method :read_manifest
+
+  def self.read_full_manifest(path)
     return nil unless File.exist?(path)
 
-    JSON.parse(File.read(path))["files"]
+    JSON.parse(File.read(path))
   rescue JSON::ParserError
     nil
   end
-  private_class_method :read_manifest
+  private_class_method :read_full_manifest
+
+  def self.full_manifest(root) = read_full_manifest(manifest_path(root))
+
+  # What the last install put in place that no bundled gem ships now: a skill or a
+  # gem's rules dropped upstream. Only what the manifest recorded, so an app's own
+  # skills and rules are never touched.
+  def self.retired_skills(root)
+    ((installed_manifest(root) || {}).keys - skill_names).sort
+  end
+
+  def self.retired_rule_gems(root)
+    ((full_manifest(root) || {})["rules"] || {}).keys - rule_gems
+  end
+
+  def self.rule_digests_for(gem_name)
+    folder = rules_sources.fetch(gem_name)[:rules]
+    rule_files(gem_name).to_h { |entry| [ entry, Digest::SHA256.file(File.join(folder, entry)).hexdigest ] }
+  end
+
+  # Installed rule files, and the index, that differ from what the last install
+  # wrote: somebody edited them here.
+  def self.locally_edited_rules(root)
+    record = full_manifest(root) or return []
+
+    edited = (record["rules"] || {}).flat_map do |gem_name, digests|
+      digests.filter_map do |entry, digest|
+        path = File.join(root, RULES_DIRECTORY, gem_name, entry)
+        File.join(RULES_DIRECTORY, gem_name, entry) if File.exist?(path) && Digest::SHA256.file(path).hexdigest != digest
+      end
+    end
+    index = File.join(root, INDEX)
+    edited << INDEX if record["index"] && File.exist?(index) && Digest::SHA256.file(index).hexdigest != record["index"]
+    edited
+  end
 
   # Merged, never replaced: `--only` installs a subset, and rewriting the whole
   # record from that subset would erase what is known about every other skill.
   # Writing the unified manifest retires any per-set predecessors.
-  def self.write_manifest(root, names = skill_names)
-    files = (installed_manifest(root) || {}).merge(names.to_h { |skill| [ skill, digests_for(skill) ] })
+  def self.write_manifest(root, names = skill_names, rules: false)
+    record = full_manifest(root) || {}
+    files = (record["files"] || legacy_manifest(root) || {}).merge(names.to_h { |skill| [ skill, digests_for(skill) ] })
+    files = files.slice(*(files.keys - retired_skills(root))) if rules
+
+    contents = { "sources" => sources.transform_values { |source| source[:version] }, "files" => files }
+    if rules
+      contents["rules"] = rule_gems.to_h { |gem_name| [ gem_name, rule_digests_for(gem_name) ] }
+      contents["index"] = (index = assembled_index) && Digest::SHA256.hexdigest(index)
+    else
+      contents.merge!(record.slice("rules", "index"))
+    end
 
     FileUtils.mkdir_p(File.dirname(manifest_path(root)))
-    File.write(manifest_path(root), JSON.pretty_generate(
-      "sources" => sources.transform_values { |source| source[:version] },
-      "files" => files) + "\n")
+    File.write(manifest_path(root), JSON.pretty_generate(contents) + "\n")
 
     LEGACY_MANIFESTS.each { |path| FileUtils.rm_f(File.join(root, path)) }
   end
@@ -160,6 +254,10 @@ module FusionSkills
   # anywhere would say so — which is the failure this registry exists to stop,
   # one level up.
   def self.warn_if_installed_skills_are_behind(root)
+    # An app that never installed, such as one made with --skip-claude-rules, is
+    # not behind: it chose not to have them.
+    return unless installed_manifest(root)
+
     drifted = drifted_files(root)
     missing = missing_skills(root)
     return if drifted.empty? && missing.empty?

@@ -13,7 +13,7 @@ $ gem install fusion-rails
 $ fusion new my_app
 ```
 
-You need Ruby 4, Rails, and PostgreSQL running. `fusion new` creates and migrates the database. Start the application:
+You need Ruby 4, Rails, and PostgreSQL running. `fusion new` creates and migrates the database. It also installs Fusion's guidance for Claude Code in `.claude/`; to leave it out, add `--skip-claude-rules`. Start the application:
 
 ```bash
 $ cd my_app

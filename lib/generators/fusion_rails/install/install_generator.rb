@@ -21,6 +21,11 @@ module FusionRails
     class_option :force_skills, type: :boolean, default: true,
       desc: "Overwrite installed .claude/skills with the gem's copies"
 
+    # For an app that doesn't want Fusion's Claude Code skills and usage rules:
+    # `fusion new APP_NAME --skip-claude-rules`.
+    class_option :skip_claude_rules, type: :boolean, default: false,
+      desc: "Install no Claude Code skills or usage rules"
+
     source_root File.expand_path("templates", __dir__)
 
     def install
@@ -58,7 +63,7 @@ module FusionRails
       # so the sign-in page that helper drives exists by the time anyone runs a test.
       generate "fusion_system_tests:install", "--force"
 
-      generate "fusion_skills:install", *skills_force
+      generate "fusion_skills:install", *skills_force unless options[:skip_claude_rules]
 
       # The agent layer is its own gem in this repository; an app that bundles it
       # gets its install here too (last: its session-chat surface builds on the
@@ -66,7 +71,7 @@ module FusionRails
       # The railtie, not the bare module: bundler evaluates every gemspec it finds
       # in a path or git source, and the gemspec's require_relative defines
       # FusionAgent::VERSION even in apps that never bundle the gem.
-      generate "fusion_agent:install", "--force" if defined?(FusionAgent::Railtie)
+      generate "fusion_agent:install", "--force", *("--skip-claude-rules" if options[:skip_claude_rules]) if defined?(FusionAgent::Railtie)
     end
 
     private

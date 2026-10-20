@@ -12,13 +12,14 @@ module FusionRails
       "--force" # auto-overwrite on conflict instead of prompting
     ].freeze
 
-    def initialize(app_name, skip_agent: false)
+    def initialize(app_name, skip_agent: false, skip_claude_rules: false)
       @app_name = app_name
       @skip_agent = skip_agent
+      @skip_claude_rules = skip_claude_rules
     end
 
-    def self.run(app_name, skip_agent: false)
-      new(app_name, skip_agent: skip_agent).run
+    def self.run(app_name, skip_agent: false, skip_claude_rules: false)
+      new(app_name, skip_agent: skip_agent, skip_claude_rules: skip_claude_rules).run
     end
 
     def run
@@ -30,7 +31,7 @@ module FusionRails
 
     private
 
-    attr_reader :app_name, :skip_agent
+    attr_reader :app_name, :skip_agent, :skip_claude_rules
 
     def verify_rails!
       unless system("which", "rails", out: File::NULL, err: File::NULL)
@@ -59,9 +60,12 @@ module FusionRails
       template_path = File.expand_path("../templates/fusion.rb", __dir__)
       options = BASE_OPTIONS + ["-m=#{template_path}"]
 
-      # The template reads this to leave fusion-agent out of the Gemfile, and without
-      # the gem the installer skips the agent's install.
-      env = skip_agent ? { "FUSION_SKIP_AGENT" => "1" } : {}
+      # The template reads these: one leaves fusion-agent out of the Gemfile, and
+      # without the gem the installer skips the agent's install; the other skips the
+      # Claude Code skills and usage rules.
+      env = {}
+      env["FUSION_SKIP_AGENT"] = "1" if skip_agent
+      env["FUSION_SKIP_CLAUDE_RULES"] = "1" if skip_claude_rules
 
       unless system(env, "rails", "new", app_name, *options)
         raise Error, "Failed to create Rails app"

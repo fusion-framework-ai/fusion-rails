@@ -221,7 +221,7 @@ after_bundle do
   # that works — the ordering knowledge lives in fusion-rails, not here. No
   # domain models are created; the consuming skill / developer adds those once
   # the app is bootstrapped.
-  generate "fusion_rails:install", "--force"
+  generate "fusion_rails:install", "--force", *("--skip-claude-rules" if ENV["FUSION_SKIP_CLAUDE_RULES"].present?)
   rails_command "db:migrate", abort_on_failure: true
   # Whatever the installers left in db/seeds.rb. (fusion-agent's model roster
   # used to be here; RubyLLM's registry now seeds itself with the models in use.)
