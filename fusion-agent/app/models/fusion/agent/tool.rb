@@ -14,7 +14,8 @@ class Fusion::Agent::Tool < RubyLLM::Tool
   # more than two controllers share a view. When a tool genuinely is agent-neutral,
   # give the class a name once and `uses_tool` it from each agent:
   #
-  #   class Agents::AddContactTool <
+  #   # app/agents/tools/add_contact_tool.rb
+  #   class AddContactTool <
   #     Fusion::Agent::Tool.exposing(:add_contact, "Record...", name: "The contact's name")
   #   end
   #

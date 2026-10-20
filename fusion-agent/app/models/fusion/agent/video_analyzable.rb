@@ -5,7 +5,7 @@
 # reuses a live upload of the same footage; the failure pane's retry re-runs
 # only a chat turn.
 #
-#   analysis = analyze_video!(Agents::RecordingAnalysisAgent,
+#   analysis = analyze_video!(RecordingAnalysisAgent,
 #     video:, pinning_screenshots_to: screenshots)
 #   analysis.agent_response&.parsed   # nil when the analysis failed
 module Fusion::Agent::VideoAnalyzable

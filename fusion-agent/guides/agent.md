@@ -10,18 +10,18 @@ An engagement is an agent doing a job for a record. The record engages the agent
 
 ### Declaring an Agent
 
-An agent is a subclass of `Fusion::Agent::Base` in `app/models/agents/`. Its declarations write the system prompt, choose the model and shape the reply:
+An agent is a class in `app/agents/` that inherits from `ApplicationAgent`, which `bin/rails fusion_agent:install` writes as a subclass of `Fusion::Agent::Base`. Its declarations write the system prompt, choose the model and shape the reply:
 
 ```ruby
-# app/models/agents/dunning_letter_agent.rb
-class Agents::DunningLetterAgent < Fusion::Agent::Base
+# app/agents/dunning_letter_agent.rb
+class DunningLetterAgent < ApplicationAgent
   has_role "You are a credit controller"
   has_job "write the reminder letter for an overdue invoice"
   additionally "Quote the invoice number, the amount due and the due date."
   expects_output "ONLY the finished letter, in markdown, with no preamble."
   uses_model "claude-opus-5"
   writes_at_most 32_000
-  output_edited_by Agents::HouseStyleEditorAgent
+  output_edited_by HouseStyleEditorAgent
 end
 ```
 
@@ -40,8 +40,8 @@ Three class methods add text from the record:
 #### Shaping the Reply
 
 ```ruby
-# app/models/agents/approval_review_agent.rb
-class Agents::ApprovalReviewAgent < Fusion::Agent::Base
+# app/agents/approval_review_agent.rb
+class ApprovalReviewAgent < ApplicationAgent
   has_role "You are a finance reviewer"
   has_job "say whether a draft invoice is ready to approve"
   answers_with_schema({ type: "object", required: %w[verdict],
@@ -63,8 +63,8 @@ end
 A record engages an agent to do a job. The record includes `Fusion::Agent::Engagable`, grants the agent tools over the records it may read, and calls `engage_agent!` with the first message. The record is the engager. What passes between them is an engagement, and each reply from the agent is a turn:
 
 ```ruby
-# app/models/agents/summary_agent.rb
-class Agents::SummaryAgent < Fusion::Agent::Base
+# app/agents/summary_agent.rb
+class SummaryAgent < ApplicationAgent
   has_role "You are an editor"
   has_job "summarize an invoice in one sentence, from its details and its line items"
   uses_auto_tool :show_invoice
@@ -80,7 +80,7 @@ class Invoice < ApplicationRecord
   def user = Current.user
 
   def request_summary!
-    engage_agent! Agents::SummaryAgent, with_message: "Summarize invoice #{id}."
+    engage_agent! SummaryAgent, with_message: "Summarize invoice #{id}."
   end
 end
 ```
@@ -97,7 +97,7 @@ engagement.agent_response.content
 To have the reply before the call returns, pass `and_await_response: true`. A turn that fails raises nothing and leaves `agent_response` `nil`, so read it with `&.`. `engage_agent_and_return_agent_output(agent:, with_message:)` does both and returns the text, or `nil`:
 
 ```ruby
-invoice.engage_agent_and_return_agent_output(agent: Agents::SummaryAgent, with_message: "Summarize invoice #{invoice.id}.")
+invoice.engage_agent_and_return_agent_output(agent: SummaryAgent, with_message: "Summarize invoice #{invoice.id}.")
 # => "Invoice INV-1041 is a $130.90 USD invoice containing three line items that has been issued and approved."
 ```
 
@@ -130,7 +130,7 @@ class Invoice < ApplicationRecord
   include Fusion::Agent::Engagable
 
   def request_review!
-    engagement = engage_agent!(Agents::ApprovalReviewAgent,
+    engagement = engage_agent!(ApprovalReviewAgent,
       with_message: "Review draft invoice #{number}.", and_await_response: true)
 
     raise AgentFailure.new(engagement.failed_turn) if engagement.failed?
@@ -164,7 +164,7 @@ Grant tools over your models with `provides_agent_tool_crud_access_to` on the en
 # app/models/user.rb
 class User < ApplicationRecord
   include Fusion::Agent::Conversational
-  converses_with Agents::SessionAgent
+  converses_with SessionAgent
   provides_agent_tool_crud_access_to :clients, :projects, :invoices, :line_items, :remittances
 
   def conversation_visible_to?(viewer) = viewer == self
@@ -174,8 +174,8 @@ end
 ```
 
 ```ruby
-# app/models/agents/session_agent.rb
-class Agents::SessionAgent < Fusion::Agent::Base
+# app/agents/session_agent.rb
+class SessionAgent < ApplicationAgent
   has_role "You are the assistant for the signed-in user's working session"
   has_job "help the user find records and draft new ones or changes to them"
   uses_auto_tool :find_anything
@@ -253,7 +253,7 @@ provides_agent_tool_crud_access_to :approvals, only: [ :new ]
 ```
 
 ```ruby
-# app/models/agents/session_agent.rb
+# app/agents/session_agent.rb
 uses_auto_tool :new_approval
 ```
 
@@ -285,11 +285,11 @@ A parameter given a string is a required string, described by that string. A par
 
 Write a standalone tool when agents with different engagers use the same tool.
 
-A standalone tool is a subclass of `Fusion::Agent::Tool`. Declare its description and its parameters. `execute` does the work, and the model receives its return value as JSON. This is the payment history tool from above, as a standalone tool:
+A standalone tool is a subclass of `Fusion::Agent::Tool` in `app/agents/tools/`. Declare its description and its parameters. `execute` does the work, and the model receives its return value as JSON. This is the payment history tool from above, as a standalone tool:
 
 ```ruby
-# app/models/agents/client_payment_history_tool.rb
-class Agents::ClientPaymentHistoryTool < Fusion::Agent::Tool
+# app/agents/tools/client_payment_history_tool.rb
+class ClientPaymentHistoryTool < Fusion::Agent::Tool
   description "List the client's payments, each with its invoice number and how many days after the due date it arrived. " \
     "Use it to judge whether the client usually pays on time."
   parameter :number_of_months, type: :integer, desc: "How many months of payments to list"
@@ -305,11 +305,11 @@ end
 To give the tool to an agent, declare it with `uses_tool`:
 
 ```ruby
-# app/models/agents/credit_check_agent.rb
-class Agents::CreditCheckAgent < Fusion::Agent::Base
+# app/agents/credit_check_agent.rb
+class CreditCheckAgent < ApplicationAgent
   has_role "You are a credit controller"
   has_job "say whether the client should be given more credit"
-  uses_tool Agents::ClientPaymentHistoryTool
+  uses_tool ClientPaymentHistoryTool
 end
 ```
 
@@ -335,7 +335,7 @@ The generator makes `User` conversational:
 # app/models/user.rb
 class User < ApplicationRecord
   include Fusion::Agent::Conversational
-  converses_with Agents::SessionAgent
+  converses_with SessionAgent
   provides_agent_tool_crud_access_to :clients, :projects, :invoices, :line_items, :remittances
 
   def conversation_visible_to?(viewer) = viewer == self
@@ -395,8 +395,8 @@ An analysis is an engagement over a file that answers with structured data: a ph
 Attach the file to the first message and declare the answer's schema on the agent. The default model reads images and PDFs. `and_await_response: true` waits for the answer, so call `engage_agent!` with it from a job, not from a request:
 
 ```ruby
-# app/models/agents/supplier_invoice_reading_agent.rb
-class Agents::SupplierInvoiceReadingAgent < Fusion::Agent::Base
+# app/agents/supplier_invoice_reading_agent.rb
+class SupplierInvoiceReadingAgent < ApplicationAgent
   has_role "You are an accounts payable clerk"
   has_job "read the supplier's invoice in the photo"
   answers_with_schema({ type: "object", required: %w[supplier number total],
@@ -411,7 +411,7 @@ class SupplierInvoice < ApplicationRecord
   has_one_attached :scan
 
   def read_scan
-    engagement = engage_agent!(Agents::SupplierInvoiceReadingAgent, with_message: "Read this invoice.",
+    engagement = engage_agent!(SupplierInvoiceReadingAgent, with_message: "Read this invoice.",
       with: [ scan ], and_await_response: true)
     engagement.agent_response&.parsed
   end
@@ -430,8 +430,8 @@ A failed turn leaves `parsed` `nil`; see [Failed Turns](#failed-turns).
 To analyze a video, subclass `Fusion::Agent::VideoAnalysisAgent`. The agent takes a recording, answers with structured data, and can pin a screenshot to each moment it names. It needs `ffmpeg` and `ffprobe` on the `PATH`, and `GEMINI_API_KEY` in the environment, since its default model is Gemini's. In the schema, name each moment to pin `screenshot_at_seconds`:
 
 ```ruby
-# app/models/agents/recording_analysis_agent.rb
-class Agents::RecordingAnalysisAgent < Fusion::Agent::VideoAnalysisAgent
+# app/agents/recording_analysis_agent.rb
+class RecordingAnalysisAgent < Fusion::Agent::VideoAnalysisAgent
   has_role "You describe screen recordings"
   has_job "list each scene of the recording"
   answers_with_schema({ type: "object", properties: { scenes: { type: "array", items: { type: "object",
@@ -447,7 +447,7 @@ class Recording < ApplicationRecord
   has_many_attached :screenshots
 
   def analyze_recording
-    analysis = analyze_video!(Agents::RecordingAnalysisAgent, video:, pinning_screenshots_to: screenshots)
+    analysis = analyze_video!(RecordingAnalysisAgent, video:, pinning_screenshots_to: screenshots)
     analysis.agent_response&.parsed
   end
 end

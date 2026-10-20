@@ -33,6 +33,12 @@ module FusionAgent
       end
     end
 
+    # An app's tools live beside its agents, in app/agents/tools, and load without a
+    # Tools:: prefix, as Rails loads app/models/concerns without a Concerns:: one.
+    initializer "fusion_agent.agent_tools", before: :set_autoload_paths do |app|
+      app.paths.add "app/agents/tools", eager_load: true
+    end
+
     # Appended, not prepended: an application that puts its own file at the same
     # logical path — its own engagement show page, its own bubble partial — wins.
     initializer "fusion_agent.view_paths" do

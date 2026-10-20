@@ -19,8 +19,11 @@ module FusionAgent
     argument :resources, type: :array, default: [],
       desc: "Plural resource names the assistant may find and propose (e.g. people projects)"
 
+    # An app installed before agents moved to app/agents has no ApplicationAgent.
     def copy_session_agent
-      template "models/agents/session_agent.rb.erb", "app/models/agents/session_agent.rb"
+      copy_file File.expand_path("../install/templates/agents/application_agent.rb", __dir__),
+        "app/agents/application_agent.rb", skip: true
+      template "agents/session_agent.rb.erb", "app/agents/session_agent.rb"
     end
 
     def declare_user_conversational
@@ -37,7 +40,7 @@ module FusionAgent
   # The session chat (see the fusion-agent guide): this user converses with the
   # session agent, reaching only what they may see.
   include Fusion::Agent::Conversational
-  converses_with Agents::SessionAgent#{grants}
+  converses_with SessionAgent#{grants}
 
   # Record policy is administration; chats are not — a user's conversations are
   # theirs alone.
@@ -219,7 +222,7 @@ module FusionAgent
 
     def report
       say_status :next, "the chat lives at session_path (sessions#show); " \
-        "grant more resources on User and tools on Agents::SessionAgent as the app grows", :green
+        "grant more resources on User and tools on SessionAgent as the app grows", :green
       say_status :next, "run the shipped system tests — the canary replays keyless; " \
         "the round trip runs live where ANTHROPIC_API_KEY is set and skips elsewhere", :green
     end

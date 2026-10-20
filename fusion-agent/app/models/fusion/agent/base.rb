@@ -7,9 +7,9 @@ class Fusion::Agent::Base
   #
   #   Fusion::Agent::           machinery and base classes — no instructions, no domain
   #   Fusion::Agent::Agents::   concrete agents that know no domain, and travel with the library
-  #   Agents::                  the app's own agents, which know its domain
+  #   app/agents/               the app's own agents, which know its domain
   #
-  # An agent naming the app's records or processes belongs in Agents::. One that
+  # An agent naming the app's records or processes belongs in app/agents/. One that
   # only takes text and gives text back can live in Fusion::Agent::Agents:: and be
   # used by any app.
   class << self

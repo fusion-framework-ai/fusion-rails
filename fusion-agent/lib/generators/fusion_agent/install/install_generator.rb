@@ -69,6 +69,11 @@ module FusionAgent
       copy_file "initializers/ruby_llm.rb", "config/initializers/ruby_llm.rb"
     end
 
+    # The app's agents inherit from it, as its jobs inherit from ApplicationJob.
+    def copy_application_agent
+      copy_file "agents/application_agent.rb", "app/agents/application_agent.rb", skip: true
+    end
+
     def draw_routes
       routes = File.join(destination_root, "config/routes.rb")
       return if File.read(routes).include?("Fusion::Agent.draw_routes")

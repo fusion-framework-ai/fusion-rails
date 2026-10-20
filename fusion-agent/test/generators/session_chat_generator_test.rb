@@ -130,9 +130,27 @@ class SessionChatGeneratorTest < Rails::Generators::TestCase
 
     run_generator
 
-    assert_file "app/models/agents/session_agent.rb" do |agent|
+    assert_file "app/agents/session_agent.rb" do |agent|
       assert_no_match(/form is below the conversation/, agent)
     end
+  end
+
+  test "writes the session agent under ApplicationAgent, and ApplicationAgent when the app has none" do
+    write "app/controllers/sessions_controller.rb", scaffold_sessions_controller
+
+    run_generator
+
+    assert_file "app/agents/application_agent.rb", /class ApplicationAgent < Fusion::Agent::Base/
+    assert_file "app/agents/session_agent.rb", /class SessionAgent < ApplicationAgent/
+  end
+
+  test "leaves the app's own ApplicationAgent alone" do
+    write "app/controllers/sessions_controller.rb", scaffold_sessions_controller
+    write "app/agents/application_agent.rb", "# the app's own\n"
+
+    run_generator
+
+    assert_file "app/agents/application_agent.rb", "# the app's own\n"
   end
 
   test "says so when the workflow has no system-test step to put the key in" do

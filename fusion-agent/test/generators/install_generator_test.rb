@@ -147,6 +147,15 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_file "app/models/fusion/mention/token.rb"
   end
 
+  test "writes ApplicationAgent, and leaves the app's own alone" do
+    run_generator
+    assert_file "app/agents/application_agent.rb", /class ApplicationAgent < Fusion::Agent::Base/
+
+    write "app/agents/application_agent.rb", "# the app's own\n"
+    run_generator
+    assert_file "app/agents/application_agent.rb", "# the app's own\n"
+  end
+
   test "brings the skills and usage rules with it, in process" do
     run_generator
 

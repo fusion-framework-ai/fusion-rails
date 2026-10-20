@@ -64,7 +64,7 @@ One gem carries the capabilities that used to be eleven:
 | [Users + one-time passcodes](guides/source/users_and_access_control.md) | installed into the host's own `User` |
 | [Action Mailer extensions](guides/source/action_mailer_extensions.md) | the logo and From address on every email, letter_opener in development, every email sent kept as an `OutboundEmail` |
 | [Policy](guides/source/users_and_access_control.md) | `policy do … end` on every model; field rules reach every auto page, the JSON and the change log; Rails-free core |
-| [Agent layer](fusion-agent/guides/agent.md) | `include Fusion::Agent::Conversational` + `converses_with Agents::SessionAgent` — a second gem in this repo, `gem "fusion-agent"` |
+| [Agent layer](fusion-agent/guides/agent.md) | `include Fusion::Agent::Conversational` + `converses_with SessionAgent` — a second gem in this repo, `gem "fusion-agent"` |
 
 The agent layer is a sibling gemspec in this repository (`fusion-agent/`), the
 activestorage move: an opt-in `gem "fusion-agent"` line, resolving from the same
