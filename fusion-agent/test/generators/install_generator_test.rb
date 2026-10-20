@@ -147,11 +147,17 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_file "app/models/fusion/mention/token.rb"
   end
 
-  test "brings the skills with it, in process" do
+  test "brings the skills and usage rules with it, in process" do
     run_generator
 
-    assert_directory ".claude/skills"
+    assert_file ".claude/rules/fusion-rails.md"
     assert_file ".claude/.fusion-skills-manifest.json"
+  end
+
+  test "--skip-claude-rules brings no skills or usage rules" do
+    run_generator [ "--skip-claude-rules" ]
+
+    assert_no_directory ".claude"
   end
 
   test "pretending writes nothing, the siblings' files included" do
@@ -175,7 +181,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_no_file "config/initializers/fusion_agent.rb"
     assert_no_file "app/views/layouts/fusion-agent.safelist.html"
     assert_file "app/models/fusion/mention/token.rb"
-    assert_directory ".claude/skills"
+    assert_file ".claude/rules/fusion-rails.md"
   end
 
   test "leaves an existing mention token alone" do

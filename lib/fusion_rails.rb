@@ -12,11 +12,12 @@ require "fusion_uuid_keys"
 require "fusion_money"
 require "fusion_policy"
 
-# The skills registry: every fusion gem that ships skills registers them here,
+# The skills registry: every fusion gem registers its skills and usage rules here,
 # and one installer (`bin/rails fusion_skills:install`) serves the whole bundle.
+# fusion-rails ships the usage rules for Rails and Fusion, and the precedence.
 require "fusion_skills"
 FusionSkills.register "fusion-rails", File.expand_path("../skills", __dir__),
-  version: FusionRails::VERSION
+  version: FusionRails::VERSION, rules: File.expand_path("../rules", __dir__)
 
 if defined?(Rails::Railtie)
   require "fusion_rails/railtie"
