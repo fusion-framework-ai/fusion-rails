@@ -2,7 +2,7 @@
 paths: app/models/**, app/controllers/**, config/routes.rb
 ---
 
-# Auto controllers
+# Auto controllers: Fusion rules
 
 ## Declare the pages on the model; never write their controller, views or routes
 
@@ -91,5 +91,42 @@ end
 # BAD, DO NOT DO THIS
 def index
   @posts = Post.all
+end
+```
+
+
+# Auto controllers: Rails rules
+
+## Every action is one of the seven; a new verb is a new resource
+
+A controller has only `index`, `show`, `new`, `create`, `edit`, `update` and `destroy`. An action that is not one of them, such as closing a card, is a resource of its own: `resource :closure` with `create` and `destroy`. Never add a custom action or a `member` route. ([Rails Guides: Routing, "Resource Routing: the Rails Default"](https://guides.rubyonrails.org/routing.html#resource-routing-the-rails-default), ["Singular Resources"](https://guides.rubyonrails.org/routing.html#singular-resources); [Fizzy's routes](https://github.com/basecamp/fizzy/blob/main/config/routes.rb))
+
+```ruby
+# Good
+resources :cards do
+  resource :closure, only: %i[ create destroy ]
+end
+
+# BAD, DO NOT DO THIS
+resources :cards do
+  post :close, on: :member
+end
+```
+
+## Nest a resource one level, under the record it belongs to
+
+Nest a child's routes under its parent, and no deeper. ([Rails Guides: Routing, "Nested Resources"](https://guides.rubyonrails.org/routing.html#nested-resources))
+
+```ruby
+# Good
+resources :invoices do
+  resources :line_items
+end
+
+# BAD, DO NOT DO THIS
+resources :clients do
+  resources :invoices do
+    resources :line_items
+  end
 end
 ```

@@ -4,7 +4,8 @@ require "prism"
 # The usage rules Claude Code loads in an application, checked against this
 # repository, so a rule cannot go on naming what no longer exists. It checks what a
 # machine can: the files the index names, every guide section a rule cites, every
-# `bin/rails` task, every name a rule's prose mentions, and that every Ruby
+# `bin/rails` task, every name a Fusion rule's prose mentions, a source for every
+# Rails rule, and that every Ruby
 # example parses. It cannot check that a sentence is true; each topic is read
 # against its guide when it is written.
 class UsageRulesTest < ActiveSupport::TestCase
@@ -44,12 +45,20 @@ class UsageRulesTest < ActiveSupport::TestCase
     assert_empty named - tasks
   end
 
-  test "every name in a rule's prose still exists in the code" do
+  test "every name in a Fusion rule's prose still exists in the code" do
     missing = rule_files.flat_map do |file|
-      prose_names(File.read(file)).reject { |name| CODE.match?(/(?<![\w:])#{Regexp.escape(name)}(?![\w])/) }
+      prose_names(fusion_part(File.read(file))).reject { |name| CODE.match?(/(?<![\w:])#{Regexp.escape(name)}(?![\w])/) }
         .map { |name| "#{relative(file)}: #{name}" }
     end
     assert_empty missing, "Names no longer found in lib/ or app/:\n#{missing.join("\n")}"
+  end
+
+  test "every Rails rule cites a public source" do
+    unsourced = rule_files.flat_map do |file|
+      rails_part(File.read(file)).split(/^## /).drop(1).reject { |rule| rule.match?(%r{\]\(https://}) }
+        .map { |rule| "#{relative(file)}: #{rule.lines.first.strip}" }
+    end
+    assert_empty unsourced, "Rails rules without a source:\n#{unsourced.join("\n")}"
   end
 
   test "every Ruby example parses" do
@@ -63,6 +72,11 @@ class UsageRulesTest < ActiveSupport::TestCase
 
   private
     def rule_files = Dir.glob(File.join(RULES, "*.md")).sort
+
+    # A topic holds Fusion's rules, then Rails', under a heading that says so.
+    RAILS_HEADING = /^# .*Rails rules$/
+    def fusion_part(text) = text.split(RAILS_HEADING).first
+    def rails_part(text) = text.split(RAILS_HEADING)[1].to_s
     def topics = rule_files.reject { |file| SPECIAL.include?(File.basename(file)) }
     def relative(path) = path.delete_prefix("#{ROOT}/")
 

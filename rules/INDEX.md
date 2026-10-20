@@ -4,3 +4,4 @@
 - **Users, sign-in and roles** (`app/models/user.rb`, the users, sessions and admin controllers, `config/initializers/fusion_user.rb`): `.claude/rules/fusion-rails/users.md`
 - **Mail** (`app/mailers/`): `.claude/rules/fusion-rails/mail.md`
 - **Tests** (`test/`): `.claude/rules/fusion-rails/testing.md`
+- **Code comments** (everything under `app/`, `lib/`, `test/`, `db/` and `config/`): `.claude/rules/fusion-rails/comments.md`

@@ -2,7 +2,7 @@
 paths: test/**
 ---
 
-# Testing
+# Testing: Fusion rules
 
 ## One integration test per workflow, over HTTP
 
@@ -41,3 +41,22 @@ assert_policy_consistent Invoice, :visible_to, users: User.all, records: Invoice
 ## Record a call to a language model with VCR, never mock it
 
 Wrap a test that calls a provider in `VCR.use_cassette`. It records once with a real key and replays after that. Keys are kept out of cassettes for you. (`testing.md › Record HTTP Interactions with VCR`, `› Keep Secrets Out of Cassettes`)
+
+
+# Testing: Rails rules
+
+## Minitest with fixtures
+
+Write tests with Minitest, which Rails ships, and set up data with fixtures in `test/fixtures/`. Do not add RSpec or FactoryBot. ([Rails Guides: Testing Rails Applications](https://guides.rubyonrails.org/testing.html), ["Fixtures"](https://guides.rubyonrails.org/testing.html#fixtures))
+
+```ruby
+# Good
+test "an issued invoice cannot be edited" do
+  assert_not invoices(:acme_september).editable_by?(users(:jack))
+end
+
+# BAD, DO NOT DO THIS
+it "cannot be edited" do
+  invoice = create(:invoice, :issued)
+end
+```

@@ -2,7 +2,7 @@
 paths: app/views/**, app/helpers/**, app/assets/**
 ---
 
-# Views
+# Views: Fusion rules
 
 ## Change the least you can: a partial before a page
 
@@ -40,3 +40,27 @@ Change a color in the theme's variables in `app/assets/tailwind/themes.css`, and
 ## The layout, navbar, sidebar and logo are the application's files
 
 Change them in `app/views/layouts/auto.html.erb`, `_navbar.html.erb`, `_sidebar.html.erb` and `app/views/shared/_logo.html.erb`. After changing the logo, run `bin/rails fusion_logo:rasterize` so emails show it. (`auto_controller.md › Changing the Layout, the Navbar, the Sidebar and the Logo`, `new_app.md › Styling the Application`)
+
+
+# Views: Rails rules
+
+## Build interaction with Hotwire, not a JavaScript framework
+
+Use Turbo Drive, Frames and Streams to update the page from the server, and a small Stimulus controller for behavior Turbo cannot give. Do not add React, Vue or another front-end framework, or a JSON endpoint only for the page's own JavaScript. ([hotwired.dev](https://hotwired.dev/); [Rails Guides: Working with JavaScript in Rails, "Turbo"](https://guides.rubyonrails.org/working_with_javascript_in_rails.html#turbo))
+
+```erb
+<%# Good: the list updates when a comment is created %>
+<%= turbo_stream.append dom_id(@invoice, :comments), partial: "comments/comment", locals: { comment: @comment } %>
+```
+
+## Logic belongs in a model or a helper, not in a view
+
+A view renders. A calculation or a decision is a model method; formatting is a helper. ([Rails Guides: Action View Overview](https://guides.rubyonrails.org/action_view_overview.html))
+
+```erb
+<%# Good %>
+<%= invoice.price_after_tax %>
+
+<%# BAD, DO NOT DO THIS %>
+<%= invoice.line_items.sum { |item| item.price_amount * (1 + item.tax_rate) } %>
+```

@@ -2,7 +2,7 @@
 paths: app/models/user.rb, app/models/user/**, app/controllers/users_controller.rb, app/controllers/sessions_controller.rb, app/controllers/passwords_controller.rb, app/controllers/user/**, app/controllers/admin/**, app/views/users/**, app/views/sessions/**, config/initializers/fusion_user.rb
 ---
 
-# Users
+# Users: Fusion rules
 
 ## Sign-in, sign-up and invitations are already there
 
@@ -47,3 +47,14 @@ user.destroy # when the person has only left
 ## The signed-in user is `Current.user`
 
 Read the user from `Current.user`. Do not pass the user down through method arguments to reach a model, and do not read it from the session yourself. A job, a mailer or the console has no `Current.user`; there, read a restricted field through `viewed_by(user)`. (`users_and_access_control.md › Field Level Policy Checks`)
+
+
+# Users: Rails rules
+
+## Authentication is Rails' own
+
+The app's sign-in is the code Rails' authentication generator writes, extended by Fusion: `Authentication`, `Session`, `Current`. Do not add Devise or another authentication gem. ([Rails Guides: Securing Rails Applications, "Authentication"](https://guides.rubyonrails.org/security.html#authentication))
+
+## The request's context is `Current`
+
+Per-request state, such as the session and the user, lives in `Current`, an `ActiveSupport::CurrentAttributes`. Do not pass it through arguments to reach a model. ([Rails API: ActiveSupport::CurrentAttributes](https://api.rubyonrails.org/classes/ActiveSupport/CurrentAttributes.html))

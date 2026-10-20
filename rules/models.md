@@ -2,7 +2,7 @@
 paths: app/models/**, db/**
 ---
 
-# Models
+# Models: Fusion rules
 
 ## Generate a model, never write its migration by hand
 
@@ -96,7 +96,7 @@ end
 
 ## A state change is a record under its parent
 
-Record a state change, such as an approval or a closure, as a record, with a nested auto controller that only creates it. Never add a boolean and a custom action. (`auto_controller.md › Declaring a Nested Auto Controller`, `› Restricting a Nested Controller by Its Parent's State`)
+Record a state change, such as an approval or a closure, as a record, with a nested auto controller that only creates it. Never add a boolean and a custom action. The record's own callbacks carry the effects, such as an email, so creating it from the page and calling the model's method, such as `invoice.close`, behave alike. (`auto_controller.md › Declaring a Nested Auto Controller`, `› Restricting a Nested Controller by Its Parent's State`)
 
 ```ruby
 # Good
@@ -147,3 +147,128 @@ end
 ## Name a secret column only when a page must show it
 
 A column whose name Rails filters from its logs, such as `password_digest`, `token` or `api_key`, is left out of the auto pages, the form, the JSON and the search. Do not list one in `permit:` unless the person asked for it to be shown or set. (`auto_controller.md › Setting Permitted Attributes`)
+
+
+# Models: Rails rules
+
+## Ask the model to act; how it does it stays inside
+
+A domain action is a method on the model, such as `invoice.issue`, called directly by controllers, jobs and other models. What the action does is the model's business: it may create a record, such as an `Invoice::Issuance`, update another, or send an email, and no caller does any of that itself. Never add a service object whose job is to orchestrate models. ([Jorge Manrubia, "Vanilla Rails is plenty", 37signals, 2022](https://dev.37signals.com/vanilla-rails-is-plenty/))
+
+```ruby
+# Good
+class Invoice < ApplicationRecord
+  include Issuable
+end
+
+# app/models/invoice/issuable.rb
+module Invoice::Issuable
+  extend ActiveSupport::Concern
+
+  included do
+    has_one :issuance, dependent: :destroy
+  end
+
+  def issue = create_issuance!
+  def issued? = issuance.present?
+end
+
+# app/models/invoice/issuance.rb
+class Invoice::Issuance < ApplicationRecord
+  belongs_to :invoice
+  after_create_commit { InvoiceMailer.with(invoice: invoice).issued.deliver_later }
+end
+
+# BAD, DO NOT DO THIS
+class IssueInvoiceService
+  def call(invoice)
+    Invoice::Issuance.create!(invoice: invoice)
+    InvoiceMailer.with(invoice: invoice).issued.deliver_later
+  end
+end
+```
+
+## Split a large model into concerns named for what it can do
+
+Group a capability's associations, scopes and methods in a concern under the model's folder, named as an adjective: `Invoice::Approvable`, `Card::Closeable`. ([Rails API: ActiveSupport::Concern](https://api.rubyonrails.org/classes/ActiveSupport/Concern.html); [Fizzy's card concerns](https://github.com/basecamp/fizzy/tree/main/app/models/card))
+
+```ruby
+# Good
+# app/models/invoice/approvable.rb
+module Invoice::Approvable
+  extend ActiveSupport::Concern
+
+  included do
+    has_many :approvals, dependent: :destroy
+  end
+
+  def approved? = approvals.any?
+end
+```
+
+## Validate in the model
+
+Validate data in the model, not in a controller or only in the database. Back a uniqueness validation with a unique index, which holds when two requests race. ([Rails Guides: Active Record Validations, "Alternate Ways to Validate"](https://guides.rubyonrails.org/active_record_validations.html#alternate-ways-to-validate))
+
+```ruby
+# Good
+validates :number, presence: true, uniqueness: true
+# and in the migration
+add_index :invoices, :number, unique: true
+```
+
+## A fixed set of values is an enum, validated
+
+Declare an enum with `validate: true`, so an unknown value is a validation error rather than an exception. ([Rails API: ActiveRecord::Enum](https://api.rubyonrails.org/classes/ActiveRecord/Enum.html))
+
+```ruby
+# Good
+enum :status, { draft: "draft", issued: "issued", remitted: "remitted" }, default: :draft, validate: true
+
+# BAD, DO NOT DO THIS
+validates :status, inclusion: { in: %w[ draft issued remitted ] }
+```
+
+## Compute when you save, not when you show
+
+Work out a total, a summary or a sort order when the record is written, and store it, so a page can paginate, sort in the database and be cached. Use a counter cache for a count. ([DHH on Fizzy: "All this manipulation has to happen when you save, not when you present"](https://github.com/basecamp/fizzy/pull/108#discussion_r1807520092), [and on the same pull request](https://github.com/basecamp/fizzy/pull/108#discussion_r1807519623), [counters](https://github.com/basecamp/fizzy/pull/108#discussion_r1807528532), [caching](https://github.com/basecamp/fizzy/pull/108#discussion_r1807552539), [a sort code at write time](https://github.com/basecamp/fizzy/pull/124#discussion_r1818288170), [a stored summary](https://github.com/basecamp/fizzy/pull/124#discussion_r1818297065); [Rails API: counter caches](https://api.rubyonrails.org/classes/ActiveRecord/CounterCache/ClassMethods.html))
+
+```ruby
+# Good
+class LineItem < ApplicationRecord
+  belongs_to :invoice, counter_cache: true
+  after_save { invoice.update!(price_after_tax: invoice.line_items.sum(&:price)) }
+end
+
+# BAD, DO NOT DO THIS: summed for every row of every page
+def price_after_tax = line_items.sum(&:price)
+```
+
+## A state is a record, not a boolean
+
+Record a state such as closed or approved as a record that belongs to the thing it describes. It keeps who and when, and scopes with `joins` and `where.missing`. ([Fizzy: Card::Closeable](https://github.com/basecamp/fizzy/blob/main/app/models/card/closeable.rb))
+
+```ruby
+# Good
+has_one :closure, dependent: :destroy
+scope :closed, -> { joins(:closure) }
+scope :open, -> { where.missing(:closure) }
+
+# BAD, DO NOT DO THIS
+add_column :invoices, :closed, :boolean
+```
+
+## Callbacks set the record's own attributes; outside effects wait for the commit
+
+In a `before_` callback, assign the record's attributes; never call `update` or `save` on the record inside its own callback. Send an email, enqueue a job or touch anything outside the database in an `after_commit` callback, so nothing happens for a change that rolls back. ([Rails Guides: Active Record Callbacks, "Registering Callbacks"](https://guides.rubyonrails.org/active_record_callbacks.html#registering-callbacks-to-fire-on-life-cycle-events), ["Transaction Callbacks"](https://guides.rubyonrails.org/active_record_callbacks.html#transaction-callbacks))
+
+```ruby
+# Good
+before_save { self.number = number.strip.upcase }
+after_create_commit { InvoiceMailer.with(invoice: self).issued.deliver_later }
+
+# BAD, DO NOT DO THIS
+after_save { update(number: number.upcase) }
+after_create { InvoiceMailer.with(invoice: self).issued.deliver_later }
+```
+
