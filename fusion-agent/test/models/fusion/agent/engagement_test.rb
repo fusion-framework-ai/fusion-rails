@@ -38,12 +38,12 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
 
   class LongWindedAgent < Fusion::Agent::Base
     has_role "You are an assistant with a great deal to say"
-    writes_at_most 12_000
+    max_tokens_per_turn 12_000
   end
 
   class TidyingEditorAgent < Fusion::Agent::Base
     has_role "You are a copy editor"
-    writes_at_most 100
+    max_tokens_per_turn 100
   end
 
   class EditedAgent < Fusion::Agent::Base

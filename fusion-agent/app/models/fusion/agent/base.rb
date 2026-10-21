@@ -29,7 +29,7 @@ class Fusion::Agent::Base
     # the instructions, in words, and set this high enough that the agent is never cut
     # off while obeying them. Being cut off is not a graceful failure — an agent stopped
     # mid-reply loses the tail, and one stopped mid-tool-call loses everything.
-    def writes_at_most(tokens) = @output_token_limit = tokens
+    def max_tokens_per_turn(tokens) = @output_token_limit = tokens
     def expects_output(text) = @expected_output = text
 
     # Declare that this agent's turns serialize under a shared key — for agents

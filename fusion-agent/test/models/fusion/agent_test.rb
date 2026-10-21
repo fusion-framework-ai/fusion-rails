@@ -160,7 +160,7 @@ class AgentTest < ActiveSupport::TestCase
 
   class ConfiguredAgent < Fusion::Agent::Base
     has_role "You are configured every way there is"
-    writes_at_most 9_000
+    max_tokens_per_turn 9_000
     searches_the_web
     uses_tool WeatherTool
     answers_with_schema({ type: "object", properties: { verdict: { type: "string", enum: %w[yes no] } },

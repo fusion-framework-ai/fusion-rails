@@ -20,14 +20,14 @@ class DunningLetterAgent < ApplicationAgent
   additionally "Quote the invoice number, the amount due and the due date."
   expects_output "ONLY the finished letter, in markdown, with no preamble."
   uses_model "claude-opus-5"
-  writes_at_most 32_000
+  max_tokens_per_turn 32_000
   output_edited_by HouseStyleEditorAgent
 end
 ```
 
 * `has_role` and `has_job` open the system prompt: the role as given, then "Your job is to" and the job. `additionally` adds instructions. `expects_output` says the form of the reply, after "You must output:".
 * `uses_model` names the model. An engagement's `model:` option comes first, then `uses_model`, then `Fusion::Agent.default_model`, which is `claude-opus-5` unless the application sets `DEFAULT_AGENT_MODEL`.
-* `writes_at_most` caps the tokens a turn writes. The model's thinking counts against it, so set it well above the reply you ask for.
+* `max_tokens_per_turn` caps the tokens a turn writes. The model's thinking counts against it, so set it well above the reply you ask for.
 * `expects_turns` says how many replies the agent expects to need, for the progress shown on the page and for concluding.
 * `output_edited_by` names an agent that edits every reply: `agent_output` is the edited text, and `agent_response` the text before it. The editor is an agent of your own whose job is to return the text it is given, edited. `briefed_by` names an agent that researches the first message, in a background job before the first turn; every later turn's prompt carries the result. The gem has one for this: `BackgroundResearchAgent`, which searches the web for the public facts a statement names.
 

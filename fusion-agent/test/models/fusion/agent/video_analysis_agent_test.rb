@@ -7,7 +7,7 @@ class Fusion::Agent::VideoAnalysisAgentTest < ActiveSupport::TestCase
     additionally "Report only birds you can actually see."
     answers_with_schema({ type: "object", properties: { birds: { type: "array", items: { type: "string" } } } })
     analyses_at_least 1.second
-    writes_at_most 4_000
+    max_tokens_per_turn 4_000
 
     def self.context_for(about) = "The garden belongs to #{about.name}."
   end

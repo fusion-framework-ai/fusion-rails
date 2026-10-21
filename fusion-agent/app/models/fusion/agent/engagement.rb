@@ -121,7 +121,7 @@ class Fusion::Agent::Engagement < Fusion::Agent::Record
   end
 
   # The model stopped because it ran out of budget, not because it had finished — it
-  # spent every token it was given (Fusion::Agent::Base.writes_at_most). Read from the
+  # spent every token it was given (Fusion::Agent::Base.max_tokens_per_turn). Read from the
   # column: building RubyLLM's message would download every attachment.
   def truncated?
     agent_response&.finish_reason.to_s == "max_tokens"

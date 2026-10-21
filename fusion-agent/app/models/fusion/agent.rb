@@ -16,7 +16,7 @@ module Fusion::Agent
   # model.max_tokens || 4096`, so an unrefreshed registry silently caps every agent at
   # 4096 and a refreshed one hands them 128,000. Stating it here makes every environment
   # behave the same with no registry to keep in step — and an agent whose deliverable is
-  # genuinely longer raises its own (Fusion::Agent::Base.writes_at_most).
+  # genuinely longer raises its own (Fusion::Agent::Base.max_tokens_per_turn).
   #
   # The number has to be generous, because thinking is spent from it. A reasoning model
   # given 4096 thought for 3826 of them and had 270 left to write with, which turned a
