@@ -1,0 +1,14 @@
+Description:
+    Bundles the application's JavaScript with esbuild in place of the import map,
+    and keeps Fusion's Stimulus controllers. It runs Rails' own esbuild install,
+    loads the bundle in the application, auto and auth layouts, and makes the
+    build write app/javascript/fusion/controllers.js, which registers the
+    controllers Fusion's gems pin, before esbuild runs. It installs Node and
+    yarn in the Dockerfile, as `rails new --javascript esbuild` does, and makes
+    yarn the only package manager, removing package-lock.json and switching the
+    CI workflow from npm to yarn.
+
+    Needs yarn.
+
+Example:
+    bin/rails fusion_esbuild:install

@@ -19,6 +19,8 @@ require "fusion_skills"
 FusionSkills.register "fusion-rails", File.expand_path("../skills", __dir__),
   version: FusionRails::VERSION, rules: File.expand_path("../rules", __dir__)
 
+require "fusion_esbuild"
+
 if defined?(Rails::Railtie)
   require "fusion_rails/railtie"
   # The sign-in page's Google button and callback. A host's Bundler.require loads

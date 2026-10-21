@@ -184,6 +184,17 @@ Set `CACHE_DATABASE_URL`, `QUEUE_DATABASE_URL` and `CABLE_DATABASE_URL` in the s
 
 ![The index of invoices in each of the three themes, labeled light, dark and terminal: warm white with a black primary, slate with a blue primary, and near-black with square corners and an orange primary](../assets/images/new_app_themes.png)
 
+To let a user choose the theme, put buttons in an element with the `theme` controller. Each button's `theme-choice` param names a theme, or `system` to match the operating system again. The choice is kept in the browser, so it applies to that browser only. A button that is an `option` target is marked while its theme is chosen:
+
+```erb
+<div data-controller="theme">
+  <% %w[ system light dark terminal ].each do |theme| %>
+    <%= button theme.titleize, variant: :outline, size: :sm,
+          data: { action: "theme#switch", theme_choice_param: theme, theme_target: "option" } %>
+  <% end %>
+</div>
+```
+
 To change a color, set its variable in the theme's block:
 
 ```css
@@ -222,6 +233,20 @@ $ bin/rails fusion_logo:rasterize
 ```
 
 The task needs `vipsthumbnail`, which comes with libvips.
+
+## Using a Bundler
+
+We recommend the import map, for ease of development and deployment: there is no build step, and nothing to install beyond the gems.
+
+Fusion's Stimulus controllers live in its gems, and reach the page through the import map. An application that bundles its JavaScript with esbuild needs to import them itself.
+
+To bundle with esbuild, run:
+
+```bash
+$ bin/rails fusion_esbuild:install
+```
+
+It installs esbuild as Rails does, loads the bundle in the application, auto and sign-in layouts, and writes `app/javascript/fusion/controllers.js`, which imports and registers Fusion's controllers. Every build writes that file again, so a controller that a new version of Fusion adds needs no change to the application. It installs Node and yarn in the `Dockerfile`, as `rails new --javascript esbuild` does, and makes yarn the only package manager, in the CI workflow too. The task needs yarn.
 
 ## Configuring the Application
 

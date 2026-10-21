@@ -82,6 +82,7 @@ module FusionRails
       load File.join(GEM_ROOT, "lib", "tasks", "fusion_skills.rake")
       load File.join(GEM_ROOT, "lib", "tasks", "fusion_policy.rake")
       load File.join(GEM_ROOT, "lib", "tasks", "fusion_change.rake")
+      load File.join(GEM_ROOT, "lib", "tasks", "fusion_esbuild.rake")
     end
 
     # Said once at boot, in development only: `bundle update` moves the gems'

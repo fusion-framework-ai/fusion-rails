@@ -420,6 +420,8 @@ This partial replaces the System Information panel with one line:
 * `app/views/layouts/_sidebar.html.erb`, the sidebar.
 * `app/views/shared/_logo.html.erb`, the logo itself, rendered by the navbar and the sign-in pages. [Styling the Application](new_app.md#styling-the-application) shows how to replace it.
 
+On a small screen, the `sidebar` controller opens and closes the sidebar, and `navbar-search` opens the search box. Their `data-` attributes are in `auto.html.erb`, `_navbar.html.erb` and `_sidebar.html.erb`. Keep them when you change the markup.
+
 ### Adding Buttons to the Show Page
 
 To add a button before Edit and Delete, put it in `app/views/invoices/_additional_action_buttons.html.erb`. `resource` is the record on the page:
@@ -694,6 +696,7 @@ The auto views are built from a set of view helpers. Build your own views, and t
 | `tab_button` | One tab of a set of tabs | `label:` and `badge:` |
 | `icon` | A [Heroicon](https://heroicons.com), in the text color of its parent | `size:` and `variant:` |
 | `sidebar_item` | One entry of the sidebar | `label:`, `url:`, `icon:`, a Heroicon name, and `active:` |
+| `relative_time` | A time as "3 hours ago", with the date and time on hover | The time. It is in `app/helpers/application_helper.rb`, which Fusion writes |
 
 The options take these values:
 
@@ -739,6 +742,10 @@ The options take these values:
 
 `status_color(Invoice, invoice.status)` colors a badge as the auto views do: it uses the model's [`status_color`](#enums-are-displayed-as-filterable-badges), and falls back to `:info`.
 
+### Stimulus Controllers
+
+Fusion comes with Stimulus controllers. Four are for your own views: `tabs`, `clipboard`, `row-link` and `fit-text`.
+
 Tabs use the `tabs` Stimulus controller, which comes with Fusion. They are an element with `data-controller="tabs"`. It holds a `tab_button` for each tab inside a `role="tablist"` element, and a panel for each tab with `data-tabs-target="panel"` and the class `hidden`, which the controller removes from the open panel. The first button opens the first panel. A panel's id, without `tab-`, names the tab in the URL, so `?tab=line-items` opens that tab:
 
 ```erb
@@ -753,6 +760,35 @@ Tabs use the `tabs` Stimulus controller, which comes with Fusion. They are an el
   <div id="tab-payment-details" data-tabs-target="panel" class="hidden"><%= render "invoices/payment_details", invoice: invoice %></div>
 </div>
 ```
+
+`clipboard` copies its `text` value when its `copy` action runs:
+
+```erb
+<%= button "Copy reference", variant: :ghost, size: :xs, data: { controller: "clipboard",
+      clipboard_text_value: invoice.payment_reference, action: "clipboard#copy" } %>
+```
+
+`row-link` opens its `url` when the element is clicked, as each row of an index does. A click on a link or a button inside the element goes to that link or button instead. The block of `table` writes the rows, so a row of your own table opens its record this way:
+
+```erb
+<%= table columns: [ "Number", "Client" ] do %>
+  <% invoices.each do |invoice| %>
+    <tr class="hover:bg-highlight cursor-pointer" data-controller="row-link"
+        data-row-link-url-value="<%= invoice_path(invoice) %>" data-action="click->row-link#visit">
+      <td><%= invoice.number %></td>
+      <td><%= link_to invoice.client.name, client_path(invoice.client) %></td>
+    </tr>
+  <% end %>
+<% end %>
+```
+
+`fit-text` keeps a line of text on one line, shrinking it until it fits its parent, but never below 10 pixels. Card titles use it:
+
+```erb
+<h2 class="text-2xl font-bold" data-controller="fit-text"><%= invoice.client.name %></h2>
+```
+
+The other controllers come with the auto views and the layout, and your views need nothing from them. `search`, `fusion-global-search` and `nested-new` belong to the auto views. `toast` fades out the flash notice after two and a half seconds. `sidebar` and `navbar-search` belong to the layout; see [Changing the Layout, the Navbar, the Sidebar and the Logo](#changing-the-layout-the-navbar-the-sidebar-and-the-logo).
 
 ## Auto API
 
