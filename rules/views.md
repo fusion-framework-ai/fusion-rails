@@ -42,6 +42,11 @@ Change a color in the theme's variables in `app/assets/tailwind/themes.css`, and
 Change them in `app/views/layouts/auto.html.erb`, `_navbar.html.erb`, `_sidebar.html.erb` and `app/views/shared/_logo.html.erb`. After changing the logo, run `bin/rails fusion_logo:rasterize` so emails show it. (`auto_controller.md › Changing the Layout, the Navbar, the Sidebar and the Logo`, `new_app.md › Styling the Application`)
 
 
+## Show a time ago with `relative_time`
+
+`relative_time(invoice.issued_at)` shows "3 hours ago", with the date and time on hover. Use it rather than `time_ago_in_words` or a JavaScript element. (`auto_controller.md › Auto View Components`)
+
+
 # Views: Rails rules
 
 ## Build interaction with Hotwire, not a JavaScript framework

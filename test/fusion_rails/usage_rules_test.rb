@@ -110,7 +110,7 @@ class UsageRulesTest < ActiveSupport::TestCase
     end
 
     # Words a rule names that are Ruby's, Rails' or an example's, not Fusion's.
-    NOT_FUSION = %w[ CLAUDE update_all api_key approvable_by? role_ ].freeze
+    NOT_FUSION = %w[ CLAUDE update_all api_key approvable_by? role_ issued_at ].freeze
 
     # Every name in backticks in the prose, outside code blocks and citations:
     # snake_case methods and columns, and constants.
