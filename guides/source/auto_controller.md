@@ -932,7 +932,7 @@ json.url invoice_url(invoice)
 
 ### Conditional Requests
 
-A `show` answers with an `ETag` header. A client that sends the value back in `If-None-Match` is answered 304 while nothing has changed. The `ETag` changes when the record, a record it references, or the user changes.
+A `show` answers with an `ETag` header. A client that sends the value back in `If-None-Match` is answered 304 while nothing has changed. The `ETag` changes when the record, a record it references, or the user changes, and when a record is added to or removed from one of its collections.
 
 WARNING: The `ETag` does not change when the template changes. After an edit to `_invoice.json.jbuilder`, a client with an old `ETag` is answered 304 until the record changes.
 

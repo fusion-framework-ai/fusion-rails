@@ -120,7 +120,12 @@ class AutoController < ApplicationController
     # The record and the records it names: a renamed parent changes the page and
     # the body, though not the record's own timestamp. The viewer too: a field
     # policy makes the page theirs, so another viewer's tag must not validate it.
-    fresh_when([ resource, *Auto::Representation.new(resource, controller: self.class).references.values.compact, Current.user ]) if perform_caching || api_request?
+    # And the size of each collection, which the tabs count: a child added or
+    # removed does not touch the record.
+    if perform_caching || api_request?
+      records = [ resource, *Auto::Representation.new(resource, controller: self.class).references.values.compact, Current.user ]
+      fresh_when etag: [ records, collection_sizes ], last_modified: records.compact.filter_map { it.try(:updated_at) }.max
+    end
   end
 
   def new
@@ -225,6 +230,11 @@ class AutoController < ApplicationController
   end
 
   private
+
+  def collection_sizes
+    Auto::ModelIntrospection.collections_on(model, ignoring: self.class.ignore_has_many.map(&:to_sym))
+      .map { |association| resource.public_send(association.name).size }
+  end
 
   def pagination
     @pagination
