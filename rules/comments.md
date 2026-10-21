@@ -6,7 +6,7 @@ paths: app/**, lib/**, test/**, db/**, config/**
 
 ## Comment only what the code cannot say, in as few words as it takes
 
-A comment says why: a constraint, a reason or a trap the code cannot show. Give the cause, not only its effect: someone who has never met the problem must understand it from the comment alone. Keep it to a line or two. Never narrate the code: a comment that restates what the next line does, or walks through the steps, is deleted.
+A comment says why: a constraint, a reason or a trap the code cannot show. Give the cause, not only its effect: someone who has never met the problem must understand it from the comment alone. Keep it to a line or two. Never narrate the code: a comment that restates what the next line does, or walks through the steps, is deleted. In an integration test, the comment before each step names that step of the workflow, as the testing guide asks, and is not narration. (`testing.md › Prioritize Integration Tests`)
 
 ```erb
 <%# Good: says why, which the code cannot %>
