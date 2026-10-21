@@ -9,10 +9,7 @@
   <div class="flex items-center justify-between mb-3">
     <h3 class="font-bold text-lg"><%= display_name_for(association.klass).pluralize %></h3>
     <% if new_path && authorized_to_create?(association.klass) %>
-      <%= link_to new_path, class: "btn btn-primary btn-sm rounded-2xl" do %>
-        <%= render "auto/icons/plus" %>
-        New <%= display_name_for(association.klass).downcase %>
-      <% end %>
+      <%= button "New #{display_name_for(association.klass).downcase}", url: new_path, variant: :primary, size: :sm, icon: "plus" %>
     <% end %>
   </div>
   <% nested_index_path = nested_index_path_for(resource, association) %>

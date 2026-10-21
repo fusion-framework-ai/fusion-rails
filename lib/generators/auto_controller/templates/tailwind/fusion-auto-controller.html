@@ -1402,10 +1402,7 @@ export default class extends Controller {
   <div class="flex items-center justify-between mb-3">
     <h3 class="font-bold text-lg"><%= display_name_for(association.klass).pluralize %></h3>
     <% if new_path && authorized_to_create?(association.klass) %>
-      <%= link_to new_path, class: "btn btn-primary btn-sm rounded-2xl" do %>
-        <%= render "auto/icons/plus" %>
-        New <%= display_name_for(association.klass).downcase %>
-      <% end %>
+      <%= button "New #{display_name_for(association.klass).downcase}", url: new_path, variant: :primary, size: :sm, icon: "plus" %>
     <% end %>
   </div>
   <% nested_index_path = nested_index_path_for(resource, association) %>
@@ -2072,7 +2069,7 @@ icon "cube", size: :lg',
 <div class="w-full max-w-xl mx-auto py-20 text-center">
   <h1 class="font-bold text-2xl mb-2">Not authorized</h1>
   <p class="text-base-content/70 mb-6"><%= @denial_reason %></p>
-  <%= link_to "Back to home", auto_home_path, class: "btn btn-primary rounded-2xl" %>
+  <%= button "Back to home", url: auto_home_path, variant: :primary %>
 </div>
 
 <%# A denial on a turbo_stream request: the 403 status is the whole answer — no
@@ -2123,10 +2120,7 @@ icon "cube", size: :lg',
     <div class="flex items-center justify-between mb-6">
       <h1 class="font-bold text-2xl"><%= resource_name_plural %> <span class="badge badge-sm bg-base-300 text-base-content border-0 ml-1"><%= number_with_delimiter(pagination[:total_count]) %></span></h1>
       <% if auto_action?(:new) && authorized_to_create?(controller_model) %>
-        <%= link_to url_for(action: :new), class: "btn btn-primary btn-sm rounded-2xl" do %>
-          <%= render "auto/icons/plus" %>
-          New <%= resource_name %>
-        <% end %>
+        <%= button "New #{resource_name}", url: url_for(action: :new), variant: :primary, size: :sm, icon: "plus" %>
       <% end %>
     </div>
 
