@@ -34,7 +34,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "fusion-rails", ">= 0.35"
   # Pinned by major: 2.0 moved the registry, tool calls and usages into tables the
   # gem owns and dropped half the acts_as API with no deprecation first (#121).
-  spec.add_dependency "ruby_llm", "~> 2.0"
+  spec.add_dependency "ruby_llm", "~> 2.1"
   # The chat pane is broadcast on the engager's stream; proposals append and
   # remove themselves. Rails apps carry turbo-rails anyway — declaring it keeps
   # the gem honest about calling broadcast_action_to from its models.

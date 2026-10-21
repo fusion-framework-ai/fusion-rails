@@ -1,0 +1,85 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.anthropic.com/v1/messages
+    body:
+      encoding: UTF-8
+      string: '{"model":"claude-opus-5","messages":[{"role":"user","content":[{"type":"text","text":"Who
+        am I?"}]}],"stream":false,"max_tokens":8000,"system":[{"type":"text","text":"You
+        are a grounded assistant.\nYour job is to Help the user.\n\nThe engager is
+        jack@example.com."}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.4
+      X-Api-Key:
+      - "<ANTHROPIC_API_KEY>"
+      Anthropic-Version:
+      - '2023-06-01'
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Wed, 21 Oct 2026 21:41:17 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Anthropic-Ratelimit-Input-Tokens-Limit:
+      - '10000000'
+      Anthropic-Ratelimit-Input-Tokens-Remaining:
+      - '10000000'
+      Anthropic-Ratelimit-Input-Tokens-Reset:
+      - '2026-10-21T21:41:12Z'
+      Anthropic-Ratelimit-Output-Tokens-Limit:
+      - '2000000'
+      Anthropic-Ratelimit-Output-Tokens-Remaining:
+      - '2000000'
+      Anthropic-Ratelimit-Output-Tokens-Reset:
+      - '2026-10-21T21:41:17Z'
+      Anthropic-Ratelimit-Requests-Limit:
+      - '10000'
+      Anthropic-Ratelimit-Requests-Remaining:
+      - '9999'
+      Anthropic-Ratelimit-Requests-Reset:
+      - '2026-10-21T21:41:12Z'
+      Anthropic-Ratelimit-Tokens-Limit:
+      - '12000000'
+      Anthropic-Ratelimit-Tokens-Remaining:
+      - '12000000'
+      Anthropic-Ratelimit-Tokens-Reset:
+      - '2026-10-21T21:41:12Z'
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      Traceresponse:
+      - 00-6ad93178000000001e653e92fe0d9353-16e94573580cd7be-01
+      Anthropic-Workspace-Id:
+      - wrkspc_01AFnu7bLyQjnZnnC4kbJx1o
+      Vary:
+      - Accept-Encoding
+      Content-Security-Policy:
+      - default-src 'none'; frame-ancestors 'none'
+      Server:
+      - cloudflare
+      Cf-Cache-Status:
+      - DYNAMIC
+      X-Robots-Tag:
+      - none
+      Cf-Ray:
+      - a4e36cd15d4aa62f-MAN
+    body:
+      encoding: ASCII-8BIT
+      string: !binary |-
+        eyJtb2RlbCI6ImNsYXVkZS1vcHVzLTUiLCJpZCI6Im1zZ18wMTFDZ0c3SFdhblJLV3ROamtQaEtzNEciLCJ0eXBlIjoibWVzc2FnZSIsInJvbGUiOiJhc3Npc3RhbnQiLCJjb250ZW50IjpbeyJ0eXBlIjoidGhpbmtpbmciLCJ0aGlua2luZyI6IiIsInNpZ25hdHVyZSI6IkNBSVNqQWdLd3dJSUV4Z0NLa0IxTUFmbkxsQW9NM0dPaHdjQWpoMGZsUlNoSHRnbnRLQjVTaWFQaE9reWlTSTBIK3pIaGRFYkVKUUl5TVVlRHZSYllFQ0EvR2lDMFNNNldnSEFYQmQxTWcxamJHRjFaR1V0YjNCMWN5MDFPQUZDQ0hSb2FXNXJhVzVuV2lSbFpqa3lNMlU0WWkxbVlqbGtMVFEzWkRVdE9UaG1PQzAyTldabVlqUXlNVGxsT0RpYUFROEtEV05zWVhWa1pTMXZjSFZ6TFRXb0Fmdmk1TllHd2dFOUNBVVFBQm9QQVZEQ0F0cUtBMDgzQmNrQUJDYXRJQUl5QkJKeHp5VTZCSW5IbVlsQ0JEZ3pJNHBLQkRnekk0cFFBRm9FMlFYaFZtQUNhQUZ3QWRvQllBb1djSEpsWm1sNFgySmxabTl5WlY5aWJHOWphMTkyTVJJZ3BjdXlweE1BRjBWZ0pQTGkrbVo0N0pGM0lMbFA2aU5aWEFQK2sxbStucHdpQURJZ3dzQVR5R3Fja3VJdmxtODloaGQyajR0NlJNa0NyY3dKZS9vZUNZcjdUaDlJQXhJTVhyR2R3TTMwczZnenZhZmVHZ3lWZlpHZVd1dnUzekpTM2NjaU1IaEZMa20yNGZaMjJ0bjdacDFxWlg4cEdBb295UjFGYytyRE9INEoySHltbGZ6WGd0ZDIvZHpFa1lYRkhyV2dKeXIxQk9OMStyTExhZHNGeFBMUzZvbm5SU2ZEclV4NmVNYUk5M3hHYm1UVzhhMGduMUJCL2FYRGVGc0k5dHA1TkVQeURuOWJjMklmVHJZUklkcm5uMWMrQVZWUWFDWmZqa2xTWVFhMFJIN1lsRGMydkhiNStTcHkxQlM2Sjdtd0ZWbVQzK3BYbzhramRDcFdGZFZuYlQ2Q0J0SXZ4TG5NWmVPZ1A4bzZZOE1yUVF3MncrN2ZVVTZvL3lScWpveHJkK2Q3M3YwWXRLMFhSdWk2OWVWdlhJMzc5OTNkUitaUHJObTdaZmIvYVh4RWF2Z2NiU0FDZTJ1TDdDcWlFNDBWRjlBNE9JNG1XN1ZDL2RydHE0N1o3TGFicnhQL0dLN1dEUFNJeGQva2NBMFF3OXRab3h2cVpLQnB5dW5xaTJqYlN6N2xFVlkra3piald1M2haNHFWN1VZREUxKzRSYnMxWlprbEtZRFBiT0NNYzdleUhlOUlXTFEvc0NEWFNIaTZmVkFEUmlFU2JSODBkdmpXRVZZZGduOVNxNEZYSWtGdDdYdnNIT0JTbHJsMkNBNVdtaUtxakp2UzJUQzIzNXVLK1BCWWNqLzMvS1ZaaHpSRzh4OTZqbTJGWFRwckNLOTNaOGZmSXR2L1VLNzJwZnBvR29FWlljS0RtRTZXdWhjTVhFa0tBMGF4bGpHcmRmSjhSUFdGTm5Na0IyakN2dmE5SFQ1SncycXIyUE9TK0trc2VPZllvdWJqeTVmb3pBWkw0S2pMUXBlYmRkSlBPdGRvNWd0bVN2MUdISzBENnhkL1ZvdVhrMElTd0FFWnE5MTN3TGRZNkZqTFZZck0vV0JwbmhSRVZiVzRZeElXNFBBVFVKSHRCTnlDanRFVXVTZDdZUTkrOURYRjFsbGtPSGZQSVdNaGdlT2dqclZpSTRqdkpKUGRYNGxFUmdRZkkyaDlxc3dkazZRQ3hlQ2ZjbWZZbUlmMUNWS0ZRZFhldU5RN3dzSVhic1BtMFBERjJwQ0FHblo3dmhnWVExcGgxdlVEaU0zMUpjTEtVM0JoRWN6SzRwMnZhOHdrRy8rZE02RGJueXZrMWNuc0xrVS9mRGVPY0dQNXRKVjRsWXd5R0FFPSJ9LHsidHlwZSI6InRleHQiLCJ0ZXh0IjoiQWxsIEkgaGF2ZSB0byBnbyBvbiBpcyB0aGUgaWRlbnRpZmllciBhdHRhY2hlZCB0byB0aGlzIGNvbnZlcnNhdGlvbjogeW91J3JlIGNvbWluZyB0aHJvdWdoIGFzICoqamFja0BleGFtcGxlLmNvbSoqLlxuXG5UaGF0J3MgZ2VudWluZWx5IHRoZSBleHRlbnQgb2YgaXQg4oCUIEkgZG9uJ3QgaGF2ZSBhIHByb2ZpbGUsIGFjY291bnQgaGlzdG9yeSwgb3IgYW55IHBlcnNvbmFsIGRldGFpbHMgYmV5b25kIHRoYXQgYWRkcmVzcywgYW5kIEkgaGF2ZSBubyB3YXkgdG8gdmVyaWZ5IHRoYXQgaXQgYmVsb25ncyB0byB0aGUgcGVyc29uIHR5cGluZy4gSWYgeW91IHRlbGwgbWUgbW9yZSBhYm91dCB3aG8geW91IGFyZSBvciB3aGF0IHlvdSdyZSB3b3JraW5nIG9uLCBJJ2xsIHVzZSBpdCBmb3IgdGhlIHJlc3Qgb2Ygb3VyIGNvbnZlcnNhdGlvbi4ifV0sImNvbnRhaW5lciI6bnVsbCwic3RvcF9yZWFzb24iOiJlbmRfdHVybiIsInN0b3Bfc2VxdWVuY2UiOm51bGwsInN0b3BfZGV0YWlscyI6bnVsbCwidXNhZ2UiOnsiaW5wdXRfdG9rZW5zIjo0NSwiY2FjaGVfY3JlYXRpb25faW5wdXRfdG9rZW5zIjowLCJjYWNoZV9yZWFkX2lucHV0X3Rva2VucyI6MCwiY2FjaGVfY3JlYXRpb24iOnsiZXBoZW1lcmFsXzVtX2lucHV0X3Rva2VucyI6MCwiZXBoZW1lcmFsXzFoX2lucHV0X3Rva2VucyI6MH0sIm91dHB1dF90b2tlbnMiOjMwNywib3V0cHV0X3Rva2Vuc19kZXRhaWxzIjp7InRoaW5raW5nX3Rva2VucyI6MTg1fSwic2VydmljZV90aWVyIjoic3RhbmRhcmQiLCJpbmZlcmVuY2VfZ2VvIjoiZ2xvYmFsIiwic3BlZWQiOiJzdGFuZGFyZCJ9LCJkaWFnbm9zdGljcyI6bnVsbH0=
+  recorded_at: Wed, 21 Oct 2026 21:41:17 GMT
+recorded_with: VCR 6.4.0

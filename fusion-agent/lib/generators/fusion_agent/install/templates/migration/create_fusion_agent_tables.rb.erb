@@ -28,6 +28,7 @@ class CreateFusionAgentTables < ActiveRecord::Migration[<%= ActiveRecord::Migrat
       t.string :role, null: false
       t.text :content
       t.boolean :cache_until_here, null: false, default: false
+      t.string :cache_ttl
       t.text :thinking_text
       t.text :thinking_signature
       t.json :citations

@@ -21,7 +21,7 @@ class DunningLetterAgent < ApplicationAgent
   has_job "write the reminder letter for an overdue invoice"
   additionally "Quote the invoice number, the amount due and the due date."
   expects_output "ONLY the finished letter, in markdown, with no preamble."
-  uses_model "claude-opus-5"
+  uses_model "claude-opus-5-5"
   max_tokens_per_turn 32_000
   output_edited_by HouseStyleEditorAgent
 end
@@ -41,7 +41,7 @@ Three class methods add text from the record:
 
 #### Setting the Default Model
 
-When an agent does not name its model with `uses_model`, it uses the application's default model, `claude-opus-5`. To use another model by default, set the `DEFAULT_AGENT_MODEL` environment variable: in `.env` in development, and on the server in production.
+When an agent does not name its model with `uses_model`, it uses the application's default model, `claude-opus-5-5`. To use another model by default, set the `DEFAULT_AGENT_MODEL` environment variable: in `.env` in development, and on the server in production.
 
 ```bash
 # .env

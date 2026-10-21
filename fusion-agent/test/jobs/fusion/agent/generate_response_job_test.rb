@@ -22,7 +22,7 @@ class Fusion::Agent::GenerateResponseJobTest < ActiveJob::TestCase
   end
 
   test "a turn that raises is recorded on the engagement as a failure, and the job is discarded" do
-    engagement = users(:jack).engage_agent!(BrokenOpeningAgent,
+    engagement = users(:craig).engage_agent!(BrokenOpeningAgent,
       opening_with_tool_call: BrokenOpeningAgent.tool_names.first)
 
     assert_nothing_raised { Fusion::Agent::GenerateResponseJob.perform_now(engagement) }
@@ -33,7 +33,7 @@ class Fusion::Agent::GenerateResponseJobTest < ActiveJob::TestCase
   end
 
   test "an engagement destroyed before the job runs has nowhere to record, and the job still ends quietly" do
-    engagement = users(:jack).engage_agent!(ChatAgent)
+    engagement = users(:craig).engage_agent!(ChatAgent)
     Fusion::Agent::GenerateResponseJob.perform_later(engagement)
     engagement.destroy
 
@@ -41,7 +41,7 @@ class Fusion::Agent::GenerateResponseJobTest < ActiveJob::TestCase
   end
 
   test "turns of one engagement serialize on the engagement by default" do
-    engagement = users(:jack).engage_agent!(ChatAgent)
+    engagement = users(:craig).engage_agent!(ChatAgent)
 
     key = Fusion::Agent::GenerateResponseJob.new(engagement).concurrency_key
 
@@ -49,7 +49,7 @@ class Fusion::Agent::GenerateResponseJobTest < ActiveJob::TestCase
   end
 
   test "an agent that limits concurrency serializes all its turns under its own key" do
-    engagement = users(:jack).engage_agent!(SerializedAgent)
+    engagement = users(:craig).engage_agent!(SerializedAgent)
 
     key = Fusion::Agent::GenerateResponseJob.new(engagement).concurrency_key
 

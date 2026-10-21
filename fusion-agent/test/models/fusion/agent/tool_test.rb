@@ -7,7 +7,7 @@ class Fusion::Agent::ToolTest < ActiveSupport::TestCase
     def execute(location:) = { location: location }
   end
 
-  setup { @engager = users(:jack) }
+  setup { @engager = users(:craig) }
 
   test "exposes the injected engager" do
     assert_equal @engager, GetWeatherForecast.new(@engager).engager

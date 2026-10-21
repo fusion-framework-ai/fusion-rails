@@ -18,7 +18,7 @@ class Fusion::Agent::EngagableTest < ActiveSupport::TestCase
   end
 
   setup do
-    @engager = users(:jack)
+    @engager = users(:craig)
   end
 
   test "engaging without a message records the engagement and enqueues nothing" do

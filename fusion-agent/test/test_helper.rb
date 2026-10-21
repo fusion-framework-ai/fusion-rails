@@ -38,13 +38,13 @@ class HarnessApp < Rails::Application
     "test" => { "service" => "Disk", "root" => File.join(Dir.tmpdir, "fusion_agent_storage") }
   }
 
-  config.fusion_agent.default_model = "claude-opus-5"
+  config.fusion_agent.default_model = "claude-opus-5-5"
 end
 
 # Dummy keys pass provider config checks; VCR handles the real HTTP, and a real
 # key still wins when recording.
 RubyLLM.configure do |config|
-  config.default_model = "claude-opus-5"
+  config.default_model = "claude-opus-5-5"
   config.anthropic_api_key = ENV.fetch("ANTHROPIC_API_KEY", "test")
   config.openai_api_key = ENV.fetch("OPENAI_API_KEY", "test")
   config.gemini_api_key = ENV.fetch("GEMINI_API_KEY", "test")

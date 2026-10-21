@@ -22,7 +22,7 @@ class AgentTest < ActiveSupport::TestCase
     assert_equal "You are a helpful agent", EmptyAgent.role
     assert_equal "Help the user", EmptyAgent.job
     assert_nil EmptyAgent.model
-    assert_nil EmptyAgent.context_for(users(:jack))
+    assert_nil EmptyAgent.context_for(users(:craig))
   end
 
   class ForecastReportAgent < Fusion::Agent::Base
@@ -50,7 +50,7 @@ class AgentTest < ActiveSupport::TestCase
   end
 
   test "tools_for instantiates registered tools with the engager" do
-    engager = users(:jack)
+    engager = users(:craig)
     tools = WeatherAgent.tools_for(engager)
 
     assert_equal 1, tools.size
@@ -180,7 +180,7 @@ class AgentTest < ActiveSupport::TestCase
     assert_operator composed, :<, RubyLLM::Agent
     assert_same composed, ConfiguredAgent.ruby_llm_agent
 
-    engagement = users(:jack).engage_agent!(ConfiguredAgent)
+    engagement = users(:craig).engage_agent!(ConfiguredAgent)
     engagement.send(:apply_agent)
     chat = engagement.to_llm
 
@@ -194,7 +194,7 @@ class AgentTest < ActiveSupport::TestCase
     assert_equal :low, chat.thinking[:effort]
     assert_equal [ "claude-sonnet-5" ], chat.fallbacks.map(&:id)
     assert_includes engagement.messages.where(role: :system).sole.content,
-      "The engager is #{users(:jack).email_address}."
+      "The engager is #{users(:craig).email_address}."
   end
 
   test "a declaration RubyLLM refuses fails at class load, not on the first turn" do
@@ -207,7 +207,7 @@ class AgentTest < ActiveSupport::TestCase
 
   test "searching the web is read when the turn is composed, not when the class was" do
     agent = Class.new(Fusion::Agent::Base) { has_role "You will search later" }
-    engagement = users(:jack).engage_agent!(EmptyAgent)
+    engagement = users(:craig).engage_agent!(EmptyAgent)
     agent.ruby_llm_agent
     agent.searches_the_web
 
@@ -218,7 +218,7 @@ class AgentTest < ActiveSupport::TestCase
 
   test "the output budget is read on every turn, so the app's default can change at runtime" do
     was = Fusion::Agent.default_output_token_limit
-    engagement = users(:jack).engage_agent!(EmptyAgent)
+    engagement = users(:craig).engage_agent!(EmptyAgent)
     engagement.send(:apply_agent)
     assert_equal was, engagement.to_llm.max_output_tokens
 
@@ -230,7 +230,7 @@ class AgentTest < ActiveSupport::TestCase
   end
 
   test "an agent declaring nothing optional composes an agent that declares nothing optional" do
-    engagement = users(:jack).engage_agent!(EmptyAgent)
+    engagement = users(:craig).engage_agent!(EmptyAgent)
     engagement.send(:apply_agent)
     chat = engagement.to_llm
 

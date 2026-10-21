@@ -5,7 +5,7 @@ class Fusion::Agent::Engagement::ChangeProposalTest < ActiveSupport::TestCase
   include Turbo::Broadcastable::TestHelper
 
   setup do
-    @user = users(:priya)
+    @user = users(:barret)
     @conversation = @user.start_conversation!
     @proposal = propose_new_person
   end

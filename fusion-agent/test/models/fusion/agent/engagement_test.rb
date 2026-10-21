@@ -68,7 +68,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
     def self.opening_message_for(_engager) = "What brings you here?"
   end
 
-  setup { @engager = users(:jack) }
+  setup { @engager = users(:craig) }
 
   test "the agent calls the weather tool and answers the user with its result" do
     VCR.use_cassette("agent/weather_tool_call") do
@@ -433,7 +433,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
   # The clearing the pane depends on: nothing marks a failure resolved, it simply stops
   # being the last thing that happened.
   test "a failed turn stops trailing once a reply lands after it" do
-    conversation = users(:jack).start_conversation!
+    conversation = users(:craig).start_conversation!
     conversation.ask_later("Hello")
     conversation.record_failure(RuntimeError.new("boom"))
 
@@ -448,14 +448,14 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
   # has no visible message until the reply lands — and that is when silence is least
   # explicable, so the failure has to date from the engagement itself.
   test "a turn that breaks before anyone has spoken still trails" do
-    conversation = users(:jack).start_conversation!
+    conversation = users(:craig).start_conversation!
     conversation.record_failure(RuntimeError.new("boom"))
 
     assert conversation.failed_turn
   end
 
   test "retrying a failure stands the error down and asks for the turn again" do
-    conversation = users(:jack).start_conversation!
+    conversation = users(:craig).start_conversation!
     conversation.ask_later("Hello")
     conversation.record_failure(RuntimeError.new("boom"))
 
@@ -472,7 +472,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
   end
 
   test "failed? holds while a failed turn trails, and not after a retry or a reply" do
-    conversation = users(:jack).start_conversation!
+    conversation = users(:craig).start_conversation!
     conversation.ask_later("Hello")
     assert_not conversation.failed?
 
@@ -488,7 +488,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
   end
 
   test "a human-facing turn that ends without visible text is a failed turn, not a hung spinner" do
-    conversation = users(:jack).start_conversation!
+    conversation = users(:craig).start_conversation!
     conversation.ask_later("Change his telephone number")
 
     # The model replies with nothing the pane can show (e.g. a tool-call-only turn).
@@ -497,7 +497,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
   end
 
   test "a failed empty turn destroys its empty reply so later turns aren't poisoned" do
-    conversation = users(:jack).start_conversation!
+    conversation = users(:craig).start_conversation!
     conversation.ask_later("Change his telephone number")
 
     # The model's turn lands only an empty assistant row. Left in place, every later
@@ -513,7 +513,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
   # strip, the publish gate) — read off the ledger, so it cannot lag behind a
   # broadcast the way the timestamp heuristic it replaced did.
   test "current_activity walks the pipeline: thinking, drafting, polishing, settled" do
-    conversation = users(:jack).start_conversation!
+    conversation = users(:craig).start_conversation!
     assert_nil conversation.current_activity
 
     conversation.ask_later("Hello")
@@ -536,7 +536,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
   end
 
   test "a pending tool call reports researching, over thinking" do
-    conversation = users(:jack).start_conversation!
+    conversation = users(:craig).start_conversation!
     conversation.ask_later("Yes — look it up")
     request = conversation.messages.create!(role: :assistant)
     call = request.ruby_llm_tool_calls.create!(tool_call_id: "call_r", name: "research", arguments: {})
@@ -551,7 +551,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
   # a failure — its silence must expire, or the pane says "Polishing…" forever. And
   # a recorded failure is an ending: fallbacks take over, nothing is still running.
   test "orphaned and failed work stops counting as activity" do
-    conversation = users(:jack).start_conversation!
+    conversation = users(:craig).start_conversation!
     conversation.messages.create!(role: :user, content: "Hello")
     conversation.messages.create!(role: :assistant, content: "A reply.")
 
@@ -602,11 +602,11 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
   # A typo in the offered list is a warning, not every engagement failing.
   test "an offered model the catalogue lacks is skipped, and the rest still seed" do
     was = Fusion::Agent.models
-    Fusion::Agent.models = %w[claude-opus-5 claude-not-a-model]
+    Fusion::Agent.models = %w[claude-opus-5-5 claude-not-a-model]
     RubyLLM::ActiveRecord::Model.delete_all
 
     assert_nothing_raised { @engager.engage_agent!(TerseAgent) }
-    assert_equal [ "claude-opus-5" ], RubyLLM::ActiveRecord::Model.pluck(:model_id)
+    assert_equal [ "claude-opus-5-5" ], RubyLLM::ActiveRecord::Model.pluck(:model_id)
   ensure
     Fusion::Agent.models = was
   end
@@ -652,7 +652,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
   # nothing answers; once the person has spoken again it is a dead turn's, and every
   # completion would be refused for it.
   test "the next turn sweeps a dead turn's unanswered tool call, and the results that did land, before it completes" do
-    conversation = users(:jack).start_conversation!
+    conversation = users(:craig).start_conversation!
     conversation.ask_later("Look it up")
     dead = conversation.messages.create!(role: :assistant, content: "")
     landed = dead.ruby_llm_tool_calls.create!(tool_call_id: "call_landed", name: "research", arguments: {})
@@ -671,7 +671,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
 
   # Unanswered is not dead: a request newer than the person's words is this turn's own.
   test "this turn's own unanswered tool call is not swept" do
-    conversation = users(:jack).start_conversation!
+    conversation = users(:craig).start_conversation!
     conversation.ask_later("Look it up")
     live = conversation.messages.create!(role: :assistant, content: "")
     live.ruby_llm_tool_calls.create!(tool_call_id: "call_live", name: "research", arguments: {})
@@ -687,7 +687,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
   # centre's total is those rows across its engagements.
   test "a cost centre's spend is read off RubyLLM's usage rows" do
     engagement = @engager.engage_agent!(TerseAgent)
-    other = users(:priya).engage_agent!(TerseAgent)
+    other = users(:barret).engage_agent!(TerseAgent)
     [ engagement, other ].each do |chat|
       RubyLLM::ActiveRecord::Usage.create!(chat: chat, operation: "chat", status: "succeeded",
         provider: "anthropic", model: "claude-opus-5", input_tokens: 1_000, output_tokens: 200,
@@ -732,7 +732,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
   # by definition — so it is judged, and a miss is regenerated once, before anyone
   # sees it.
   test "a first reply that ignored the person is judged and regenerated once" do
-    conversation = users(:jack).start_conversation!
+    conversation = users(:craig).start_conversation!
     conversation.ask_later("Our kennels double-books every peak week")
     conversation.instance_variable_set(:@canned, [
       "I'm ready to listen. Tell me about your product.",
@@ -773,7 +773,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
   end
 
   test "a responsive first reply stands" do
-    conversation = users(:jack).start_conversation!
+    conversation = users(:craig).start_conversation!
     conversation.ask_later("Our kennels double-books every peak week")
     def conversation.complete = messages.create!(role: :assistant, content: "So the diary double-books. Right?")
     def conversation.first_reply_verdict(*) = "yes"
@@ -786,7 +786,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
   # Later turns have conversational context, which makes the lost-thread failure
   # vanish — and judging every turn would tax every exchange for a first-turn fault.
   test "only the first reply is judged" do
-    conversation = users(:jack).start_conversation!
+    conversation = users(:craig).start_conversation!
     conversation.messages.create!(role: :user, content: "Earlier question")
     conversation.messages.create!(role: :assistant, content: "Earlier answer")
     conversation.ask_later("A follow-up")
@@ -800,7 +800,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
 
   # Tools have side effects a regenerated turn would run twice.
   test "a tool-bearing first reply is never retried" do
-    conversation = users(:jack).start_conversation!
+    conversation = users(:craig).start_conversation!
     conversation.ask_later("Hello")
     def conversation.complete
       request = messages.create!(role: :assistant, content: "Checking the register now.")
@@ -815,7 +815,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
   end
 
   test "an empty completion after a visible tool-call reply is swept, not kept" do
-    conversation = users(:jack).start_conversation!
+    conversation = users(:craig).start_conversation!
     conversation.ask_later("That's all I have")
 
     # The concluding shape: sign-off text riding the tool-call message, then an empty

@@ -8,7 +8,7 @@ class Fusion::Agent::Engagement::ConversationRenderingTest < ActiveSupport::Test
   include Turbo::Broadcastable::TestHelper
 
   setup do
-    @user = users(:priya)
+    @user = users(:barret)
     @conversation = @user.start_conversation!
   end
 
