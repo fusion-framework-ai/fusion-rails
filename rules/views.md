@@ -47,6 +47,18 @@ Change them in `app/views/layouts/auto.html.erb`, `_navbar.html.erb`, `_sidebar.
 `relative_time(invoice.issued_at)` shows "3 hours ago", with the date and time on hover. Use it rather than `time_ago_in_words` or a JavaScript element. (`auto_controller.md › Auto View Components`)
 
 
+## Render markdown with `markdown_to_html`, never `raw`
+
+When a text is markdown, such as an agent's reply, render it with `markdown_to_html`. It removes raw HTML and keeps only safe links, so never pass the text to `raw`, `html_safe` or `simple_format`. (`auto_controller.md › Auto View Components`)
+
+```erb
+<%# Good %>
+<div class="prose"><%= markdown_to_html(invoice.summary) %></div>
+
+<%# BAD, DO NOT DO THIS %>
+<div class="prose"><%= raw invoice.summary %></div>
+```
+
 # Views: Rails rules
 
 ## Build interaction with Hotwire, not a JavaScript framework
@@ -68,4 +80,16 @@ A view renders. A calculation or a decision is a model method; formatting is a h
 
 <%# BAD, DO NOT DO THIS %>
 <%= invoice.line_items.sum { |item| item.price_amount * (1 + item.tax_rate) } %>
+```
+
+## Build HTML with tag helpers, and never mark text safe that you did not write
+
+Build markup with `tag` and `content_tag`, which escape what they are given. Call `html_safe` only on a string you wrote yourself. ([Rails API: ActionView::Helpers::TagHelper](https://api.rubyonrails.org/classes/ActionView/Helpers/TagHelper.html); [Rails API: ActiveSupport::SafeBuffer](https://api.rubyonrails.org/classes/ActiveSupport/SafeBuffer.html))
+
+```ruby
+# Good
+tag.span(client.name, class: "font-medium")
+
+# BAD, DO NOT DO THIS
+"<span class=\"font-medium\">#{client.name}</span>".html_safe
 ```

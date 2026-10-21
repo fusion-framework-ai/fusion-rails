@@ -219,7 +219,7 @@ add_index :invoices, :number, unique: true
 
 ## A fixed set of values is an enum, validated
 
-Declare an enum with `validate: true`, so an unknown value is a validation error rather than an exception. ([Rails API: ActiveRecord::Enum](https://api.rubyonrails.org/classes/ActiveRecord/Enum.html))
+Declare an enum with `validate: true`, so an unknown value is a validation error rather than an exception. Ask the enum with its predicate, `invoice.issued?`, not `invoice.status == "issued"`. ([Rails API: ActiveRecord::Enum](https://api.rubyonrails.org/classes/ActiveRecord/Enum.html))
 
 ```ruby
 # Good
@@ -272,3 +272,35 @@ after_save { update(number: number.upcase) }
 after_create { InvoiceMailer.with(invoice: self).issued.deliver_later }
 ```
 
+## Touch the parent when its page or index row shows its children
+
+When a parent's page or index row shows a count or a total of its children, declare the child's `belongs_to` with `touch: true`. A change to a child then updates the parent's `updated_at`, which the parent's cached row and `ETag` are keyed on. Do not touch a parent that shows nothing of its children. ([Rails Guides: Active Record Associations, "touch"](https://guides.rubyonrails.org/association_basics.html#touch))
+
+```ruby
+# Good
+belongs_to :invoice, counter_cache: true, touch: true
+```
+
+## Read one column of a relation with `pluck`
+
+On a relation, read the values of one column with `pluck`, which selects only that column. ([Rails Guides: Active Record Query Interface, "pluck"](https://guides.rubyonrails.org/active_record_querying.html#pluck))
+
+```ruby
+# Good
+invoice.line_items.pluck(:description)
+
+# BAD, DO NOT DO THIS
+invoice.line_items.map(&:description)
+```
+
+## Forward an attribute with `delegate`
+
+To expose an associated record's attribute, declare `delegate`. Never write a method that only calls the association. ([Rails API: Module#delegate](https://api.rubyonrails.org/classes/Module.html#method-i-delegate))
+
+```ruby
+# Good
+delegate :name, to: :client, prefix: true
+
+# BAD, DO NOT DO THIS
+def client_name = client.name
+```

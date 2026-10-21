@@ -130,3 +130,15 @@ resources :clients do
   end
 end
 ```
+
+## In a controller of your own, permit parameters with `params.expect`
+
+In a controller you write yourself, read a form's parameters with `params.expect`. ([Rails Guides: Action Controller Overview, "expect"](https://guides.rubyonrails.org/action_controller_overview.html#expect))
+
+```ruby
+# Good
+params.expect(approval: [ :note ])
+
+# BAD, DO NOT DO THIS
+params.require(:approval).permit(:note)
+```

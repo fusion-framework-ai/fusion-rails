@@ -697,6 +697,7 @@ The auto views are built from a set of view helpers. Build your own views, and t
 | `icon` | A [Heroicon](https://heroicons.com), in the text color of its parent | `size:` and `variant:` |
 | `sidebar_item` | One entry of the sidebar | `label:`, `url:`, `icon:`, a Heroicon name, and `active:` |
 | `relative_time` | A time as "3 hours ago", with the date and time on hover | The time. It is in `app/helpers/application_helper.rb`, which Fusion writes |
+| `markdown_to_html` | Markdown as HTML. Raw HTML in the text is removed, and only safe links are kept | The text |
 
 The options take these values:
 
@@ -741,6 +742,8 @@ The options take these values:
 ```
 
 `status_color(Invoice, invoice.status)` colors a badge as the auto views do: it uses the model's [`status_color`](#enums-are-displayed-as-filterable-badges), and falls back to `:info`.
+
+In development, `/design_system` shows the theme's colors and most of these helpers, with the code and the options of each, in any of the themes.
 
 ### Stimulus Controllers
 

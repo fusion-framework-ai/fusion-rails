@@ -43,6 +43,23 @@ assert_policy_consistent Invoice, :visible_to, users: User.all, records: Invoice
 Wrap a test that calls a provider in `VCR.use_cassette`. It records once with a real key and replays after that. Keys are kept out of cassettes for you. (`testing.md › Record HTTP Interactions with VCR`, `› Keep Secrets Out of Cassettes`)
 
 
+## Assert where a request redirects, and follow it when the workflow continues there
+
+Assert where a request redirects with `assert_redirected_to`. When the workflow continues on that page, call `follow_redirect!` and assert what it shows. (`testing.md › Prioritize Integration Tests`)
+
+## Test a refusal over HTTP
+
+When a role may not do something, make the request as that role and assert `:forbidden`, and assert that the page offers no button for it. A nested controller whose `parent_scope:` excludes the parent answers 404, not 403. (`users_and_access_control.md › Custom Policy Permissions`, `auto_controller.md › Restricting a Nested Controller by Its Parent's State`)
+
+```ruby
+# Good
+sign_in_as :jack
+get invoice_path(invoice)
+assert_no_submit_button to: invoice_approvals_path(invoice)
+post invoice_approvals_path(invoice), params: { approval: { note: "Agreed." } }
+assert_response :forbidden
+```
+
 # Testing: Rails rules
 
 ## Minitest with fixtures
@@ -59,4 +76,20 @@ end
 it "cannot be edited" do
   invoice = create(:invoice, :issued)
 end
+```
+
+## In a system test, wait with Capybara's matchers, never with `sleep`
+
+Assert what the page shows with Capybara's matchers, which wait for it. Read the database only after the page shows the change. Never call `sleep`. ([Capybara: "Asynchronous JavaScript (Ajax and friends)"](https://github.com/teamcapybara/capybara#asynchronous-javascript-ajax-and-friends))
+
+```ruby
+# Good
+click_on "Approve"
+assert_text "Approved"
+assert invoice.reload.approved?
+
+# BAD, DO NOT DO THIS
+click_on "Approve"
+sleep 1
+assert invoice.reload.approved?
 ```
