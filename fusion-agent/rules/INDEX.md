@@ -1,0 +1,1 @@
+- **Agents, tools and conversations** (`app/agents/`, `app/models/`, `app/views/`, `app/jobs/`): `.claude/rules/fusion-agent/agents.md`

@@ -1,0 +1,102 @@
+---
+paths: app/agents/**, app/models/**, app/views/**, app/jobs/**
+---
+
+# Agents: Fusion rules
+
+## An agent is a declared class; never call a model provider directly
+
+An agent is a class in `app/agents/` that inherits from `ApplicationAgent`. Its declarations write the prompt and choose the model. Never call `RubyLLM.chat` or a provider's API from application code: an agent's turns run in jobs, record every message, and keep their spend. (`agent.md › Declaring an Agent`)
+
+```ruby
+# Good
+class SummaryAgent < ApplicationAgent
+  has_role "You are an editor"
+  has_job "summarize an invoice in one sentence, from its details and its line items"
+  uses_auto_tool :show_invoice
+end
+
+# BAD, DO NOT DO THIS
+summary = RubyLLM.chat.ask("Summarize invoice #{invoice.id}").content
+```
+
+## A record engages the agent, and keeps the result in `after_agent_turn`
+
+The record includes `Fusion::Agent::Engagable` and calls `engage_agent!`. The turn runs in a job; the record lands what it needs from the reply in `after_agent_turn`. Pass `and_await_response: true` only when the caller must have the reply before it returns. (`agent.md › Engaging an Agent`)
+
+```ruby
+# Good
+class Invoice < ApplicationRecord
+  include Fusion::Agent::Engagable
+
+  def request_summary! = engage_agent!(SummaryAgent, with_message: "Summarize invoice #{id}.")
+
+  def after_agent_turn(engagement)
+    update!(summary: engagement.agent_output)
+  end
+end
+```
+
+## A turn can fail; check for it
+
+A failed turn raises nothing: `agent_response` is `nil` and `failed?` is true. Read the reply with `&.`, and check `failed?` where a failure matters. (`agent.md › Failed Turns`)
+
+```ruby
+# Good
+engagement = engage_agent!(ApprovalReviewAgent, with_message: "Review #{number}.", and_await_response: true)
+raise AgentFailure.new(engagement.failed_turn) if engagement.failed?
+```
+
+## Ask for structure with a schema, never by parsing prose
+
+When code reads the reply, declare `answers_with_schema` and read `agent_response.parsed`. (`agent.md › Shaping the Reply`)
+
+```ruby
+# Good
+answers_with_schema({ type: "object", required: %w[verdict],
+  properties: { verdict: { type: "string", enum: %w[approve revise] } } })
+
+# BAD, DO NOT DO THIS
+verdict = engagement.agent_response.content[/approve|revise/]
+```
+
+## An agent reaches records only through the tools it declares, as the user
+
+Grant record tools on the engager with `provides_agent_tool_crud_access_to`, and declare each one the agent uses with `uses_auto_tool`. The tools go through each model's policy, so the agent sees and drafts only what its user may. Never write a tool that reads past the policy. (`agent.md › Auto CRUD Tools`)
+
+```ruby
+# Good
+provides_agent_tool_crud_access_to :invoices, only: [ :index, :show ]
+
+# BAD, DO NOT DO THIS
+uses_auto_tool :all_invoices, "Every invoice"
+def all_invoices = Invoice.all.as_json
+```
+
+## A model the agent drafts needs a top-level auto controller
+
+Auto CRUD tools draft through a model's top-level auto controller. If the model has only nested ones, add a top-level one with `sidebar: false`, and enforce the parent's rules in the model. (`agent.md › Auto CRUD Tools Need a Top-Level Auto Controller`)
+
+## A tool of your own is a model method or a `Fusion::Agent::Tool`
+
+Expose a method of the engager with `uses_auto_tool`, a description and its parameters. Write a `Fusion::Agent::Tool` subclass, in `app/agents/tools/`, only when agents with different engagers share the tool. (`agent.md › Exposing Methods as Tools`, `› Standalone Custom Tools`)
+
+## A conversation on a page is `Fusion::Agent::Conversational`
+
+Give a record a conversation with `include Fusion::Agent::Conversational` and `converses_with`. For the signed-in user's assistant, run `bin/rails generate fusion_agent:session_chat`. Do not build a chat. (`agent.md › Adding a General Conversation`, `› Attaching a Conversation to a Record`)
+
+## Spend is already kept
+
+Every provider request stores its tokens and price. Read them with `Fusion::Agent::Engagement.spend_for`. Do not count tokens yourself. (`agent.md › Spend`)
+
+## Show an agent's progress from `current_activity`
+
+While `agents_working?` is true, show `engagement.current_activity`, in the words `agent_activity_message` or `agent_activity_label` give. Never work out what the agent is doing from timestamps or messages: they report a reply finished while its editor is still rewriting it. (`agent.md › Showing That an Agent Is Working`)
+
+## Hide what the agent is still writing
+
+While `agents_working?` is true, hide any button that acts on the agent's reply, such as Publish. Hide it rather than disable it, because the working message already says why it is gone. (`agent.md › Showing That an Agent Is Working`)
+
+## Time a working state with the working classes
+
+Use `working-overlay`, `working-late` and `working-pulse` to time a working state. Never write a timer in JavaScript. (`agent.md › Showing That an Agent Is Working`)

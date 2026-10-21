@@ -159,7 +159,8 @@ class InstallGeneratorTest < Rails::Generators::TestCase
   test "brings the skills and usage rules with it, in process" do
     run_generator
 
-    assert_file ".claude/rules/fusion-rails.md"
+    assert_file ".claude/rules/fusion-rails.md", %r{\.claude/rules/fusion-agent/agents\.md}
+    assert_file ".claude/rules/fusion-agent/agents.md"
     assert_file ".claude/.fusion-skills-manifest.json"
   end
 

@@ -10,7 +10,8 @@ require "prism"
 # against its guide when it is written.
 class UsageRulesTest < ActiveSupport::TestCase
   ROOT = File.expand_path("../..", __dir__)
-  RULES = File.join(ROOT, "rules")
+  # Each gem's rules folder, by the name the installer copies it under.
+  RULE_SETS = { "fusion-rails" => File.join(ROOT, "rules"), "fusion-agent" => File.join(ROOT, "fusion-agent/rules") }.freeze
   GUIDES = [ File.join(ROOT, "guides/source"), File.join(ROOT, "fusion-agent/guides") ].freeze
   SPECIAL = %w[ INDEX.md PRECEDENCE.md ].freeze
 
@@ -26,9 +27,12 @@ class UsageRulesTest < ActiveSupport::TestCase
     end
   end
 
-  test "the index names every topic, and every topic it names exists" do
-    named = File.read(File.join(RULES, "INDEX.md")).scan(%r{\.claude/rules/fusion-rails/([\w-]+\.md)}).flatten
-    assert_equal topics.map { |topic| File.basename(topic) }.sort, named.sort
+  test "each gem's index names every topic, and every topic it names exists" do
+    RULE_SETS.each do |gem_name, folder|
+      named = File.read(File.join(folder, "INDEX.md")).scan(%r{\.claude/rules/#{gem_name}/([\w-]+\.md)}).flatten
+      in_folder = topics.select { |topic| File.dirname(topic) == folder }.map { |topic| File.basename(topic) }
+      assert_equal in_folder.sort, named.sort, "#{gem_name}'s INDEX.md"
+    end
   end
 
   test "every guide section a rule cites exists" do
@@ -71,7 +75,7 @@ class UsageRulesTest < ActiveSupport::TestCase
   end
 
   private
-    def rule_files = Dir.glob(File.join(RULES, "*.md")).sort
+    def rule_files = RULE_SETS.values.flat_map { |folder| Dir.glob(File.join(folder, "*.md")) }.sort
 
     # A topic holds Fusion's rules, then Rails', under a heading that says so.
     RAILS_HEADING = /^# .*Rails rules$/

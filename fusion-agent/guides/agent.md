@@ -317,26 +317,26 @@ In `execute`, `engager` is the record that engaged the agent.
 
 ## Conversations
 
-A conversation is an engagement with a person in it, shown on the record's page.
+A conversation is a multi-turn engagement driven by a user. A general conversation is attached to the user and driven from the session. A context-specific conversation is attached to a specific record, such as a story, and driven from that record's page.
 
-### Conversing with an Agent on a Record's Page
+### Adding a General Conversation
 
-`Fusion::Agent::Conversational` gives a record a conversation with one agent, shown on a page. The session chat is the common case: each signed-in user converses with an assistant that finds and drafts the application's records. One generator builds it. Each argument is a resource the assistant may use:
+Run the generator, and name each resource the agent may use:
 
 ```bash
-$ bin/rails generate fusion_agent:session_chat clients projects invoices line_items remittances
+$ bin/rails generate fusion_agent:session_chat clients projects invoices
 ```
 
-The chat is at `/session`, behind a button in the navbar, with a page of past conversations. The provider's key must be in the environment, `ANTHROPIC_API_KEY` for a Claude model; see [Environment Variables](../../guides/source/new_app.md#environment-variables).
+The user opens the conversation from a button in the navbar. It is at `/session`, with a page of past conversations. The provider's key must be in the environment, such as `ANTHROPIC_API_KEY` for a Claude model; see [Environment Variables](../../guides/source/new_app.md#environment-variables).
 
-The generator makes `User` conversational:
+The generator writes `SessionAgent` in `app/agents/session_agent.rb`, and attaches the conversation to `User`:
 
 ```ruby
 # app/models/user.rb
 class User < ApplicationRecord
   include Fusion::Agent::Conversational
   converses_with SessionAgent
-  provides_agent_tool_crud_access_to :clients, :projects, :invoices, :line_items, :remittances
+  provides_agent_tool_crud_access_to :clients, :projects, :invoices
 
   def conversation_visible_to?(viewer) = viewer == self
   def conversation_editable_by?(viewer) = viewer == self
@@ -344,43 +344,76 @@ class User < ApplicationRecord
 end
 ```
 
-By default, whoever the record's policy lets see it may read its conversation, and whoever it lets edit it may reply. A user's conversations are theirs alone, so `User` overrides `conversation_visible_to?` and `conversation_editable_by?`.
+Only the user may read and reply to their own conversation, so `User` defines `conversation_visible_to?` and `conversation_editable_by?`. To give the agent another resource, add it to `provides_agent_tool_crud_access_to` and declare its tools on `SessionAgent`; see [Auto CRUD Tools](#auto-crud-tools).
 
-A conversational record needs a `_conversation` partial under its views, with the record and `engagement:` as locals:
+### Attaching a Conversation to a Record
+
+Include `Fusion::Agent::Conversational` in the model, and name its agent with `converses_with`. `start_conversation!` starts the conversation, or returns the one already started:
+
+```ruby
+# app/models/story.rb
+class Story < ApplicationRecord
+  include Fusion::Agent::Conversational
+  converses_with StoryWritingAgent
+  after_create_commit :start_conversation!
+
+  def after_agent_turn(engagement)
+    update!(body: engagement.agent_output)
+  end
+end
+```
+
+Add a `_conversation` partial to the model's views, with the record and `engagement:` as locals:
 
 ```erb
-<%# app/views/users/_conversation.html.erb %>
-<%# locals: (user:, engagement: user.conversation) %>
+<%# app/views/stories/_conversation.html.erb %>
+<%# locals: (story:, engagement: story.conversation) %>
 <%= tag.div id: (dom_id(engagement, :conversation) if engagement), class: "flex flex-col min-h-0 grow" do %>
-  <%= render "fusion/agent/engagements/messages", engagement: engagement,
-        opening_message: engagement&.agent_class&.opening_message_for(user) %>
+  <%= render "fusion/agent/engagements/messages", engagement: engagement %>
 <% end %>
 ```
 
-To use another partial, define `conversation_partial(engagement)` on the record.
-
-To put the conversation and its reply form on a page, render the engagement partial. Each reply then appears without a reload:
+Render the engagement partial on the record's page. It shows the conversation and the reply form, and each reply appears without a reload:
 
 ```erb
-<%= render "fusion/agent/engagements/engagement", engagement: Current.user.start_conversation! %>
+<%= render "fusion/agent/engagements/engagement", engagement: @story.conversation %>
 ```
 
-`Conversational` gives the record:
+Whoever the record's policy lets see it may read its conversation, and whoever the policy lets edit it may reply. To decide otherwise, define `conversation_visible_to?(viewer)` and `conversation_editable_by?(viewer)` on the model.
 
-* `start_conversation!`, which returns the current conversation or starts one.
-* `conversation`, the newest, and `conversations`, all of them.
-* `agents_working?`, true while the agent owes a reply.
-* `turns_taken`, `expected_turns` and `turns_remaining`, against the agent's `expects_turns`.
+`Conversational` also gives the record `conversations`, every conversation it has had, and `turns_taken`, `expected_turns` and `turns_remaining`, counted against the agent's `expects_turns`.
 
-To give the assistant more of the application, grant the resource on `User` and declare its tools on the agent; see [Auto CRUD Tools](#auto-crud-tools).
+### Showing That an Agent Is Working
 
-While a turn is due, `engagement.current_activity` says what is happening:
+`agents_working?` is true while the agent owes the user a reply. Meanwhile, `engagement.current_activity` says what the agent is doing:
 
 * `:thinking` after the user's message.
 * `:researching` while a tool call has no result.
-* `:drafting` while an agent this engagement engaged has not replied, and `:polishing` while its editor has not.
+* `:drafting` while an agent that this agent engaged to write has not replied.
+* `:polishing` while that writer's editor has not replied.
 
-It is `nil` after a failed turn, and after 3 minutes with no reply. The partial `fusion/agent/engagements/progress` shows the turns that remain.
+It is `nil` after a failed turn, and after 3 minutes with no reply.
+
+`agent_activity_message(activity, "story")` turns the activity into a sentence, such as "Drafting your story…". `agent_activity_label(activity)` gives the short form, such as "Drafting…".
+
+`fusion_agent:install` adds three classes to `app/assets/tailwind/application.css` that time a working state:
+
+* `working-overlay` waits a quarter of a second before it fades in, so a quick turn never shows it.
+* `working-late` fades in after 18 seconds, for a message that the turn is taking a while.
+* `working-pulse` pulses while the agent works.
+
+While the agent is working, hide any button that acts on what it is writing, such as Publish:
+
+```erb
+<% if story.agents_working? %>
+  <div class="working-overlay">
+    <p class="text-lg"><%= agent_activity_message(story.conversation.current_activity, "story") %></p>
+    <p class="working-late text-sm text-base-content/60">Still working on it.</p>
+  </div>
+<% else %>
+  <%= button "Publish", url: story_publications_path(story), method: :post, variant: :primary %>
+<% end %>
+```
 
 ### Concluding a Conversation
 
