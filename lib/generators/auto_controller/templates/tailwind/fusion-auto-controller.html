@@ -1841,10 +1841,10 @@ export default class extends Controller {
   <p class="text-xs text-base-content/50 mb-8">Call these helpers from any ERB view, e.g. <code>&lt;%= button "Save", variant: :primary %&gt;</code></p>
 
   <div class="space-y-8">
-    <%= section "Colour" do %>
+    <%= section "Color" do %>
       <%= component_example('<div class="bg-base-200">…</div>
 <tr class="hover:bg-highlight">…</tr>',
-        options: 'Every swatch is a theme token, so it changes with the theme — switch the theme above and watch. Each has bg-, text- and border- forms. highlight is the wash for whatever the page wants your eye on: the row or card under the pointer, today\'s column in a date grid. Reach for it instead of a fixed palette colour like yellow-50, which stays pale under a dark theme and swallows the text on top of it.') do %>
+        options: 'Every swatch is a theme token, so it changes with the theme — switch the theme above and watch. Each has bg-, text- and border- forms. highlight is the wash for whatever the page wants your eye on: the row or card under the pointer, today\'s column in a date grid. Reach for it instead of a fixed palette color like yellow-50, which stays pale under a dark theme and swallows the text on top of it.') do %>
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
           <% %w[base-100 base-200 base-300 primary secondary accent neutral info success warning error highlight].each do |token| %>
             <div>
@@ -2007,6 +2007,26 @@ tab_button label: "Members", badge: "12"',
       <%= component_example('pagination_nav(@pagination)',
         options: 'Pass a hash or object responding to current_page, has_prev and has_next.') do %>
         <%= pagination_nav({ current_page: 2, has_prev: true, has_next: true }) %>
+      <% end %>
+    <% end %>
+
+    <%= section "Sidebar item" do %>
+      <%= component_example('sidebar_item label: "Invoices", url: invoices_path, icon: "banknotes", active: true',
+        options: 'label: and url:. icon: is a Heroicon name. active: marks the page the user is on.') do %>
+        <ul class="menu w-56">
+          <%= sidebar_item label: "Invoices", url: "#", icon: "banknotes", active: true %>
+          <%= sidebar_item label: "Clients", url: "#", icon: "users" %>
+        </ul>
+      <% end %>
+    <% end %>
+
+    <%# relative_time is in the application's own helper, which an application may have removed. %>
+    <% if respond_to?(:relative_time) %>
+      <%= section "Relative time" do %>
+        <%= component_example('relative_time(invoice.issued_at)',
+          options: 'A time. It shows "3 hours ago", with the date and time on hover. It is in app/helpers/application_helper.rb.') do %>
+          <%= relative_time(3.hours.ago) %>
+        <% end %>
       <% end %>
     <% end %>
 
