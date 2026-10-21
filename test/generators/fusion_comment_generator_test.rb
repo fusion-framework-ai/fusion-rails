@@ -25,7 +25,7 @@ class FusionCommentGeneratorTest < Rails::Generators::TestCase
   test 'the user gets the comments the comment auto controller reads through' do
     run_generator
 
-    assert_file 'app/models/comment.rb', /has_auto_controller scope: -> \{ Current\.user \}/
+    assert_file 'app/models/comment.rb', /has_auto_controller scope: -> \{ Current\.user \}, only: %i\[ index show \]/
     assert_file 'app/models/user.rb', /class User < ApplicationRecord\n  has_many :comments, dependent: :nullify\n/
   end
 
