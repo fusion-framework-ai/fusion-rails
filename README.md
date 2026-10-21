@@ -28,9 +28,8 @@ fusion new myapp
 The app's Gemfile takes fusion-rails from the same GitHub repository.
 
 That produces a complete Rails 8.1+ application: PostgreSQL, Tailwind, authentication,
-the Solid trio, and every Fusion capability installed and migrated — plus the Claude
-Code skill that carries the house conventions into the new app. No domain models are
-generated.
+the Solid trio, and every Fusion capability installed and migrated — plus Fusion's
+usage rules for Claude Code, in `.claude/rules/`. No domain models are generated.
 
 An existing app adopts the platform with one line and one generator:
 
@@ -44,10 +43,10 @@ bin/rails generate fusion_rails:install
 bin/rails db:migrate
 ```
 
-The install overwrites `.claude/skills/` with the gem's copies — the gem is
-canonical, because skill improvements are upstreamed into it. Pass
-`--no-force-skills` when an app holds local skill edits not yet upstreamed: the
-skills installer then refuses on drift and names the files instead of overwriting.
+The install writes Fusion's usage rules into `.claude/rules/`, over the copies
+already there: the gem holds the originals, and improvements are made in it. Pass
+`--no-force-skills` when an app has edited them and not yet moved the edit into the
+gem: the installer then refuses and names the files instead of overwriting them.
 
 ## What's inside
 

@@ -19,9 +19,9 @@ gem "letter_opener", group: :development
 gem "dotenv-rails", groups: %i[development test]
 
 # The platform. One repository carries every capability (auto-controller, change,
-# comment, money, user, email tracking), the Claude Code skill that keeps the
-# conventions with the code, and the agent layer as its own gem — bundled by
-# default, because a fusion app's other half is the AI that pulls its levers.
+# comment, money, user, email tracking), Fusion's usage rules for Claude Code, and
+# the agent layer as its own gem — bundled by default, because a fusion app's other
+# half is the AI that pulls its levers.
 # `fusion new APP_NAME --skip-agent` leaves it out.
 # fusion-rails' railtie sets uuid primary keys as the generator default, which
 # every migration below relies on. FUSION_RAILS_PATH points the app at a local

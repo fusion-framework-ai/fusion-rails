@@ -4,7 +4,7 @@
       url: new_app.html
       summary: A Rails application with Fusion installed and running, from one command.
       description: >
-        `fusion new` gives you a Rails application with Fusion installed and running: users and sign-in, the Solid stack on one PostgreSQL database, three themes and a logo, and the Claude Code skill for its conventions.
+        `fusion new` gives you a Rails application with Fusion installed and running: users and sign-in, the Solid stack on one PostgreSQL database, three themes and a logo, and Fusion's usage rules for Claude Code.
     - name: Auto Controller
       url: auto_controller.html
       summary: Pages, forms and search for a model from one line; customize or extend them when you need to.

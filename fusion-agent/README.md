@@ -56,7 +56,7 @@ gem "fusion-agent", **fusion_source
 ```
 
 ```
-bin/rails fusion_agent:install       # migrations, initializers, safelist, skills
+bin/rails fusion_agent:install       # migrations, initializers, safelist, usage rules
 bin/rails db:migrate
 bin/rails generate fusion_agent:session_chat people organizations   # the user chat, granted its resources
 ```

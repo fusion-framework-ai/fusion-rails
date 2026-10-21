@@ -19,7 +19,7 @@ module FusionRails
     # holding local skill edits not yet upstreamed, where the installers' drift
     # protection should refuse and name the files instead of steamrolling them.
     class_option :force_skills, type: :boolean, default: true,
-      desc: "Overwrite installed .claude/skills with the gem's copies"
+      desc: "Overwrite the installed .claude/rules and .claude/skills with the gems' copies"
 
     # For an app that doesn't want Fusion's Claude Code skills and usage rules:
     # `fusion new APP_NAME --skip-claude-rules`.
