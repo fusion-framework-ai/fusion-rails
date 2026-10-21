@@ -2,6 +2,8 @@
 
 In Fusion, a model declares its agents the way it declares its policies and its controllers. Fusion builds the tools over the records the user may see, the conversation on the record's page, and a stored history of every exchange with what it cost.
 
+Fusion agents run on [RubyLLM](https://rubyllm.com), the Ruby library that gives one API across Anthropic, OpenAI, Gemini and a dozen more providers. RubyLLM provides the chat, the tool calls, the structured output and the registry of models and their prices. Fusion adds the record that engages the agent, the job each reply runs in, the policy that scopes its tools, and the conversation on the page. RubyLLM's documentation applies here too: `uses_model` takes any model in its registry, and a custom tool uses its `parameter` and `execute`.
+
 --------------------------------------------------------------------------------
 
 ## Engagements
@@ -26,7 +28,7 @@ end
 ```
 
 * `has_role` and `has_job` open the system prompt: the role as given, then "Your job is to" and the job. `additionally` adds instructions. `expects_output` says the form of the reply, after "You must output:".
-* `uses_model` names the model. An engagement's `model:` option comes first, then `uses_model`, then `Fusion::Agent.default_model`, which is `claude-opus-5` unless the application sets `DEFAULT_AGENT_MODEL`.
+* `uses_model` names the model. An engagement's `model:` option comes first, then `uses_model`, then the application's default model; see [Setting the Default Model](#setting-the-default-model).
 * `max_tokens_per_turn` caps the tokens a turn writes. The model's thinking counts against it, so set it well above the reply you ask for.
 * `expects_turns` says how many replies the agent expects to need, for the progress shown on the page and for concluding.
 * `output_edited_by` names an agent that edits every reply: `agent_output` is the edited text, and `agent_response` the text before it. The editor is an agent of your own whose job is to return the text it is given, edited. `briefed_by` names an agent that researches the first message, in a background job before the first turn; every later turn's prompt carries the result. The gem has one for this: `BackgroundResearchAgent`, which searches the web for the public facts a statement names.
@@ -36,6 +38,24 @@ Three class methods add text from the record:
 * `context_for(engager)`, to the prompt of every turn.
 * `turn_based_guidance(engagement)`, to the prompt of this turn.
 * `opening_message_for(engager)`, shown on the page before the user's first message; the model does not write it.
+
+#### Setting the Default Model
+
+When an agent does not name its model with `uses_model`, it uses the application's default model, `claude-opus-5`. To use another model by default, set the `DEFAULT_AGENT_MODEL` environment variable: in `.env` in development, and on the server in production.
+
+```bash
+# .env
+DEFAULT_AGENT_MODEL=claude-sonnet-5
+```
+
+To set the default in the code instead, set `config.fusion_agent.default_model`. It overrides `DEFAULT_AGENT_MODEL`.
+
+```ruby
+# config/application.rb
+config.fusion_agent.default_model = "claude-sonnet-5"
+```
+
+The model's provider needs its API key in the environment, such as `ANTHROPIC_API_KEY` for a Claude model; see [Environment Variables](../../guides/source/new_app.md#environment-variables).
 
 #### Shaping the Reply
 
