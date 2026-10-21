@@ -44,7 +44,7 @@ class AutoController
     # page of records is not a query per row for its parents.
     def reference_associations
       @reference_associations ||= self.class.table_attributes.filter_map do |attribute|
-        Auto::ModelIntrospection.belongs_to_behind(model, attribute)&.name
+        Auto::ModelIntrospection.association_behind(model, attribute)&.name
       end
     end
 

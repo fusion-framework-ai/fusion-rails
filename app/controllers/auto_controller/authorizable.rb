@@ -23,6 +23,12 @@ class AutoController
       policy_defined?(model) ? relation.merge(model.for_user(user)) : relation.none
     end
 
+    # Whether the user may see this one record, asked of the record's own policy. A
+    # record of a model with no policy is hidden, as its pages are refused.
+    def self.viewable?(record, user = Current.user)
+      policy_defined?(record.class) && record.visible_to?(user)
+    end
+
     private
 
     # Per-record check. action: :visible | :editable | :destroyable

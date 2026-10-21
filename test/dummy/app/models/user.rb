@@ -9,5 +9,9 @@ class User < ApplicationRecord
   enum :role, { admin: "admin", member: "member", readonly: "readonly" }, default: :member, prefix: true
   role_hierarchy admin: %i[member], member: %i[readonly]
 
+  # What the fusion_user generator gives an app's User: a member may see users, and
+  # no auto controller edits them.
+  policy visible_to: :member
+
   def admin? = role_admin?
 end

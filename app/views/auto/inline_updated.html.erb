@@ -1,6 +1,3 @@
-<% display_method = %i[name title label].detect do |m|
-     controller_model.method_defined?(m) || controller_model.column_names.include?(m.to_s)
-   end || :id %>
 <%= turbo_frame_tag turbo_frame_request_id do %>
-  <div data-updated-id="<%= resource.id %>" data-updated-display="<%= resource.public_send(display_method) %>"></div>
+  <div data-updated-id="<%= resource.id %>" data-updated-type="<%= resource.class.polymorphic_name %>" data-updated-display="<%= breadcrumb_label(resource) %>"></div>
 <% end %>

@@ -17,25 +17,31 @@ module Auto
     def initialize(record, controller: AutoController.controller_for_model(record.class), viewer: (Current.user if defined?(Current)))
       @record = record.respond_to?(:viewed_by) ? record.viewed_by(viewer) : record
       @controller = controller
+      @viewer = viewer
     end
 
     # Column name => value, in table order, foreign keys included: the key a client
-    # writes back is the key it read.
+    # writes back is the key it read. The key of a parent the viewer may not see
+    # reads as a withheld field does, so the record's class is all it gives away.
     def attributes
-      table_attributes.index_with { |attribute| record.public_send(attribute) }
+      table_attributes.index_with do |attribute|
+        withheld_parent_keys.include?(attribute) ? FusionPolicy::ForbiddenField.new : record.public_send(attribute)
+      end
     end
 
     # Reflection => associated record (or nil), one per belongs_to behind a shown
-    # column. Keyed by the reflection so a caller can find the foreign key it stands
-    # for as well as its name.
+    # column, a polymorphic one included. Keyed by the reflection so a caller can
+    # find the foreign key it stands for as well as its name.
     def references
       table_attributes.filter_map do |attribute|
-        reflection = ModelIntrospection.belongs_to_behind(record.class, attribute)
+        reflection = ModelIntrospection.association_behind(record.class, attribute)
         next unless reflection
 
         associated = record.public_send(reflection.name)
-        # A withheld association reads as absent, as its key does.
+        # A withheld association reads as absent, as its key does, and so does a
+        # record the viewer's policy hides from them.
         associated = nil if defined?(FusionPolicy::ForbiddenField) && associated.is_a?(FusionPolicy::ForbiddenField)
+        associated = nil if associated && !AutoController::Authorizable.viewable?(associated, @viewer)
         [ reflection, associated ]
       end.to_h
     end
@@ -51,6 +57,21 @@ module Auto
     end
 
     private
+
+    # The columns of each shown parent the viewer's policy hides from them: its
+    # key, and its type for a polymorphic one.
+    def withheld_parent_keys
+      @withheld_parent_keys ||= table_attributes.flat_map do |attribute|
+        reflection = ModelIntrospection.association_behind(record.class, attribute)
+        next [] unless reflection
+
+        associated = record.public_send(reflection.name)
+        next [] if associated.nil? || (defined?(FusionPolicy::ForbiddenField) && associated.is_a?(FusionPolicy::ForbiddenField))
+        next [] if AutoController::Authorizable.viewable?(associated, @viewer)
+
+        [ reflection.foreign_key.to_sym, (reflection.foreign_type.to_sym if reflection.polymorphic?) ].compact
+      end
+    end
 
     # A model with no controller has no curation, so every column but the id, which
     # the caller already has.

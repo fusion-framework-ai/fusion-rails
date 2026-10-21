@@ -38,6 +38,8 @@ end
 
 With `has_many :line_items` on `Invoice`, the invoice's show page gets a Line items tab, with a table, a search bar and a New button. The tab lists, searches and creates only that invoice's line items. Saving a line item returns to the invoice. Line items get no sidebar entry.
 
+The form has no field for the invoice, because the URL decides it, and the tab's table has no Invoice column unless `key_attributes:` names it. To move a line item to another invoice, give line items a top-level controller as well, where the invoice is a field like any other.
+
 ![The Line items tab of invoice INV-1041: a search bar, the New line item button, and a table of three line items with their quantity, unit price, price and tax](../assets/images/auto_child_tab.png)
 
 Fusion defines `Invoices::LineItemsController`, with its routes at `/invoices/:invoice_id/line_items`.
@@ -116,7 +118,8 @@ The form has a field for each attribute, chosen by the attribute's type:
 * An enum gets a select.
 * A date gets a date field.
 * A `text` column gets a text area.
-* A `belongs_to` gets a select of the associated records.
+* A `belongs_to` gets a select of the associated records, or a [typeahead](#picking-a-record-with-a-typeahead) when `typeahead_belongs_to:` names it.
+* A polymorphic `belongs_to` gets a typeahead over every model it can point at.
 * A [money](active_record_extensions.md#money) attribute gets one field that takes the amount with its currency.
 
 ![The edit form of invoice INV-1041: a text field for the number, a select of clients, a select for the status, date fields for the dates, and money fields for the prices](../assets/images/auto_edit_form.png)
@@ -276,6 +279,30 @@ has_auto_controller submit_label: "Save invoice"
 * `:index`, the index.
 * `:parent`, the parent record's page. This is the default of a [nested controller](#declaring-a-nested-auto-controller).
 * A lambda, which receives the saved record and returns the record whose page to show.
+
+### Picking a Record with a Typeahead
+
+A `belongs_to` is a select of the records the user may see. With a thousand clients that is a list nobody can scan, so name the association in `typeahead_belongs_to:`:
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  belongs_to :client
+
+  has_auto_controller typeahead_belongs_to: [ :client ]
+end
+```
+
+The client field becomes a text input. On focus it lists the first 20 clients the user may see, in order of their names, and it narrows as the user types. The search matches the same columns as the Clients index and the global search. Arrow keys move through the list, Enter chooses, Escape closes, and the button at the right of the field clears the choice. The New button beside the field opens the same dialog as beside a select, and the created client is chosen.
+
+A polymorphic `belongs_to` is always a typeahead. It searches every model that declares the other side, such as `has_many :comments, as: :commentable`, and lists the results under each model's name. The chosen record's class is written to the type column with its id. A request that sends a class the association cannot point at is answered 400.
+
+The typeahead, the select and the New button follow the user's policy:
+
+* The list holds only the records the user may see.
+* When the user may not view the model at all, the form has no field for it.
+* When the record's current parent is one the user may not see, the show page and the index show it as `[restricted]`, and the JSON reads its key and its reference as `null`. The form says the record belongs to one they may not see and has no field for it, so saving keeps it.
+* The New button appears only when the model has an auto controller that creates, and the user may create.
 
 ### Global Search
 
@@ -493,7 +520,7 @@ policy everything: :member, destroyable_by: :admin
 
 A model without a policy is refused on every page. `policy everything: :anyone` opens it to every signed-in user.
 
-The index shows only the records the user may see. The pages hide the buttons of the actions the user may not take: with this policy, a member sees no Delete button. A new or edited record is checked with the values submitted, so a user who may edit only their own records cannot give one to someone else. A dropdown lists only the records the user may see, and the global search finds only those.
+The index shows only the records the user may see. The pages hide the buttons of the actions the user may not take: with this policy, a member sees no Delete button. A new or edited record is checked with the values submitted, so a user who may edit only their own records cannot give one to someone else. A select or a typeahead lists only the records the user may see, and the global search finds only those. A record whose parent the user may not see shows the parent as `[restricted]`.
 
 A field the user may not read shows as `[restricted]` on the show page, the index and the [change log](active_record_extensions.md#change-tracking). The form leaves it out:
 
@@ -792,10 +819,11 @@ A record answers with its key attributes, a reference to each record it belongs 
 
 * `type` is the record's class.
 * The attributes are those in `key_attributes:`, or the permitted attributes when there are none. A method in `key_attributes:` is an attribute like any other.
-* A `belongs_to` foreign key brings a reference to its record, with its `id`, its `name` and its `url`.
+* A `belongs_to` foreign key brings a reference to its record, with its `id`, its `name` and its `url`. A polymorphic one brings its `type` too, as the type column stores it.
 * Each `has_many` with a nested auto controller brings a `<collection>_url`.
 * A [money](active_record_extensions.md#money) attribute is read as an object, with the amount as a string, so a client does not round it.
-* An attribute that a [field level policy check](users_and_access_control.md#field-level-policy-checks) withholds from the user is `null`.
+* An attribute that a [field level policy check](users_and_access_control.md#field-level-policy-checks) withholds from the user is `null`, and so are the key and the reference of a record the user may not see.
+* A nested controller's record leaves out the key of its parent, which the URL names, unless `key_attributes:` names it.
 
 ### Sending a Record
 
@@ -916,6 +944,8 @@ WARNING: The `ETag` does not change when the template changes. After an edit to 
 <tr><td><code>ignore_belongs_to</code></td><td><code>[]</code></td><td>The associations to leave out of the form.
 <pre lang="ruby">has_auto_controller scope: -&gt; { Current.user },
   ignore_belongs_to: [ :user ]</pre></td></tr>
+<tr><td><code>typeahead_belongs_to</code></td><td><code>[]</code></td><td>The associations picked with a typeahead instead of a select. A polymorphic <code>belongs_to</code> is a typeahead without being named. See <a href="#picking-a-record-with-a-typeahead">Picking a Record with a Typeahead</a>.
+<pre lang="ruby">has_auto_controller typeahead_belongs_to: [ :client ]</pre></td></tr>
 <tr><td><code>authorized_by_parent</code></td><td><code>nil</code></td><td>The verb of the parent's policy that a nested controller checks before each action.
 <pre lang="ruby">has_nested_auto_controller Invoice,
   authorized_by_parent: :issuable_by</pre></td></tr>

@@ -2,7 +2,7 @@ module Auto
   class CardCell
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :status_color, :render_as_badge?, :url_for, :restricted?, to: :view
+    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :status_color, :render_as_badge?, :url_for, :restricted?, :record_or_restricted, to: :view
 
     def initialize(view, record, attribute_name)
       @view = view
@@ -15,14 +15,14 @@ module Auto
       if introspection.attachment_for(attribute_name)
         attachment_cell
       elsif (association = introspection.belongs_to_for(attribute_name))
-        related = record.public_send(association.name)
+        related = record_or_restricted(record.public_send(association.name))
         if restricted?(related)
           restricted_span(related)
         else
           related ? related.public_send(ModelIntrospection.display_method(association.klass)) : muted_dash
         end
       elsif (polymorphic = introspection.polymorphic_for(attribute_name))
-        related = record.public_send(polymorphic.name)
+        related = record_or_restricted(record.public_send(polymorphic.name))
         if restricted?(related)
           restricted_span(related)
         elsif related

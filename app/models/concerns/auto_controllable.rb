@@ -32,13 +32,14 @@ module AutoControllable
       AutoController.register_root_route(name: parent_resource)
       AutoController.register_nested_route(parent_resource, name: child_resource, mod: mod, controller: controller_option, path: path, only: only)
 
-      has_auto_controller(**options, only: only, sidebar: false, _skip_route_registration: true)
+      has_auto_controller(**options, only: only, sidebar: false, _skip_route_registration: true, _parent_model: parent_model)
     end
 
-    def has_auto_controller(model: self, name: nil, submit_label: nil, scope: nil, parent_scope: nil, authorized_by_parent: nil, permit: nil, key_attributes: [], includes: [], field_groups: nil, render_as_badge: [], ignore_has_many: [], ignore_belongs_to: [], allow_unauthenticated: [], after_save_redirect_to: :show, sidebar: true, searchable: false, scoped_views: false, include_concerns: [], controller_name: nil, layout: nil, path: nil, only: nil, api: nil, _skip_route_registration: false)
+    def has_auto_controller(model: self, name: nil, submit_label: nil, scope: nil, parent_scope: nil, authorized_by_parent: nil, permit: nil, key_attributes: [], includes: [], field_groups: nil, render_as_badge: [], ignore_has_many: [], ignore_belongs_to: [], typeahead_belongs_to: [], allow_unauthenticated: [], after_save_redirect_to: :show, sidebar: true, searchable: false, scoped_views: false, include_concerns: [], controller_name: nil, layout: nil, path: nil, only: nil, api: nil, _skip_route_registration: false, _parent_model: nil)
       custom_controller_name = controller_name.present?
       controller_name ||= "#{model.name.pluralize}Controller"
       api = auto_api_style(api)
+      typeahead_belongs_to = Auto::ModelIntrospection.typeahead_associations(model, typeahead_belongs_to, parent_model: _parent_model)
 
       controller_class = Class.new(AutoController) do
         self.model = model
@@ -60,6 +61,8 @@ module AutoControllable
         self.render_as_badge = render_as_badge
         self.ignore_has_many = ignore_has_many
         self.ignore_belongs_to = ignore_belongs_to
+        self.typeahead_belongs_to = typeahead_belongs_to
+        self.parent_model = _parent_model
         self.searchable = searchable
         self.scoped_views = scoped_views
         self.auto_actions = only&.map(&:to_sym)

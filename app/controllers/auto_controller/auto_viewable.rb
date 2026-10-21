@@ -25,6 +25,7 @@ class AutoController
 
           public_send(:"#{option}=", option == :includes ? Array.wrap(value) : value)
         end
+        self.typeahead_belongs_to = Auto::ModelIntrospection.typeahead_associations(model, typeahead_belongs_to, parent_model: parent_model)
       end
     end
 

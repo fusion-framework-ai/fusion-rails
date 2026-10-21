@@ -1,6 +1,5 @@
-<% display_method = %i[name title label].detect do |m| 
-     controller_model.method_defined?(m) || controller_model.column_names.include?(m.to_s)
-   end || :id %>
+<%# The record as the field beside the dialog names it: the name the lists use,
+    and its class as a polymorphic type column stores it. %>
 <%= turbo_frame_tag turbo_frame_request_id do %>
-  <div data-created-id="<%= resource.id %>" data-created-display="<%= resource.public_send(display_method) %>"></div>
+  <div data-created-id="<%= resource.id %>" data-created-type="<%= resource.class.polymorphic_name %>" data-created-display="<%= breadcrumb_label(resource) %>"></div>
 <% end %>

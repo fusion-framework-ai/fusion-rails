@@ -1,32 +1,62 @@
-<% display_method = display_method_for(association.klass) %>
-<% new_url = inline_new_url_for(association.klass) %>
+<% label = controller_model.human_attribute_name(association.name) %>
+<% related = resource.public_send(association.name) %>
+<% new_url = association.polymorphic? ? nil : inline_new_url_for(association.klass) %>
 <%# A form fetched into a nested-new dialog arrives as a frame request, so prefixing
     with that frame's id keeps ids unique when a form nests a form of the same type. %>
 <% frame_id = "#{turbo_frame_request_id || "inline_new"}_#{association.name}" %>
-<div <%= "data-controller=nested-new data-nested-new-url-value=#{new_url}" if new_url %>>
-  <%= field label: controller_model.human_attribute_name(association.name) do %>
-    <div class="flex items-center gap-2">
-      <%= form.collection_select association.foreign_key, AutoController::Authorizable.visible(association.klass.all), :id, display_method, { prompt: "Select #{display_name_for(association.klass).downcase}" }, class: "select w-full", data: { nested_new_target: "select" } %>
-      <% if new_url %>
-        <button type="button" data-action="nested-new#open" class="btn btn-sm btn-circle btn-outline shrink-0" aria-label="New <%= display_name_for(association.klass).downcase %>">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 5v14M5 12h14"/>
-          </svg>
-        </button>
-      <% end %>
-    </div>
+<% if related && !authorized_to_view?(related) %>
+  <%# A parent the viewer may not see is withheld as a field their policy withholds
+      is: no field, and no key submitted, so the record keeps it. %>
+  <% parent_name = display_name_for(related.class).downcase %>
+  <%= field label: label do %>
+    <p class="text-sm text-base-content/50 italic py-2">Belongs to <%= parent_name.match?(/\A[aeiou]/) ? "an" : "a" %> <%= parent_name %> you may not see.</p>
   <% end %>
-  <% if new_url %>
-    <dialog data-nested-new-target="dialog" data-action="close->nested-new#dialogClosed" class="modal">
-      <div class="modal-box">
-        <div class="flex justify-between items-center mb-4">
-          <h3 class="font-bold text-lg">New <%= display_name_for(association.klass).downcase %></h3>
-          <button type="button" data-action="nested-new#close" class="btn btn-sm btn-circle btn-ghost" aria-label="Close">✕</button>
-        </div>
-        <turbo-frame id="<%= frame_id %>" data-nested-new-target="frame" data-action="turbo:frame-load->nested-new#handleFrameLoad">
-        </turbo-frame>
+<% elsif association.polymorphic? || authorized_to_view_index?(association.klass) %>
+  <div <%= "data-controller=nested-new data-nested-new-url-value=#{new_url}" if new_url %>>
+    <%= field label: label do %>
+      <div class="flex items-start gap-2">
+        <% if typeahead_belongs_to?(association) %>
+          <% list_id = "#{frame_id}_options" %>
+          <% placeholder = association.polymorphic? ? "Search…" : "Search #{display_name_for(association.klass).pluralize.downcase}…" %>
+          <div class="grow" data-controller="typeahead" data-typeahead-url-value="<%= typeahead_url_for(association) %>" data-action="nested-new:created->typeahead#created" <%= "data-nested-new-target=typeahead" if new_url %>>
+            <%= form.hidden_field association.foreign_key, data: { typeahead_target: "id" } %>
+            <%= form.hidden_field association.foreign_type, data: { typeahead_target: "type" } if association.polymorphic? %>
+            <div class="relative">
+              <input type="text" value="<%= related ? breadcrumb_label(related) : "" %>" placeholder="<%= placeholder %>" autocomplete="off"
+                     class="input w-full pr-9" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="<%= list_id %>"
+                     data-typeahead-target="input"
+                     data-action="focus->typeahead#open click->typeahead#open input->typeahead#input keydown->typeahead#keydown focusout->typeahead#focusout" />
+              <button type="button" class="btn btn-ghost btn-xs btn-circle absolute right-1.5 top-1/2 -translate-y-1/2 <%= "hidden" unless related %>" aria-label="Clear"
+                      data-typeahead-target="clear" data-action="typeahead#clear">✕</button>
+            </div>
+            <ul id="<%= list_id %>" role="listbox" class="menu menu-sm flex-nowrap bg-base-100 border border-base-300 rounded-box shadow-sm w-full mt-1 max-h-64 overflow-y-auto hidden"
+                data-typeahead-target="list" data-action="mousedown->typeahead#mousedown"></ul>
+          </div>
+        <% else %>
+          <% options = AutoController::Authorizable.visible(association.klass.all).order(Auto::ModelIntrospection.display_order(association.klass)) %>
+          <%= form.collection_select association.foreign_key, options, :id, display_method_for(association.klass), { prompt: "Select #{display_name_for(association.klass).downcase}" }, class: "select w-full", data: { nested_new_target: "select" } %>
+        <% end %>
+        <% if new_url %>
+          <button type="button" data-action="nested-new#open" class="btn btn-sm btn-circle btn-outline shrink-0" aria-label="New <%= display_name_for(association.klass).downcase %>">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+          </button>
+        <% end %>
       </div>
-      <div class="modal-backdrop" data-action="click->nested-new#close"></div>
-    </dialog>
-  <% end %>
-</div>
+    <% end %>
+    <% if new_url %>
+      <dialog data-nested-new-target="dialog" data-action="close->nested-new#dialogClosed" class="modal">
+        <div class="modal-box">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="font-bold text-lg">New <%= display_name_for(association.klass).downcase %></h3>
+            <button type="button" data-action="nested-new#close" class="btn btn-sm btn-circle btn-ghost" aria-label="Close">✕</button>
+          </div>
+          <turbo-frame id="<%= frame_id %>" data-nested-new-target="frame" data-action="turbo:frame-load->nested-new#handleFrameLoad">
+          </turbo-frame>
+        </div>
+        <div class="modal-backdrop" data-action="click->nested-new#close"></div>
+      </dialog>
+    <% end %>
+  </div>
+<% end %>

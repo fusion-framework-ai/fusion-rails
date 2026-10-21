@@ -2,7 +2,7 @@ module Auto
   class DetailField
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :badge, :status_color, :render_as_badge?, :url_for, :auto_record_path, :restricted?, to: :view
+    delegate :content_tag, :link_to, :badge, :status_color, :render_as_badge?, :url_for, :auto_record_path, :restricted?, :record_or_restricted, to: :view
 
     def initialize(view, record, attribute_name)
       @view = view
@@ -45,7 +45,7 @@ module Auto
     end
 
     def association_value(association)
-      related = record.public_send(association.name)
+      related = record_or_restricted(record.public_send(association.name))
       return restricted_value(related) if restricted?(related)
 
       if related

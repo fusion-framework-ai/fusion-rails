@@ -25,6 +25,12 @@ class AutoController
       class_attribute :ignore_has_many, instance_writer: false, default: []
       helper_method :resource_name, :resource_name_plural, :submit_label
       class_attribute :ignore_belongs_to, instance_writer: false, default: []
+      # The belongs_to picked with a typeahead instead of a select. A polymorphic
+      # one is a typeahead without being named.
+      class_attribute :typeahead_belongs_to, instance_writer: false, default: []
+      # The model a nested controller is reached through, set by
+      # has_nested_auto_controller; nil for a controller at the root.
+      class_attribute :parent_model, instance_writer: false
       class_attribute :searchable, instance_writer: false, default: false
       class_attribute :scoped_views, instance_writer: false, default: false
       # nil means every action the controller defines. A list restricts both the
@@ -67,20 +73,16 @@ class AutoController
       # by the same filter) read the contract without instantiating a controller.
       def permitted_attributes
         if permit
-          permit.reject { |entry| entry.is_a?(Hash) }
+          permit.reject { |entry| entry.is_a?(Hash) } - parent_keys
         else
-          excluded_fks = ignored_belongs_to_keys
+          excluded_fks = ignored_belongs_to_keys + parent_keys
           # inheritance_column is excluded for the same reason as id: an editable STI
           # type is a form field that changes a record's class.
           reserved = [ :id, :created_at, :updated_at, model.inheritance_column.to_sym ]
-          # A polymorphic pair names any class and any id, so a form could move the
-          # record under a record of any kind. It is permitted only when named.
-          polymorphic = model.reflect_on_all_associations(:belongs_to).select(&:polymorphic?)
-                             .flat_map { |association| [ association.foreign_type.to_sym, association.foreign_key.to_sym ] }
           # A password digest, a token or a key is never a field unless named.
           secret = Auto::ModelIntrospection.for(model).secret_columns
-          attrs = model.column_names.map(&:to_sym) - reserved - excluded_fks - polymorphic - secret
-          belongs_to_keys = model.reflect_on_all_associations(:belongs_to).map { |a| a.foreign_key.to_sym } - excluded_fks - polymorphic
+          attrs = model.column_names.map(&:to_sym) - reserved - excluded_fks - secret
+          belongs_to_keys = model.reflect_on_all_associations(:belongs_to).map { |a| a.foreign_key.to_sym } - excluded_fks
 
           model.reflect_on_all_aggregations.each do |aggregation|
             mapped_columns = aggregation.mapping.map { |col, _| col.to_sym }
@@ -104,12 +106,29 @@ class AutoController
         key_attributes.present? ? key_attributes : permitted_attributes
       end
 
+      # An ignored association's columns, the type column of a polymorphic one
+      # included: a writable type alone would retarget the record to another class.
       def ignored_belongs_to_keys
         return [] if ignore_belongs_to.blank?
         ignored = ignore_belongs_to.map(&:to_sym)
         model.reflect_on_all_associations(:belongs_to)
              .select { |a| ignored.include?(a.name.to_sym) }
-             .map { |a| a.foreign_key.to_sym }
+             .flat_map { |a| a.polymorphic? ? [ a.foreign_key.to_sym, a.foreign_type.to_sym ] : [ a.foreign_key.to_sym ] }
+      end
+
+      # The columns of the association a nested controller's URL decides. A form
+      # that offered them would offer to move the record out of the collection the
+      # controller reads and writes, and on create the collection's owner wins over
+      # a submitted key anyway. They leave an explicit permit: too.
+      def parent_keys
+        return [] unless parent_model
+
+        association = Auto::ModelIntrospection.parent_association_on(model, parent_model)
+        return [] unless association
+
+        keys = [ association.foreign_key.to_sym ]
+        keys << association.foreign_type.to_sym if association.polymorphic?
+        keys
       end
     end
 

@@ -20,9 +20,17 @@ module Auto
                      .reject { |a| polymorphic_type_columns.include?(a) || inheritance_column?(a) }
     end
 
+    # A polymorphic pair is one field, drawn for its key, that writes both columns,
+    # so it is a field only while the form may write both.
     def form_attributes(permitted_attributes)
-      permitted_attributes.reject { |a| polymorphic_columns.include?(a) }.map do |attribute_name|
-        [attribute_name, belongs_to_associations[attribute_name]]
+      permitted_attributes.filter_map do |attribute_name|
+        next if polymorphic_type_columns.include?(attribute_name)
+
+        if (polymorphic = polymorphic_associations[attribute_name])
+          [attribute_name, polymorphic] if permitted_attributes.include?(polymorphic.foreign_type.to_sym)
+        else
+          [attribute_name, belongs_to_associations[attribute_name]]
+        end
       end
     end
 
@@ -78,6 +86,68 @@ module Auto
       model.reflect_on_all_associations(:belongs_to).find do |reflection|
         !reflection.polymorphic? && reflection.foreign_key.to_s == attribute.to_s
       end
+    end
+
+    # The same, with a polymorphic key counted: the record behind it is read from
+    # the row, so a reader that has the row can name it.
+    def self.association_behind(model, attribute)
+      model.reflect_on_all_associations(:belongs_to).find { |reflection| reflection.foreign_key.to_s == attribute.to_s }
+    end
+
+    # The belongs_to on a child that its parent's has_many or has_one points back
+    # at: the one the URL of a nested controller decides. Found through the parent's
+    # key rather than the child's class, because a child with two associations to
+    # the parent's class has only one that the parent holds it by. A has_many
+    # :through has no key on the child, so there is nothing to find.
+    def self.parent_association_on(child, parent_class)
+      reflection = nested_reflection_on(parent_class, holding: child)
+      return if reflection.nil? || reflection.through_reflection?
+
+      if reflection.options[:as]
+        child.reflect_on_association(reflection.options[:as])
+      else
+        child.reflect_on_all_associations(:belongs_to).find do |candidate|
+          !candidate.polymorphic? && candidate.foreign_key.to_s == reflection.foreign_key.to_s
+        end
+      end
+    end
+
+    # The associations typeahead_belongs_to: names, as symbols. A name that is not a
+    # belongs_to, or is the parent a nested controller's URL decides, raises while
+    # the declaration loads rather than when a request reaches the form.
+    def self.typeahead_associations(model, names, parent_model: nil)
+      parent_association = parent_association_on(model, parent_model) if parent_model
+
+      Array(names).map(&:to_sym).each do |association_name|
+        reflection = model.reflect_on_association(association_name)
+        unless reflection&.belongs_to?
+          raise ArgumentError, "#{model.name}: typeahead_belongs_to: names #{association_name.inspect}, and #{model.name} has no belongs_to of that name"
+        end
+        if parent_association && reflection.name == parent_association.name
+          raise ArgumentError, "#{model.name}: typeahead_belongs_to: names #{association_name.inspect}, which is the parent its nested controller " \
+            "is reached through. The URL decides the parent, so the form has no field for it."
+        end
+      end
+    end
+
+    # The models a polymorphic belongs_to can point at: those declaring an
+    # association `as:` its name, which is what `include Commentable` sets up. A
+    # subclass inherits its base's declaration and is searched as part of the base,
+    # so only the class that declares it is listed.
+    def self.polymorphic_targets(association_name)
+      name = association_name.to_s
+      declaring = ActiveRecord::Base.descendants.reject(&:abstract_class?).select do |klass|
+        klass.reflect_on_all_associations.any? { |association| association.options[:as].to_s == name }
+      end
+      declaring.reject { |klass| declaring.any? { |other| klass < other } }
+    end
+
+    # The column a list of records is offered in order of: the name people know
+    # them by when it is a column, else the id. A name that is a method cannot be
+    # ordered by in SQL.
+    def self.display_order(klass)
+      method = display_method(klass)
+      klass.column_names.include?(method.to_s) ? method : :id
     end
 
     # A user is named by an email address until it has a name.

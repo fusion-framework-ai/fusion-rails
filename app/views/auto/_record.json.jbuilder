@@ -6,9 +6,12 @@ json.type record.class.name
 json.merge! representation.attributes
 
 # The foreign key stays above; this is the record it points at, enough to read a
-# list without a second request and to walk to the parent.
+# list without a second request and to walk to the parent. A polymorphic reference
+# names its class too, as the type column does, so a client can write it back.
 representation.references.each do |reflection, associated|
-  json.set! reflection.name, associated && { id: associated.id, name: representation.display_of(associated), url: record_url_for(associated) }
+  reference = associated && { id: associated.id, name: representation.display_of(associated), url: record_url_for(associated) }
+  reference = { type: associated.class.polymorphic_name }.merge(reference) if reference && reflection.polymorphic?
+  json.set! reflection.name, reference
 end
 
 json.url record_url_for(record)

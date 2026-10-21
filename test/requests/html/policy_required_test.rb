@@ -30,10 +30,11 @@ class HtmlPolicyRequiredTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", secrets_path, count: 0
   end
 
-  test "a form may not set the record's kind of parent by sending its polymorphic pair" do
+  test "a form may not point a record at a class its polymorphic association does not allow" do
     post notes_path, params: { note: { name: "Moved", owner_id: @user.id, notable_type: "User", notable_id: @other.id } }
 
-    assert_nil Note.find_by!(name: "Moved").notable
+    assert_response :bad_request
+    assert_nil Note.find_by(name: "Moved")
   end
 
   test "a record is judged by the values submitted, on create and on update" do
@@ -47,13 +48,13 @@ class HtmlPolicyRequiredTest < ActionDispatch::IntegrationTest
     assert_equal @user, @note.reload.owner
   end
 
-  test "a dropdown lists only the records the user may see" do
+  test "a form has no field for a model the user may not view at all" do
     Product.create!(organization: Organization.create!(name: "Apple Corps"), name: "White Album")
 
     get new_note_path(note: { owner_id: @user.id })
     assert_response :ok
-    assert_select "select[name='note[product_id]']"
-    assert_select "select[name='note[product_id]'] option", text: "White Album", count: 0
+    assert_select "[name='note[product_id]']", count: 0
+    assert_no_match "White Album", response.body
   end
 
   test "a child is reached only through a parent the user may see" do

@@ -110,6 +110,20 @@ module AutoHelper
     record.editable_by?(Current.user)
   end
 
+  def authorized_to_view?(record)
+    AutoController::Authorizable.viewable?(record, Current.user)
+  end
+
+  # A related record as the viewer may read it: the record, or the sentinel a field
+  # policy hands back, when their policy hides the record itself. Outside an app,
+  # as in a plain helper test, there is no policy or viewer to ask.
+  def record_or_restricted(record)
+    return record if record.nil? || restricted?(record)
+    return record unless defined?(AutoController::Authorizable) && defined?(Current)
+
+    authorized_to_view?(record) ? record : FusionPolicy::ForbiddenField.new
+  end
+
   def authorized_to_destroy?(record)
     return false unless fusion_policy_enforced?(record.class)
 
@@ -146,10 +160,14 @@ module AutoHelper
     Auto::CardCell.new(self, record, attribute_name).render
   end
 
-  # A row of a model that guards fields renders differently per viewer, so its cache
-  # entry is that viewer's alone; a model with no field rules shares one row with all.
+  # A row of a model that guards fields, or that names a parent, renders differently
+  # per viewer: a parent one viewer may not see is [restricted] for them alone. Its
+  # cache entry is that viewer's; a model with neither shares one row with all.
   def cache_viewer_for(model)
-    Current.user if defined?(Current) && model.respond_to?(:fusion_policy_field_rules) && model.fusion_policy_field_rules.any?
+    return unless defined?(Current)
+
+    guarded = model.respond_to?(:fusion_policy_field_rules) && model.fusion_policy_field_rules.any?
+    Current.user if guarded || model.reflect_on_all_associations(:belongs_to).any?
   end
 
   # What a field policy hands back in place of a value the viewer may not read.
@@ -169,10 +187,29 @@ module AutoHelper
     Auto::SystemField.new(self, record, attribute_name).render
   end
 
+  # The inline new form behind the New button beside a field, or nil when there is
+  # none to open: the model has no auto controller, that controller does not create,
+  # or the viewer may not. A hand-written controller of the conventional name is not
+  # one; its new page was never written for the dialog.
   def inline_new_url_for(klass)
-    url_for(controller: "/#{klass.name.pluralize.underscore}", action: :new, inline: 1)
+    controller_class = AutoController.controller_for_model(klass) || AutoController.controller_for_model(klass.base_class)
+    return unless controller_class && (%i[ new create ] - controller_class.offered_actions).empty? && authorized_to_create?(klass)
+
+    url_for(controller: "/#{controller_class.controller_path}", action: :new, inline: 1)
   rescue ActionController::UrlGenerationError
     nil
+  end
+
+  def typeahead_belongs_to?(association)
+    association.polymorphic? || controller.class.try(:typeahead_belongs_to).to_a.map(&:to_sym).include?(association.name.to_sym)
+  end
+
+  def typeahead_url_for(association)
+    if association.polymorphic?
+      fusion_typeahead_path(polymorphic_type: association.name.to_s.camelize)
+    else
+      fusion_typeahead_path(type: association.klass.name)
+    end
   end
 
   def auto_home_path

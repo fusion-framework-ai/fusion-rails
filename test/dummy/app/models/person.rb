@@ -2,6 +2,7 @@ class Person < ApplicationRecord
   belongs_to :organization
   belongs_to :manager, class_name: "Person", optional: true
   belongs_to :owner, class_name: "User", optional: true
+  has_many :notes, as: :notable, dependent: :destroy
 
   # The telephone number and the manager are for admins' eyes; everything else a
   # member may do. The manager rule is on the association; it covers manager_id too.
@@ -14,7 +15,9 @@ class Person < ApplicationRecord
   KEY_ATTRIBUTES = [ :name, :email_address, :telephone_number, :organization_id ]
 
   # Searchable, and read through the organization so a person is found by its name.
-  has_auto_controller key_attributes: KEY_ATTRIBUTES, includes: [ :organization ], searchable: true, api: :simple
+  # The manager is picked with a typeahead (test/requests/html/typeahead_field_test.rb).
+  has_auto_controller key_attributes: KEY_ATTRIBUTES, includes: [ :organization ], searchable: true, api: :simple,
+    typeahead_belongs_to: [ :manager ]
 
   has_nested_auto_controller Organization,
     permit: [ :title, :first_name, :last_name, :email_address, :telephone_number ],

@@ -74,14 +74,14 @@ class HtmlFieldPolicyTest < ActionDispatch::IntegrationTest
     assert_no_match "Brian Epstein", response.body
     get edit_person_path(@person)
     assert_no_match "Brian Epstein", response.body
-    assert_select "select[name='person[manager_id]']", count: 0
+    assert_select "[name='person[manager_id]']", count: 0
 
     reset!
     sign_in sign_up("admin@example.com", role: :admin)
     get person_path(@person)
     assert_match "Brian Epstein", response.body
     get edit_person_path(@person)
-    assert_select "select[name='person[manager_id]']"
+    assert_select "input[name='person[manager_id]'][value=?]", boss.id.to_s
   end
 
   # A field the viewer may not read is not theirs to write.

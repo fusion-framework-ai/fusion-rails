@@ -2,6 +2,7 @@ class Organization < ApplicationRecord
   has_many :people, dependent: :destroy
   has_many :products, dependent: :destroy
   has_many :payments, dependent: :destroy
+  has_many :notes, as: :notable, dependent: :destroy
 
   policy everything: :anyone
 

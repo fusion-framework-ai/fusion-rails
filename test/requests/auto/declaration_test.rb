@@ -18,11 +18,42 @@ class AutoDeclarationTest < ActiveSupport::TestCase
     # merge! rather than replace, which would drop the hash's default block too.
     AutoController.nested_routes.clear.merge!(@nested_routes)
     Object.send(:remove_const, :LedgerBooksController) if Object.const_defined?(:LedgerBooksController, false)
+    Object.send(:remove_const, :IgnoredNotesController) if Object.const_defined?(:IgnoredNotesController, false)
+    Organizations.send(:remove_const, :NotesController) if Organizations.const_defined?(:NotesController, false)
+  end
+
+  test "ignore_belongs_to: on a polymorphic association leaves out its type column too" do
+    Note.has_auto_controller controller_name: "IgnoredNotesController", sidebar: false, ignore_belongs_to: [ :notable ]
+
+    assert_equal [], IgnoredNotesController.permitted_attributes & [ :notable_id, :notable_type ]
+  end
+
+  test "a nested controller under a polymorphic parent leaves out the type column too" do
+    Note.has_nested_auto_controller Organization
+
+    assert_equal [], Organizations::NotesController.permitted_attributes & [ :notable_id, :notable_type ]
+  end
+
+  test "has_auto_views checks typeahead_belongs_to: as has_auto_controller does" do
+    error = assert_raises(ArgumentError) do
+      Class.new(ApplicationController) { include AutoController::AutoViewable; has_auto_views model: Note, sidebar: false, typeahead_belongs_to: [ :nothing ] }
+    end
+    assert_match(/typeahead_belongs_to: names :nothing, and Note has no belongs_to of that name/, error.message)
   end
 
   test "an api: style that is not built is refused, naming the ones that are" do
     error = assert_raises(ArgumentError) { Ledger.has_auto_controller api: :jsonapi, sidebar: false }
     assert_match(/api: takes true or :simple, not :jsonapi/, error.message)
+  end
+
+  test "typeahead_belongs_to: must name a belongs_to" do
+    error = assert_raises(ArgumentError) { Ledger.has_auto_controller sidebar: false, typeahead_belongs_to: [ :owner ] }
+    assert_match(/typeahead_belongs_to: names :owner, and AutoDeclarationTest::Ledger has no belongs_to of that name/, error.message)
+  end
+
+  test "a nested controller cannot name its own parent in typeahead_belongs_to:" do
+    error = assert_raises(ArgumentError) { Note.has_nested_auto_controller Product, typeahead_belongs_to: [ :product ] }
+    assert_match(/typeahead_belongs_to: names :product, which is the parent its nested controller is reached through/, error.message)
   end
 
   test "a child cannot nest under a parent whose only auto controller is renamed" do

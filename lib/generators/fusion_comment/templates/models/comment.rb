@@ -17,8 +17,9 @@ class Comment < ApplicationRecord
     destroyable_by :owner, :admin
   end
 
+  # After a save from the comment's own form, the page of the record it is on.
   has_auto_controller scope: -> { Current.user },
-    after_save_redirect_to: :parent, sidebar: false, searchable: true
+    after_save_redirect_to: ->(comment) { comment.commentable }, sidebar: false, searchable: true
 
   # Uncomment and edit once the parent models exist, e.g.:
   # has_nested_auto_controllers for_parents: [ Organization, Person ],

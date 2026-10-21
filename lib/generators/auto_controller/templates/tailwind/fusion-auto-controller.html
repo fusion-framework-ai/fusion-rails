@@ -201,6 +201,20 @@ module AutoHelper
     record.editable_by?(Current.user)
   end
 
+  def authorized_to_view?(record)
+    AutoController::Authorizable.viewable?(record, Current.user)
+  end
+
+  # A related record as the viewer may read it: the record, or the sentinel a field
+  # policy hands back, when their policy hides the record itself. Outside an app,
+  # as in a plain helper test, there is no policy or viewer to ask.
+  def record_or_restricted(record)
+    return record if record.nil? || restricted?(record)
+    return record unless defined?(AutoController::Authorizable) && defined?(Current)
+
+    authorized_to_view?(record) ? record : FusionPolicy::ForbiddenField.new
+  end
+
   def authorized_to_destroy?(record)
     return false unless fusion_policy_enforced?(record.class)
 
@@ -237,10 +251,14 @@ module AutoHelper
     Auto::CardCell.new(self, record, attribute_name).render
   end
 
-  # A row of a model that guards fields renders differently per viewer, so its cache
-  # entry is that viewer's alone; a model with no field rules shares one row with all.
+  # A row of a model that guards fields, or that names a parent, renders differently
+  # per viewer: a parent one viewer may not see is [restricted] for them alone. Its
+  # cache entry is that viewer's; a model with neither shares one row with all.
   def cache_viewer_for(model)
-    Current.user if defined?(Current) && model.respond_to?(:fusion_policy_field_rules) && model.fusion_policy_field_rules.any?
+    return unless defined?(Current)
+
+    guarded = model.respond_to?(:fusion_policy_field_rules) && model.fusion_policy_field_rules.any?
+    Current.user if guarded || model.reflect_on_all_associations(:belongs_to).any?
   end
 
   # What a field policy hands back in place of a value the viewer may not read.
@@ -260,10 +278,29 @@ module AutoHelper
     Auto::SystemField.new(self, record, attribute_name).render
   end
 
+  # The inline new form behind the New button beside a field, or nil when there is
+  # none to open: the model has no auto controller, that controller does not create,
+  # or the viewer may not. A hand-written controller of the conventional name is not
+  # one; its new page was never written for the dialog.
   def inline_new_url_for(klass)
-    url_for(controller: "/#{klass.name.pluralize.underscore}", action: :new, inline: 1)
+    controller_class = AutoController.controller_for_model(klass) || AutoController.controller_for_model(klass.base_class)
+    return unless controller_class && (%i[ new create ] - controller_class.offered_actions).empty? && authorized_to_create?(klass)
+
+    url_for(controller: "/#{controller_class.controller_path}", action: :new, inline: 1)
   rescue ActionController::UrlGenerationError
     nil
+  end
+
+  def typeahead_belongs_to?(association)
+    association.polymorphic? || controller.class.try(:typeahead_belongs_to).to_a.map(&:to_sym).include?(association.name.to_sym)
+  end
+
+  def typeahead_url_for(association)
+    if association.polymorphic?
+      fusion_typeahead_path(polymorphic_type: association.name.to_s.camelize)
+    else
+      fusion_typeahead_path(type: association.klass.name)
+    end
   end
 
   def auto_home_path
@@ -734,7 +771,7 @@ export default class extends Controller {
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["dialog", "frame", "select"]
+  static targets = ["dialog", "frame", "select", "typeahead"]
   static values = { url: String }
 
   open() {
@@ -751,14 +788,20 @@ export default class extends Controller {
     this.frameTarget.innerHTML = ""
   }
 
+  // The created record becomes the field's choice: an option on a select, or the
+  // typeahead's id, type and name.
   handleFrameLoad() {
     const success = this.frameTarget.querySelector("[data-created-id]")
-    if (success) {
-      const option = new Option(success.dataset.createdDisplay, success.dataset.createdId, true, true)
-      this.selectTarget.add(option)
-      this.selectTarget.value = success.dataset.createdId
-      this.close()
+    if (!success) return
+
+    const { createdId, createdType, createdDisplay } = success.dataset
+    if (this.hasSelectTarget) {
+      this.selectTarget.add(new Option(createdDisplay, createdId, true, true))
+      this.selectTarget.value = createdId
+    } else if (this.hasTypeaheadTarget) {
+      this.typeaheadTarget.dispatchEvent(new CustomEvent("nested-new:created", { detail: { id: createdId, type: createdType, name: createdDisplay } }))
     }
+    this.close()
   }
 }
 
@@ -1055,43 +1098,273 @@ export default class extends Controller {
   }
 }
 
+import { Controller } from "@hotwired/stimulus"
+
+// A belongs_to picked by searching. The list opens on focus with the first page
+// and narrows as the person types. The choice lands in the hidden id, and in the
+// hidden type for a polymorphic association. The server answers
+// { groups: [ { type, label, more, records: [ { id, name } ] } ] }.
+export default class extends Controller {
+  static targets = ["input", "id", "type", "list", "clear"]
+  static values = { url: String }
+
+  connect() {
+    this.chosenName = this.inputTarget.value
+    this.timer = null
+    this.request = null
+    this.selectedIndex = -1
+  }
+
+  disconnect() {
+    clearTimeout(this.timer)
+    this.request?.abort()
+  }
+
+  open() {
+    if (this.isOpen) return
+    this.fetch()
+  }
+
+  // Typing unchooses: the text no longer names the record the id held, and there
+  // is no chosen name to go back to on blur.
+  input() {
+    this.setChoice({ id: "", type: "" })
+    this.chosenName = ""
+    clearTimeout(this.timer)
+    this.timer = setTimeout(() => this.fetch(), 200)
+  }
+
+  keydown(event) {
+    switch (event.key) {
+      case "ArrowDown":
+        event.preventDefault()
+        if (this.isOpen) this.highlight(this.selectedIndex + 1)
+        else this.fetch()
+        return
+      case "ArrowUp":
+        event.preventDefault()
+        if (this.isOpen) this.highlight(this.selectedIndex - 1)
+        return
+      case "Enter":
+        if (!this.isOpen) return
+        event.preventDefault()
+        if (this.options[this.selectedIndex]) this.choose(this.options[this.selectedIndex].dataset)
+        return
+      case "Escape":
+        if (!this.isOpen) return
+        event.preventDefault()
+        this.close()
+    }
+  }
+
+  // A click on an option would move focus out of the input before the click
+  // lands, and focusout would close the list under it; mousedown chooses first.
+  mousedown(event) {
+    const option = event.target.closest("[role=option]")
+    if (!option) {
+      event.preventDefault()
+      return
+    }
+    event.preventDefault()
+    this.choose(option.dataset)
+  }
+
+  focusout(event) {
+    if (this.element.contains(event.relatedTarget)) return
+    this.close()
+    // Text that names no chosen record goes back to the chosen name, or to nothing.
+    this.inputTarget.value = this.chosenName
+  }
+
+  clear() {
+    this.setChoice({ id: "", type: "", name: "" })
+    this.inputTarget.focus()
+    this.fetch()
+  }
+
+  // The record the New button's dialog has just created.
+  created(event) {
+    this.choose(event.detail)
+  }
+
+  choose({ id, type, name }) {
+    this.setChoice({ id, type, name })
+    this.close()
+  }
+
+  async fetch() {
+    this.request?.abort()
+    this.request = new AbortController()
+    const url = new URL(this.urlValue, window.location.origin)
+    const query = this.inputTarget.value.trim()
+    if (query) url.searchParams.set("q", query)
+
+    try {
+      const response = await fetch(url, { headers: { Accept: "application/json" }, signal: this.request.signal })
+      const groups = response.ok ? (await response.json()).groups : []
+      this.render(groups)
+    } catch (error) {
+      if (error.name !== "AbortError") throw error
+    }
+  }
+
+  render(groups) {
+    const list = this.listTarget
+    list.replaceChildren()
+    let any = false
+    // A polymorphic field names each class even when one remains, so the person
+    // knows what they are choosing; one class is no news.
+    for (const group of groups) {
+      if (this.hasTypeTarget) list.appendChild(this.heading(group.label))
+      for (const record of group.records) {
+        any = true
+        list.appendChild(this.option(record, group.type))
+      }
+      if (group.more) list.appendChild(this.note(`More ${group.label.toLowerCase()} match. Keep typing to narrow.`))
+    }
+    if (!any) list.appendChild(this.note("No results"))
+    this.selectedIndex = -1
+    list.classList.remove("hidden")
+    this.inputTarget.setAttribute("aria-expanded", "true")
+  }
+
+  close() {
+    this.listTarget.classList.add("hidden")
+    this.listTarget.replaceChildren()
+    this.selectedIndex = -1
+    this.inputTarget.setAttribute("aria-expanded", "false")
+  }
+
+  highlight(index) {
+    const options = this.options
+    if (options.length === 0) return
+    this.selectedIndex = ((index % options.length) + options.length) % options.length
+    options.forEach((option, i) => {
+      if (i === this.selectedIndex) {
+        option.setAttribute("aria-selected", "true")
+        option.scrollIntoView({ block: "nearest" })
+      } else {
+        option.removeAttribute("aria-selected")
+      }
+    })
+  }
+
+  setChoice({ id, type, name }) {
+    this.idTarget.value = id ?? ""
+    if (this.hasTypeTarget) this.typeTarget.value = type ?? ""
+    if (name !== undefined) {
+      this.inputTarget.value = name
+      this.chosenName = name
+    }
+    this.clearTarget.classList.toggle("hidden", !this.idTarget.value)
+  }
+
+  heading(label) {
+    const item = document.createElement("li")
+    item.className = "menu-title"
+    item.textContent = label
+    return item
+  }
+
+  option(record, type) {
+    const item = document.createElement("li")
+    const link = document.createElement("a")
+    link.setAttribute("role", "option")
+    link.className = "aria-selected:bg-base-200"
+    link.dataset.id = record.id
+    link.dataset.type = type
+    link.dataset.name = record.name
+    link.textContent = record.name
+    item.appendChild(link)
+    return item
+  }
+
+  note(text) {
+    const item = document.createElement("li")
+    item.className = "menu-disabled"
+    const span = document.createElement("span")
+    span.className = "italic"
+    span.textContent = text
+    item.appendChild(span)
+    return item
+  }
+
+  get options() {
+    return Array.from(this.listTarget.querySelectorAll("[role=option]"))
+  }
+
+  get isOpen() {
+    return !this.listTarget.classList.contains("hidden")
+  }
+}
+
 <%# Extension hook: the show view renders this before the Edit/Delete buttons.
     Apps add resource-specific actions by shipping their own
     app/views/<controller_path>/_additional_action_buttons.html.erb —
     partial lookup resolves the controller's prefix before this "auto" default. %>
 
-<% display_method = display_method_for(association.klass) %>
-<% new_url = inline_new_url_for(association.klass) %>
+<% label = controller_model.human_attribute_name(association.name) %>
+<% related = resource.public_send(association.name) %>
+<% new_url = association.polymorphic? ? nil : inline_new_url_for(association.klass) %>
 <%# A form fetched into a nested-new dialog arrives as a frame request, so prefixing
     with that frame's id keeps ids unique when a form nests a form of the same type. %>
 <% frame_id = "#{turbo_frame_request_id || "inline_new"}_#{association.name}" %>
-<div <%= "data-controller=nested-new data-nested-new-url-value=#{new_url}" if new_url %>>
-  <%= field label: controller_model.human_attribute_name(association.name) do %>
-    <div class="flex items-center gap-2">
-      <%= form.collection_select association.foreign_key, AutoController::Authorizable.visible(association.klass.all), :id, display_method, { prompt: "Select #{display_name_for(association.klass).downcase}" }, class: "select w-full", data: { nested_new_target: "select" } %>
-      <% if new_url %>
-        <button type="button" data-action="nested-new#open" class="btn btn-sm btn-circle btn-outline shrink-0" aria-label="New <%= display_name_for(association.klass).downcase %>">
-          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 5v14M5 12h14"/>
-          </svg>
-        </button>
-      <% end %>
-    </div>
+<% if related && !authorized_to_view?(related) %>
+  <%# A parent the viewer may not see is withheld as a field their policy withholds
+      is: no field, and no key submitted, so the record keeps it. %>
+  <% parent_name = display_name_for(related.class).downcase %>
+  <%= field label: label do %>
+    <p class="text-sm text-base-content/50 italic py-2">Belongs to <%= parent_name.match?(/\A[aeiou]/) ? "an" : "a" %> <%= parent_name %> you may not see.</p>
   <% end %>
-  <% if new_url %>
-    <dialog data-nested-new-target="dialog" data-action="close->nested-new#dialogClosed" class="modal">
-      <div class="modal-box">
-        <div class="flex justify-between items-center mb-4">
-          <h3 class="font-bold text-lg">New <%= display_name_for(association.klass).downcase %></h3>
-          <button type="button" data-action="nested-new#close" class="btn btn-sm btn-circle btn-ghost" aria-label="Close">✕</button>
-        </div>
-        <turbo-frame id="<%= frame_id %>" data-nested-new-target="frame" data-action="turbo:frame-load->nested-new#handleFrameLoad">
-        </turbo-frame>
+<% elsif association.polymorphic? || authorized_to_view_index?(association.klass) %>
+  <div <%= "data-controller=nested-new data-nested-new-url-value=#{new_url}" if new_url %>>
+    <%= field label: label do %>
+      <div class="flex items-start gap-2">
+        <% if typeahead_belongs_to?(association) %>
+          <% list_id = "#{frame_id}_options" %>
+          <% placeholder = association.polymorphic? ? "Search…" : "Search #{display_name_for(association.klass).pluralize.downcase}…" %>
+          <div class="grow" data-controller="typeahead" data-typeahead-url-value="<%= typeahead_url_for(association) %>" data-action="nested-new:created->typeahead#created" <%= "data-nested-new-target=typeahead" if new_url %>>
+            <%= form.hidden_field association.foreign_key, data: { typeahead_target: "id" } %>
+            <%= form.hidden_field association.foreign_type, data: { typeahead_target: "type" } if association.polymorphic? %>
+            <div class="relative">
+              <input type="text" value="<%= related ? breadcrumb_label(related) : "" %>" placeholder="<%= placeholder %>" autocomplete="off"
+                     class="input w-full pr-9" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="<%= list_id %>"
+                     data-typeahead-target="input"
+                     data-action="focus->typeahead#open click->typeahead#open input->typeahead#input keydown->typeahead#keydown focusout->typeahead#focusout" />
+              <button type="button" class="btn btn-ghost btn-xs btn-circle absolute right-1.5 top-1/2 -translate-y-1/2 <%= "hidden" unless related %>" aria-label="Clear"
+                      data-typeahead-target="clear" data-action="typeahead#clear">✕</button>
+            </div>
+            <ul id="<%= list_id %>" role="listbox" class="menu menu-sm flex-nowrap bg-base-100 border border-base-300 rounded-box shadow-sm w-full mt-1 max-h-64 overflow-y-auto hidden"
+                data-typeahead-target="list" data-action="mousedown->typeahead#mousedown"></ul>
+          </div>
+        <% else %>
+          <% options = AutoController::Authorizable.visible(association.klass.all).order(Auto::ModelIntrospection.display_order(association.klass)) %>
+          <%= form.collection_select association.foreign_key, options, :id, display_method_for(association.klass), { prompt: "Select #{display_name_for(association.klass).downcase}" }, class: "select w-full", data: { nested_new_target: "select" } %>
+        <% end %>
+        <% if new_url %>
+          <button type="button" data-action="nested-new#open" class="btn btn-sm btn-circle btn-outline shrink-0" aria-label="New <%= display_name_for(association.klass).downcase %>">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 5v14M5 12h14"/>
+            </svg>
+          </button>
+        <% end %>
       </div>
-      <div class="modal-backdrop" data-action="click->nested-new#close"></div>
-    </dialog>
-  <% end %>
-</div>
+    <% end %>
+    <% if new_url %>
+      <dialog data-nested-new-target="dialog" data-action="close->nested-new#dialogClosed" class="modal">
+        <div class="modal-box">
+          <div class="flex justify-between items-center mb-4">
+            <h3 class="font-bold text-lg">New <%= display_name_for(association.klass).downcase %></h3>
+            <button type="button" data-action="nested-new#close" class="btn btn-sm btn-circle btn-ghost" aria-label="Close">✕</button>
+          </div>
+          <turbo-frame id="<%= frame_id %>" data-nested-new-target="frame" data-action="turbo:frame-load->nested-new#handleFrameLoad">
+          </turbo-frame>
+        </div>
+        <div class="modal-backdrop" data-action="click->nested-new#close"></div>
+      </dialog>
+    <% end %>
+  </div>
+<% end %>
 
 <%= button "Back", url: url, variant: :ghost, size: :sm, icon: "back" %>
 
@@ -1843,11 +2116,10 @@ icon "cube", size: :lg',
   </div>
 <% end %>
 
-<% display_method = %i[name title label].detect do |m| 
-     controller_model.method_defined?(m) || controller_model.column_names.include?(m.to_s)
-   end || :id %>
+<%# The record as the field beside the dialog names it: the name the lists use,
+    and its class as a polymorphic type column stores it. %>
 <%= turbo_frame_tag turbo_frame_request_id do %>
-  <div data-created-id="<%= resource.id %>" data-created-display="<%= resource.public_send(display_method) %>"></div>
+  <div data-created-id="<%= resource.id %>" data-created-type="<%= resource.class.polymorphic_name %>" data-created-display="<%= breadcrumb_label(resource) %>"></div>
 <% end %>
 
 <%= turbo_frame_tag turbo_frame_request_id do %>
@@ -1858,11 +2130,8 @@ icon "cube", size: :lg',
   <%= render "form", resource: resource %>
 <% end %>
 
-<% display_method = %i[name title label].detect do |m|
-     controller_model.method_defined?(m) || controller_model.column_names.include?(m.to_s)
-   end || :id %>
 <%= turbo_frame_tag turbo_frame_request_id do %>
-  <div data-updated-id="<%= resource.id %>" data-updated-display="<%= resource.public_send(display_method) %>"></div>
+  <div data-updated-id="<%= resource.id %>" data-updated-type="<%= resource.class.polymorphic_name %>" data-updated-display="<%= breadcrumb_label(resource) %>"></div>
 <% end %>
 
 <div class="w-full">

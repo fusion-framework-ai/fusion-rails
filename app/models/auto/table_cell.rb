@@ -2,7 +2,7 @@ module Auto
   class TableCell
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :status_color, :render_as_badge?, :url_for, :restricted?, to: :view
+    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :status_color, :render_as_badge?, :url_for, :restricted?, :record_or_restricted, to: :view
 
     def initialize(view, record, attribute_name, first_column: false)
       @view = view
@@ -42,7 +42,7 @@ module Auto
     end
 
     def association_cell(association)
-      related = record.public_send(association.name)
+      related = record_or_restricted(record.public_send(association.name))
       return restricted_cell(related) if restricted?(related)
 
       if related
@@ -53,7 +53,7 @@ module Auto
     end
 
     def polymorphic_cell(polymorphic)
-      related = record.public_send(polymorphic.name)
+      related = record_or_restricted(record.public_send(polymorphic.name))
       return restricted_cell(related) if restricted?(related)
       return empty_cell unless related
 

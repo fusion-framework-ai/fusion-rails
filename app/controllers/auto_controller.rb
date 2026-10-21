@@ -254,6 +254,22 @@ class AutoController < ApplicationController
       if (type = permitted[model.inheritance_column]).present? && type_choices.none? { |_label, sti_name| sti_name == type }
         raise ActionController::BadRequest, "#{type.inspect} is not a creatable type of #{model.name}"
       end
+      refuse_foreign_polymorphic_types(permitted)
+    end
+  end
+
+  # The typeahead offers only the classes the association can point at, so any
+  # other class here was typed into the request by hand. Refused whole: dropping
+  # the type alone would store an id with no class to read it by.
+  def refuse_foreign_polymorphic_types(permitted)
+    model.reflect_on_all_associations(:belongs_to).select(&:polymorphic?).each do |association|
+      type = permitted[association.foreign_type]
+      next if type.blank?
+
+      allowed = Auto::ModelIntrospection.polymorphic_targets(association.name).map(&:polymorphic_name)
+      unless allowed.include?(type)
+        raise ActionController::BadRequest, "#{type.inspect} is not a class #{model.name}##{association.name} can point at"
+      end
     end
   end
 
