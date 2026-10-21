@@ -75,6 +75,12 @@ class User::OneTimePasscodesControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, otp.reload.attempts
   end
 
+  test "update with a malformed code answers 400" do
+    patch user_one_time_passcode_path(user_one_time_passcodes(:active)), params: { user_one_time_passcode: "123456" }
+
+    assert_response :bad_request
+  end
+
   test "update with missing passcode redirects" do
     patch user_one_time_passcode_path("nonexistent"), params: {
       user_one_time_passcode: { user_provided_code: "123456" }

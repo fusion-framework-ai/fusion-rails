@@ -41,6 +41,6 @@ class User::OneTimePasscodesController < ApplicationController
   private
 
   def one_time_passcode_params
-    params.require(:user_one_time_passcode).permit(:user_provided_code)
+    params.expect(user_one_time_passcode: [ :user_provided_code ])
   end
 end
