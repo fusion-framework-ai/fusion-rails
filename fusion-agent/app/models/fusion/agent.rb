@@ -1,4 +1,9 @@
 module Fusion::Agent
+  # An error of the library's own, such as footage too long to analyze. A tool
+  # reports it to the model as { error: } rather than raising (Tool#guarding), so a
+  # capability's errors subclass it.
+  class Error < StandardError; end
+
   def self.table_name_prefix
     "fusion_agent_"
   end

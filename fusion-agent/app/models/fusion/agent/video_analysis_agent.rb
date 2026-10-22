@@ -3,7 +3,7 @@
 # recording as its one user message. The footage pipeline lives here: download,
 # remux, duration guards, downsample, upload to the provider's Files API.
 class Fusion::Agent::VideoAnalysisAgent < Fusion::Agent::Base
-  class Error < StandardError; end
+  class Error < Fusion::Agent::Error; end
   class TerminalError < Error; end
   class VideoTooLongError < TerminalError; end
   class VideoTooShortError < TerminalError; end
