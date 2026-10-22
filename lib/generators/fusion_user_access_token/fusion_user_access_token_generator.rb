@@ -64,7 +64,7 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
       "      if bearer_request?\n        authenticate_by_bearer_token || request_http_token_authentication\n      else\n        resume_session || request_authentication\n      end\n",
 
     "    def request_authentication\n      session[:return_to_after_authenticating] = request.url\n" =>
-      "    def request_authentication\n      return request_http_token_authentication if request.format.json?\n\n      session[:return_to_after_authenticating] = request.url\n"
+      "    def request_authentication\n      return request_http_token_authentication if request.format.symbol.in?(%i[ json jsonapi ])\n\n      session[:return_to_after_authenticating] = request.url\n"
   }.freeze
 
   # A browser's user is its session's. A token's user has no session, so Current

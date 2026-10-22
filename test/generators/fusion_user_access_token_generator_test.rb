@@ -67,7 +67,7 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
     assert_file 'app/controllers/concerns/authentication.rb' do |concern|
       assert_match(/def authenticated\?\n\s+bearer_request\? \? Current\.user\.present\? : resume_session/, concern)
       assert_match(/if bearer_request\?\n\s+authenticate_by_bearer_token \|\| request_http_token_authentication\n\s+else\n\s+resume_session \|\| request_authentication/, concern)
-      assert_match(/def request_authentication\n\s+return request_http_token_authentication if request\.format\.json\?/, concern)
+      assert_match(/def request_authentication\n\s+return request_http_token_authentication if request\.format\.symbol\.in\?\(%i\[ json jsonapi \]\)/, concern)
       assert_equal 1, concern.scan('def verified_request?').size
     end
   end

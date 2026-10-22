@@ -34,7 +34,7 @@ module Authentication
     end
 
     def request_authentication
-      return request_http_token_authentication if request.format.json?
+      return request_http_token_authentication if request.format.symbol.in?(%i[ json jsonapi ])
 
       session[:return_to_after_authenticating] = request.url
       redirect_to new_session_path
@@ -60,7 +60,7 @@ module Authentication
     # the cookie beside it is not read: one credential decides, and a token's
     # permission means what it says whatever the browser's session could do.
     def bearer_request?
-      request.format.json? && request.authorization.present?
+      request.format.symbol.in?(%i[ json jsonapi ]) && request.authorization.present?
     end
 
     def authenticate_by_bearer_token
@@ -77,7 +77,7 @@ module Authentication
     # JSON request with no session cookie has none to borrow; every other JSON
     # request keeps its authenticity token.
     def verified_request?
-      super || (bearer_request? ? authenticate_by_bearer_token.present? : request.format.json? && find_session_by_cookie.nil?)
+      super || (bearer_request? ? authenticate_by_bearer_token.present? : request.format.symbol.in?(%i[ json jsonapi ]) && find_session_by_cookie.nil?)
     end
 
     # A token request that failed the forgery check failed for want of a valid

@@ -104,14 +104,14 @@ module AutoControllable
 
     private
 
-    # The JSON contract a resource exposes on its own routes. true is the plain
-    # shape. Anything else is refused at boot, a style not yet built as much as a typo.
+    # The JSON contract a resource exposes on its own routes: :simple, which true
+    # means, or :jsonapi. Anything else is refused at boot.
     def auto_api_style(api)
       case api
       when nil, false then nil
       when true then :simple
       when *AutoController::API_STYLES then api
-      else raise ArgumentError, "#{name}: api: takes true or :simple, not #{api.inspect}"
+      else raise ArgumentError, "#{name}: api: takes true, :simple or :jsonapi, not #{api.inspect}"
       end
     end
   end

@@ -42,8 +42,8 @@ class AutoDeclarationTest < ActiveSupport::TestCase
   end
 
   test "an api: style that is not built is refused, naming the ones that are" do
-    error = assert_raises(ArgumentError) { Ledger.has_auto_controller api: :jsonapi, sidebar: false }
-    assert_match(/api: takes true or :simple, not :jsonapi/, error.message)
+    error = assert_raises(ArgumentError) { Ledger.has_auto_controller api: :xml, sidebar: false }
+    assert_match(/api: takes true, :simple or :jsonapi, not :xml/, error.message)
   end
 
   test "typeahead_belongs_to: must name a belongs_to" do

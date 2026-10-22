@@ -16,14 +16,18 @@ class AutoController
     private
 
     def api_request?
-      request.format.json?
+      request.format.symbol.in?(%i[ json jsonapi ])
     end
 
-    # A resource with no api:, or an action with no JSON (new, edit), refuses before
+    # A resource with no api:, a request for the style it did not declare, or an
+    # action with no JSON (new, edit), refuses before
     # any query or check: 406, rather than the gem's generic template answering for
     # a model that never asked. Authentication has already run by now.
     def refuse_json_without_api
-      head :not_acceptable if api_request? && !(self.class.api && action_name.in?(ACTIONS))
+      return unless api_request?
+
+      style = request.format.symbol == :jsonapi ? :jsonapi : :simple
+      head :not_acceptable unless self.class.api == style && action_name.in?(ACTIONS)
     end
 
     # A flat body is the keyed body without its key. It is folded under the model's
@@ -50,11 +54,14 @@ class AutoController
 
     # ActiveModel::Errors#as_json is already { field: [ messages ] }.
     def render_api_errors
+      return render_jsonapi_errors_for(resource) if jsonapi_request?
+
       render json: resource.errors, status: :unprocessable_entity
     end
 
+    # JSON:API pages through the document's links instead.
     def set_next_page_link
-      return unless pagination[:has_next]
+      return unless pagination[:has_next] && !jsonapi_request?
 
       response.headers["Link"] = %(<#{next_page_url}>; rel="next")
     end

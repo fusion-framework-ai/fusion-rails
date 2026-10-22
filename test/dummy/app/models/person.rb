@@ -19,6 +19,10 @@ class Person < ApplicationRecord
   has_auto_controller key_attributes: KEY_ATTRIBUTES, includes: [ :organization ], searchable: true, api: :simple,
     typeahead_belongs_to: [ :manager ]
 
+  # The same people as JSON:API documents (test/requests/api/jsonapi_test.rb).
+  has_auto_controller controller_name: "ContactsController", key_attributes: KEY_ATTRIBUTES, includes: [ :organization ],
+    sidebar: false, api: :jsonapi
+
   has_nested_auto_controller Organization,
     permit: [ :title, :first_name, :last_name, :email_address, :telephone_number ],
     key_attributes: KEY_ATTRIBUTES,

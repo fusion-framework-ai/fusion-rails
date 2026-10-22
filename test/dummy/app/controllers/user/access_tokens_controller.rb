@@ -5,7 +5,7 @@ class User::AccessTokensController < ApplicationController
   layout -> { request.headers["Turbo-Frame"].present? ? false : "auto" }
   skip_after_action :verify_fusion_authorization, raise: false
   # The page is HTML. A token issues nothing, not even another token.
-  before_action { head :not_acceptable if request.format.json? }
+  before_action { head :not_acceptable if request.format.symbol.in?(%i[ json jsonapi ]) }
 
   def index
     @access_tokens = Current.user.access_tokens.order(created_at: :desc)

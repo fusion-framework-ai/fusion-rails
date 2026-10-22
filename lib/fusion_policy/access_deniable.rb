@@ -22,7 +22,10 @@ module FusionPolicy
 
       # JSON first: an API client reads a status and a reason, and a host with no
       # Turbo never gets asked about frames.
-      if request.format.json?
+      if request.format == :jsonapi
+        render json: { errors: [ { status: "403", title: "Forbidden", detail: @denial_reason } ], jsonapi: { version: "1.1" } },
+          status: :forbidden, content_type: "application/vnd.api+json"
+      elsif request.format.json?
         render json: { error: @denial_reason }, status: :forbidden
       elsif turbo_frame_request?
         @denial_frame_id = turbo_frame_request_id

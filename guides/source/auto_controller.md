@@ -795,7 +795,7 @@ The other controllers come with the auto views and the layout, and your views ne
 
 ## Auto API
 
-`api: :simple` gives the model a REST API on the same routes as its pages. A client reads, creates, updates and destroys records as JSON, and signs in with an access token. The pages do not change:
+An auto controller can serve its model as an API, on the same routes as its pages. `api: :simple` serves plain JSON, and `api: :jsonapi` serves [JSON:API](#jsonapi) documents. We recommend `api: :simple`, because any client can read and write plain JSON without a JSON:API library. Choose `api: :jsonapi` only when a client needs JSON:API. A client of either signs in with an access token, and the model's pages do not change. Declare the API on the model:
 
 ```ruby
 # app/models/invoice.rb
@@ -836,35 +836,35 @@ $ curl -H "Authorization: Bearer $TOKEN" "https://app.example.com/invoices.json?
 ]
 ```
 
-`index`, `show`, `create`, `update` and `destroy` answer JSON. `new` and `edit` answer 406. So does every action of a model without `api:`. A [nested auto controller](#declaring-a-nested-auto-controller) takes `api: :simple` in its own declaration.
+`index`, `show`, `create`, `update` and `destroy` respond with JSON. A JSON request to `new` or `edit`, or to any action of a model without `api:`, gets a 406 response. A [nested auto controller](#declaring-a-nested-auto-controller) serves an API only when its own declaration has `api:`.
 
 ### Signing In with an Access Token
 
-A client outside the browser signs in with an access token. A user issues one on the Access tokens page, at `/user/access_tokens`:
+A user issues an access token on the Access tokens page, at `/user/access_tokens`:
 
 1. Click New token.
-2. Name the token after what will use it, and choose Read or Read and write.
+2. Name the token for the client that will use it, and choose Read or Read and write.
 3. Click Create token, and copy the token. The page shows it only once.
 
 ![The Access tokens page after a token is created: a green panel saying "Copy your new token now. It is not shown again.", the token, and how to send it, above a table of the user's tokens, each with a Revoke button](../assets/images/auto_api_access_token.png)
 
-The client sends the token in every request as `Authorization: Bearer <token>`. A Read token may send `GET` and `HEAD`. A Read and write token may also send `POST`, `PATCH`, `PUT` and `DELETE`. A Read token on a write, or a revoked token, is answered 401. To revoke a token, click Revoke beside it. The Access tokens page answers HTML only, so no token can issue or revoke another.
+The client sends the token in every request as `Authorization: Bearer <token>`. A Read token may send `GET` and `HEAD`. A Read and write token may also send `POST`, `PATCH`, `PUT` and `DELETE`. A write request with a Read token, or a request with a revoked token, gets a 401 response. To revoke a token, click Revoke beside it. The Access tokens page serves HTML only, so a client with a token cannot issue or revoke tokens.
 
-The token is read on a JSON request only. With it, `Current.user` is the token's user, and the session cookie is not read. Without it, the session cookie signs the request in, so a Stimulus controller fetches the same URLs with no token. A JSON request signed in by a session needs its authenticity token, or it is answered 422. These rules hold for every JSON request, including `format.json` in a controller of your own.
+Fusion reads the token only on a JSON request. When a JSON request carries a token, `Current.user` is the token's user, and Fusion ignores the session cookie. When it carries none, the session cookie signs it in, so a Stimulus controller can fetch the same URLs without a token. A JSON request signed in by its session must send the authenticity token, or it gets a 422 response. These rules hold for every JSON request, including `format.json` in a controller of your own.
 
 ### The Default Response for a Record
 
-A record answers with its key attributes, a reference to each record it belongs to, and a URL for everything else. It never holds the records of a collection: a client follows the collection's URL.
+Each record in a response holds its key attributes, a reference to each record it belongs to, and a URL for each of its collections. A response never lists a collection's records: the client follows its URL.
 
 * `type` is the record's class.
 * The attributes are those in `key_attributes:`, or the permitted attributes when there are none. A method in `key_attributes:` is an attribute like any other.
-* A `belongs_to` foreign key brings a reference to its record, with its `id`, its `name` and its `url`. A polymorphic one brings its `type` too, as the type column stores it.
-* Each `has_many` with a nested auto controller brings a `<collection>_url`.
-* A [money](active_record_extensions.md#money) attribute is read as an object, with the amount as a string, so a client does not round it.
-* An attribute that a [field level policy check](users_and_access_control.md#field-level-policy-checks) withholds from the user is `null`, and so are the key and the reference of a record the user may not see.
-* A nested controller's record leaves out the key of its parent, which the URL names, unless `key_attributes:` names it.
+* Each `belongs_to` adds a reference to the related record, with its `id`, `name` and `url`. A polymorphic reference also has the `type` that the type column stores.
+* Each `has_many` that has a nested auto controller adds a `<collection>_url`.
+* A [money](active_record_extensions.md#money) attribute is an object, with the amount as a string, so a client cannot round it.
+* An attribute that a [field level policy check](users_and_access_control.md#field-level-policy-checks) withholds from the user is `null`. So are the foreign key and the reference of a related record that the user may not see.
+* A record from a nested controller leaves out its parent's foreign key, because the URL already names the parent, unless `key_attributes:` lists it.
 
-### Sending a Record
+### Creating and Updating a Record
 
 Send the attributes as a JSON body, flat or under the model's key. These two requests create the same invoice:
 
@@ -877,9 +877,9 @@ $ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/j
      https://app.example.com/invoices.json
 ```
 
-Only the attributes that `permit:` names are written, as on the form. A money attribute is sent as one string, such as `"price_before_tax": "USD 250"`.
+Fusion writes only the attributes that `permit:` names, as the form does. A money attribute is sent as one string, such as `"price_before_tax": "USD 250"`.
 
-A create answers 201 with the record and a `Location` header, an update 200 with the record, and a destroy 204 with no body. A record that does not save answers 422 with its errors:
+A create gets a 201 response with the record and a `Location` header. An update gets a 200 response with the record, and a destroy a 204 response with no body. When a record does not save, the response is 422, with each attribute's errors:
 
 ```json
 { "number": [ "can't be blank" ] }
@@ -887,7 +887,7 @@ A create answers 201 with the record and a `Location` header, an update 200 with
 
 ### Paging, Searching and Filtering the Index
 
-The index takes the parameters of [its search bar](#searching-the-index): `q` searches, and an enum filters by its name, such as `status=issued`. An answer holds 20 records. While there are more, its `Link` header gives the next page, with the same search and filter:
+The index takes the parameters of [its search bar](#searching-the-index): `q` searches, and an enum filters by its name, such as `status=issued`. Each response holds 20 records. When there are more, its `Link` header gives the next page, with the same search and filter:
 
 ```bash
 $ curl -i -H "Authorization: Bearer $TOKEN" "https://app.example.com/invoices.json?q=northwind&status=issued"
@@ -895,29 +895,30 @@ HTTP/1.1 200 OK
 link: <https://app.example.com/invoices.json?page=2&q=northwind&status=issued>; rel="next"
 ```
 
-A client follows the `Link` header until an answer has none.
+A client follows the `Link` header until a response has none.
 
 ### Status Codes
 
-* `200`: a read or an update.
-* `201`: a create, with a `Location` header.
-* `204`: a destroy.
-* `304`: a `show` that has not changed. See [Conditional Requests](#conditional-requests).
-* `400`: a body that is not JSON, or a value under the model's key that is not an object.
-* `401`: no token, an unknown or revoked token, or a Read token on a write.
-* `403`: the policy refused the collection or the record. The body is `{ "error": "You don't have permission to do that." }`.
-* `404`: no record with that `id` in the controller's [scope](#scoping-the-records-to-a-user-or-an-account).
-* `406`: a model without `api:`, or the `new` or `edit` action.
-* `422`: the record did not save, and the body holds its errors.
-* `422`: a session request without its authenticity token.
+* `200`: for a read or an update.
+* `201`: for a create, with a `Location` header.
+* `204`: for a destroy.
+* `304`: for a `show` that has not changed. See [Conditional Requests](#conditional-requests).
+* `400`: for a body that is not JSON, or a value under the model's key that is not an object.
+* `401`: for no token, an unknown or revoked token, or a Read token on a write.
+* `403`: the model's policy does not let the user see or change the collection or the record. The body is `{ "error": "You don't have permission to do that." }`.
+* `404`: for no record with that `id` in the controller's [scope](#scoping-the-records-to-a-user-or-an-account).
+* `406`: for a model without `api:`, or the `new` or `edit` action.
+* `422`: the record did not save, and the body holds its errors, or a session request had no authenticity token.
 
-### Replacing the JSON Template
+### Replacing the JSON Templates
 
-The JSON templates are found as the views are, so a template in the controller's folder replaces the gem's:
+Fusion finds the JSON templates as it finds the views, so a template in the controller's folder replaces the gem's:
 
-* `_invoice.json.jbuilder` replaces each record, in the index and the show. The record is available as `invoice` and as `record`.
-* `show.json.jbuilder` replaces the answer of `show`, `create` and `update`.
-* `index.json.jbuilder` replaces the answer of `index`.
+* `_invoice.json.jbuilder` replaces each record, in the index and the show.
+* `show.json.jbuilder` replaces the response from `show`, `create` and `update`.
+* `index.json.jbuilder` replaces the response from `index`.
+
+Each template reads the record as `invoice` and as `record`.
 
 ```ruby
 # app/views/invoices/_invoice.json.jbuilder
@@ -932,9 +933,113 @@ json.url invoice_url(invoice)
 
 ### Conditional Requests
 
-A `show` answers with an `ETag` header. A client that sends the value back in `If-None-Match` is answered 304 while nothing has changed. The `ETag` changes when the record, a record it references, or the user changes, and when a record is added to or removed from one of its collections.
+A `show` response has an `ETag` header. When a client sends that value back in `If-None-Match`, and nothing has changed, the response is 304. The `ETag` changes when any of these change:
 
-WARNING: The `ETag` does not change when the template changes. After an edit to `_invoice.json.jbuilder`, a client with an old `ETag` is answered 304 until the record changes.
+* the record;
+* a record it references;
+* the user;
+* the records in one of its collections.
+
+WARNING: The `ETag` does not change when the template changes. After an edit to `_invoice.json.jbuilder`, a client with an old `ETag` gets a 304 response until the record changes.
+
+### JSON:API
+
+Use `api: :jsonapi` when a client expects [JSON:API](https://jsonapi.org/format/) 1.1, such as a client built on a JSON:API library. The controller answers `index`, `show`, `create`, `update` and `destroy`, with the same access tokens, policy, field level policy checks and status codes as `api: :simple`:
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  has_auto_controller key_attributes: [ :number, :client_id, :status, :price_after_tax ], api: :jsonapi
+end
+```
+
+The client sets `Accept: application/vnd.api+json` on every request, and sends each request body with the same `Content-Type`:
+
+```bash
+$ curl -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.api+json" "https://app.example.com/invoices/01a10cc6-550d-7beb-b6e0-7c0d6a8d6f05?include=client"
+```
+
+```json
+{
+  "data": {
+    "type": "invoices",
+    "id": "01a10cc6-550d-7beb-b6e0-7c0d6a8d6f05",
+    "attributes": {
+      "number": "INV-1041",
+      "status": "issued",
+      "price_after_tax": { "amount": "130.9", "currency": "USD" },
+      "created_at": "2026-10-05T15:54:46.926Z",
+      "updated_at": "2026-10-07T09:11:26.725Z"
+    },
+    "relationships": {
+      "client": {
+        "data": { "type": "clients", "id": "01a10bde-615b-7d36-b371-9181112a72c6" },
+        "links": { "related": "https://app.example.com/clients/01a10bde-615b-7d36-b371-9181112a72c6" }
+      },
+      "remittances": {
+        "links": { "related": "https://app.example.com/invoices/01a10cc6-550d-7beb-b6e0-7c0d6a8d6f05/remittances" }
+      }
+    },
+    "links": { "self": "https://app.example.com/invoices/01a10cc6-550d-7beb-b6e0-7c0d6a8d6f05" }
+  },
+  "included": [
+    {
+      "type": "clients",
+      "id": "01a10bde-615b-7d36-b371-9181112a72c6",
+      "attributes": { "name": "Acme Widgets" },
+      "links": { "self": "https://app.example.com/clients/01a10bde-615b-7d36-b371-9181112a72c6" }
+    }
+  ],
+  "links": { "self": "https://app.example.com/invoices/01a10cc6-550d-7beb-b6e0-7c0d6a8d6f05?include=client" },
+  "jsonapi": { "version": "1.1" }
+}
+```
+
+Each record is a resource object, as JSON:API names it:
+
+* `type` is the model's plural route name, such as `invoices`.
+* `attributes` holds the record's attributes, as in the [default response](#the-default-response-for-a-record), but without the foreign keys.
+* `relationships` holds each `belongs_to` as the related record's `type` and `id`. When the relationship is empty, or the user may not see the related record, its `data` is `null`.
+* `relationships` also holds each `has_many` that has a nested auto controller, with a link to its records.
+
+The index takes these query parameters:
+
+* `filter[q]` searches the index, and `filter[status]=issued` filters it by an enum.
+* `page[number]` selects a page. Each page holds 20 records. The response's `links` give the `first` page, and the `prev` and `next` pages when they exist.
+* `fields[invoices]=number,status` returns only the fields named.
+* `include=client` adds the related clients to `included`, each one once. A record can include only a `belongs_to` that its response shows.
+
+`show` takes `fields` and `include` too. Any other parameter, including `sort`, gets a 400 response.
+
+To create a record, send its `type` and `attributes`, and set each `belongs_to` under `relationships`:
+
+```bash
+$ curl -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/vnd.api+json" -H "Accept: application/vnd.api+json" \
+     -d '{"data":{"type":"invoices","attributes":{"number":"INV-1050","status":"draft"},"relationships":{"client":{"data":{"type":"clients","id":"01a10bde-615b-7d36-b371-9181112a72c6"}}}}}' \
+     https://app.example.com/invoices
+```
+
+To update a record, send its `type`, its `id` and the attributes to change. An attribute that you do not send keeps its value.
+
+These requests get an error response:
+
+* A create that sends an `id` gets 403, because Fusion assigns the `id`.
+* A `type` that does not match the endpoint, or an `id` that does not match the URL, gets 409.
+* A request body in another media type gets 415. So does `application/vnd.api+json` with a parameter other than `profile`, such as `ext`.
+* An `Accept` header that asks for `application/vnd.api+json` only with such a parameter gets 406.
+
+Every error response holds JSON:API error objects, each with `status`, `title` and `detail`. When a record does not save, each error names the invalid field in `source.pointer`:
+
+```json
+{
+  "errors": [
+    { "status": "422", "title": "Invalid number", "detail": "Number can't be blank", "source": { "pointer": "/data/attributes/number" } }
+  ],
+  "jsonapi": { "version": "1.1" }
+}
+```
+
+A controller serves one style. To serve a model in both styles, give it a second auto controller with the other style. To replace a document, put your own `index.jsonapi.jbuilder` or `show.jsonapi.jbuilder` in the controller's folder, as you would [replace the JSON templates](#replacing-the-json-templates).
 
 ## Options
 

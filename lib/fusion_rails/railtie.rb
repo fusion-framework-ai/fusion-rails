@@ -20,6 +20,13 @@ module FusionRails
     config.fusion_user.enable_google_sign_in = true
     config.fusion_user.allowed_sign_up_email_domains = []
 
+    # The JSON:API media type, answered by a model that declares api: :jsonapi, and
+    # its documents read into params as JSON is.
+    initializer "fusion_rails.jsonapi_media_type" do
+      Mime::Type.register "application/vnd.api+json", :jsonapi unless Mime[:jsonapi]
+      ActionDispatch::Request.parameter_parsers[:jsonapi] = ->(body) { ActiveSupport::JSON.decode(body).then { it.is_a?(Hash) ? it : { "_json" => it } } }
+    end
+
     initializer "fusion_rails.autoload_paths", before: :set_autoload_paths do |app|
       %w[controllers models models/concerns helpers].each do |subdir|
         app.config.autoload_paths << File.join(APP_PATH, subdir)
@@ -38,6 +45,7 @@ module FusionRails
       ActiveSupport.on_load(:action_controller_base) do
         helper AutoHelper
         helper AutoComponentsHelper
+        helper AutoJsonApiHelper
         helper HeroiconsHelper
         # Auto::TableCell delegates status_color to the view for every enum column, so
         # a table with an enum column in it raises without this one.

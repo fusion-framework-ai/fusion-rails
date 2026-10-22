@@ -1,10 +1,10 @@
 class AutoController < ApplicationController
-  include AutoRoutable, Parameterizable, Resourced, Authorizable, Api
+  include AutoRoutable, Parameterizable, Resourced, Authorizable, Api, JsonApi
 
-  API_STYLES = %i[ simple ].freeze
+  API_STYLES = %i[ simple jsonapi ].freeze
 
   # A frame and a JSON body both go out bare.
-  layout -> { request.headers["Turbo-Frame"].present? || request.format.json? ? false : "auto" }
+  layout -> { request.headers["Turbo-Frame"].present? || api_request? ? false : "auto" }
 
   helper_method :resource, :resources, :permitted_attributes, :table_attributes, :cancel_url, :parent_record, :pagination
 
