@@ -4,11 +4,11 @@ module FusionRails
   VERSION = "0.1.0.alpha"
   MINIMUM_RUBY_VERSION = ">= 4.0"
 
-  # main is the distribution channel, so one version number spans every commit
-  # between two bumps and cannot say which build an installed CLI came from —
-  # the question that matters, because the CLI carries the app template and only
-  # moves when somebody reinstalls it. `gem build` stamps the commit into the
-  # gemspec metadata; this reads it back.
+  # Releases are numbered, but an application on edge takes main from GitHub, where
+  # every commit until the next release carries the same .alpha version. The commit
+  # names the build: `gem build` stamps it into the gemspec metadata, and this reads
+  # it back, so `fusion -v` says which commit an installed CLI and its app template
+  # came from.
   #
   # A checkout answers from git instead: running exe/fusion from the repo while a
   # gem is also installed would otherwise report the installed gem's commit while

@@ -4,12 +4,13 @@ module FusionGuides
   # What a template can call. Templates are plain ERB, so anything that is not already
   # HTML goes through h.
   class View
-    attr_reader :catalogue, :entry, :title, :page, :content
+    attr_reader :catalogue, :entry, :title, :page, :content, :versions
 
-    def initialize(catalogue:, assets:, version:, entry: nil, title: nil, page: nil)
+    def initialize(catalogue:, assets:, version:, versions: [], entry: nil, title: nil, page: nil)
       @catalogue = catalogue
       @assets = assets
       @version = version
+      @versions = versions
       @entry = entry
       @title = title
       @page = page

@@ -9,9 +9,32 @@ name: CI
 on:
   push:
     branches: [ main ]
+    tags: [ "v*" ]
   pull_request:
 
 jobs:
+  # A pull request that changes what a gem ships adds an entry to that gem's
+  # changelog, which is how an application learns what changed and what to do.
+  changelog:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          changed=$(git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }})
+          status=0
+          if echo "$changed" | grep -qE '^(app|config|exe|lib|rules)/' && ! echo "$changed" | grep -qx 'CHANGELOG.md'; then
+            echo "::error::This pull request changes fusion-rails. Add an entry to CHANGELOG.md under ## Unreleased, and a step under ### Upgrading if an application must change."
+            status=1
+          fi
+          if echo "$changed" | grep -qE '^fusion-agent/(app|config|lib|rules)/' && ! echo "$changed" | grep -qx 'fusion-agent/CHANGELOG.md'; then
+            echo "::error::This pull request changes fusion-agent. Add an entry to fusion-agent/CHANGELOG.md under ## Unreleased, and a step under ### Upgrading if an application must change."
+            status=1
+          fi
+          exit $status
+
   test:
     runs-on: ubuntu-latest
     steps:
@@ -104,10 +127,12 @@ jobs:
           name: guides
           path: guides/output
 
-  # The site the guides job built goes to guides.fusionrails.org. The Pages project holds
+  # Every version of the guides, deployed to guides.fusionrails.org on every commit to
+  # main and every release tag: edge at /edge/, each minor release at /vMAJOR.MINOR/,
+  # and the latest release at the root (see rake guides:site). The Pages project holds
   # the basic auth credentials as its own secrets, GUIDES_USER and GUIDES_PASSWORD.
   deploy-guides:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: guides
     runs-on: ubuntu-latest
     concurrency: deploy-guides
@@ -115,24 +140,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # These are the files the guides build reads. If git can't compare, the site deploys.
-      - id: changes
-        run: |
-          if git diff --quiet ${{ github.event.before }} ${{ github.sha }} -- guides fusion-agent/guides lib/fusion_rails/version.rb Gemfile.lock; then
-            echo "deploy=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "deploy=true" >> "$GITHUB_OUTPUT"
-          fi
-      - if: steps.changes.outputs.deploy == 'true'
-        uses: actions/download-artifact@v4
+      - uses: ruby/setup-ruby@v1
         with:
-          name: guides
-          path: guides/output
-      - if: steps.changes.outputs.deploy == 'true'
-        run: cp guides/_worker.js guides/output/_worker.js
-      - if: steps.changes.outputs.deploy == 'true'
-        uses: cloudflare/wrangler-action@v4
+          bundler-cache: true
+      - run: bundle exec rake guides:site
+      - run: cp guides/_worker.js guides/site/_worker.js
+      - uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy guides/output --project-name fusion-guides --branch main --commit-hash ${{ github.sha }}
+          command: pages deploy guides/site --project-name fusion-guides --branch main --commit-hash ${{ github.sha }}

@@ -36,3 +36,8 @@
       summary: Workflow tests over HTTP; system tests only for what a browser alone can show.
       description: >
         A test in a Fusion application walks a workflow the way a user does: open the page, see what is offered, do it, and see where it lands. It reads as the workflow, step by step, and runs over HTTP, without a browser.
+    - name: Upgrading Fusion
+      url: upgrading.html
+      summary: Both gems at one version, and the steps to move an application to the next.
+      description: >
+        fusion-rails and fusion-agent are released together, at one version, and each release lists the steps an application takes to move to it.

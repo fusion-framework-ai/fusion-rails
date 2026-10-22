@@ -80,6 +80,50 @@ namespace :guides do
     puts "Built guides/output/index.html, with #{findings.size} finding(s)."
   end
 
+  # The site as deployed: edge from this checkout at /edge/, each minor release's
+  # latest tag at /vMAJOR.MINOR/, and the latest release at the root. Before the
+  # first release the root is edge. Each version is built from its own guides and
+  # pictures, in this checkout's layout, styles and scripts, so every version has the
+  # same header and its version menu lists them all.
+  desc "Build every version of the guides into guides/site"
+  task :site do
+    require "tmpdir"
+    require_relative "guides/fusion_guides"
+    site = File.join(__dir__, "guides/site")
+    rm_rf site
+
+    tags = `git tag --list 'v*'`.split.filter_map { |tag| Gem::Version.new(tag.delete_prefix("v")) rescue nil }.reject(&:prerelease?)
+    releases = tags.group_by { |version| version.segments.first(2) }.values.map(&:max).sort.reverse
+    folder = ->(version) { "v#{version.segments.first(2).join('.')}" }
+    menu = [ { label: "Edge", folder: "edge" } ] + releases.map { |version| { label: version.to_s, folder: folder.(version) } }
+
+    generate = lambda do |root, current|
+      Dir.mktmpdir do |assets|
+        cp_r File.join(root, "guides/assets/."), assets
+        %w[ stylesheets javascripts fonts ].each do |shared|
+          rm_rf File.join(assets, shared)
+          cp_r File.join(__dir__, "guides/assets", shared), assets
+        end
+        version = File.read(File.join(root, "lib/fusion_rails/version.rb"))[/^\s*VERSION = "([^"]+)"/, 1]
+        versions = menu.map { |option| { label: option[:label], path: "/#{option[:folder]}/", current: option[:folder] == current } }
+        FusionGuides::Generator.new(source: File.join(root, "guides/source"), assets: assets,
+          output: File.join(site, current), version: version, only: nil, versions: versions).generate
+      end
+    end
+
+    generate.(__dir__, "edge")
+    releases.each do |version|
+      Dir.mktmpdir do |tree|
+        sh "git archive v#{version} guides fusion-agent/guides lib/fusion_rails/version.rb | tar -x -C #{tree}"
+        generate.(tree, folder.(version))
+      end
+    end
+
+    root = releases.first ? folder.(releases.first) : "edge"
+    cp_r File.join(site, root, "."), site
+    puts "Built guides/site: #{menu.map { |option| option[:folder] }.join(', ')}; the root is #{root}."
+  end
+
   desc "Build the guides site and fail on any finding"
   task :lint do
     findings = build.call
@@ -118,6 +162,35 @@ namespace :auto_controller do
     HTML
 
     puts "Wrote #{sources.size} sources to #{target.sub("#{__dir__}/", "")}"
+  end
+end
+
+# A release, in two commits: release:prepare names the version, and release:next
+# moves main on to the edge of the one after. Both gems move together.
+namespace :release do
+  require_relative "tasks/release"
+
+  ensure_clean = -> { abort "The working tree has uncommitted changes." unless `git status --porcelain`.strip.empty? }
+
+  desc "Set both gems to VERSION, date their changelogs, build them and commit: rake release:prepare[0.2.0]"
+  task :prepare, [ :version ] do |_, args|
+    version = args[:version] or abort "Give the version: rake release:prepare[0.2.0]"
+    ensure_clean.call
+
+    Release.new(__dir__).prepare(version)
+    mkdir_p "pkg"
+    sh "gem build fusion-rails.gemspec --output pkg/fusion-rails-#{version}.gem"
+    sh "gem build fusion-agent.gemspec --output ../pkg/fusion-agent-#{version}.gem", chdir: "fusion-agent"
+    sh "git commit --all --message 'Release #{version}'"
+  end
+
+  desc "Set main to the edge of the next version, open the changelogs and commit: rake release:next[0.3.0]"
+  task :next, [ :version ] do |_, args|
+    version = args[:version] or abort "Give the next version: rake release:next[0.3.0]"
+    ensure_clean.call
+
+    Release.new(__dir__).start(version)
+    sh "git commit --all --message 'Main is #{version}.alpha'"
   end
 end
 

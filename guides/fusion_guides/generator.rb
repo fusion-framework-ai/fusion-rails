@@ -6,12 +6,15 @@ module FusionGuides
   class Generator
     DIGESTED = %w[stylesheets javascripts].freeze
 
-    def initialize(source: SOURCE, templates: SOURCE, assets: ASSETS, output: ENV.fetch("GUIDES_OUTPUT", OUTPUT), version: FusionGuides.version, only: ENV["ONLY"])
+    # versions, from rake guides:site, fills the header's version menu: each version
+    # of the site as { label:, path:, current: }. Without it the header shows the version.
+    def initialize(source: SOURCE, templates: SOURCE, assets: ASSETS, output: ENV.fetch("GUIDES_OUTPUT", OUTPUT), version: FusionGuides.version, only: ENV["ONLY"], versions: [])
       @source = source
       @templates = templates
       @assets = assets
       @output = output
       @version = version
+      @versions = versions
       @only = only.to_s.split(",").map(&:strip)
     end
 
@@ -30,12 +33,12 @@ module FusionGuides
       guides.each do |entry, guide|
         next unless wanted?(entry)
 
-        view = View.new(catalogue: catalogue, assets: assets, version: @version, entry: entry,
+        view = View.new(catalogue: catalogue, assets: assets, version: @version, versions: @versions, entry: entry,
                         title: guide.title || entry.name, page: pages[entry.url])
         write entry.url, view.render(File.join(@templates, "guide.html.erb"), layout: layout)
       end
       index_entry, index_guide, index_page = index(catalogue)
-      view = View.new(catalogue: catalogue, assets: assets, version: @version, title: index_guide&.title, page: index_page)
+      view = View.new(catalogue: catalogue, assets: assets, version: @version, versions: @versions, title: index_guide&.title, page: index_page)
       write "index.html", view.render(File.join(@templates, "index.html.erb"), layout: layout)
 
       findings = linter.unlisted + guides.flat_map do |entry, guide|

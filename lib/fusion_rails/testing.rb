@@ -8,12 +8,14 @@
 #   require "fusion_rails/testing"
 #
 # Each file includes itself into integration tests as it loads, and every test case
-# gets assert_policy_consistent.
+# gets assert_policy_consistent. The suite also gains one test, that the installed
+# usage rules match the bundled gems.
 require "fusion_policy/testing"
 require "fusion_rails/testing/form_assertions"
 require "fusion_rails/testing/link_assertions"
 require "fusion_rails/testing/page_assertions"
 require "fusion_rails/testing/sign_in"
+require "fusion_rails/testing/usage_rules"
 
 ActiveSupport.on_load(:active_support_test_case) do
   include FusionPolicy::Testing

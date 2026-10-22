@@ -202,6 +202,37 @@ module FusionSkills
     edited
   end
 
+  # Installed rule files, and the index, that are not what the bundled gems ship
+  # now: a rule file missing or different, a gem's rules no longer shipped, an index
+  # that would assemble differently. Only for an app that installed the rules.
+  def self.stale_rules(root)
+    record = full_manifest(root)
+    return [] unless record&.key?("rules")
+
+    stale = rule_gems.flat_map do |gem_name|
+      folder = rules_sources.fetch(gem_name)[:rules]
+      rule_files(gem_name).filter_map do |entry|
+        installed = File.join(root, RULES_DIRECTORY, gem_name, entry)
+        next if File.exist?(installed) && File.read(installed) == File.read(File.join(folder, entry))
+
+        File.join(RULES_DIRECTORY, gem_name, entry)
+      end
+    end
+    stale += retired_rule_gems(root).map { |gem_name| File.join(RULES_DIRECTORY, gem_name) }
+
+    index = File.join(root, INDEX)
+    stale << INDEX unless File.exist?(index) ? File.read(index) == assembled_index : assembled_index.nil?
+    stale
+  end
+
+  # Everything installed that the bundled gems have moved past: skills and usage
+  # rules. Empty for an app that never installed them.
+  def self.out_of_date(root)
+    return [] unless installed_manifest(root)
+
+    (drifted_files(root) + missing_skills(root).map { |skill| File.join(SKILLS_DIRECTORY, skill) } + stale_rules(root)).uniq
+  end
+
   # Merged, never replaced: `--only` installs a subset, and rewriting the whole
   # record from that subset would erase what is known about every other skill.
   # Writing the unified manifest retires any per-set predecessors.
@@ -256,17 +287,10 @@ module FusionSkills
   def self.warn_if_installed_skills_are_behind(root)
     # An app that never installed, such as one made with --skip-claude-rules, is
     # not behind: it chose not to have them.
-    return unless installed_manifest(root)
+    stale = out_of_date(root)
+    return if stale.empty?
 
-    drifted = drifted_files(root)
-    missing = missing_skills(root)
-    return if drifted.empty? && missing.empty?
-
-    parts = []
-    parts << "#{missing.size} not installed" if missing.any?
-    parts << "#{drifted.size} #{drifted.size == 1 ? 'file' : 'files'} changed" if drifted.any?
-
-    warn "[fusion-skills] .claude/skills is behind the bundled gems (#{parts.join(', ')}). " \
-         "Run: bin/rails fusion_skills:install"
+    warn "[fusion-skills] #{stale.size} installed #{stale.size == 1 ? 'file is' : 'files are'} behind the bundled gems. " \
+         "Run: bin/rails fusion:update"
   end
 end

@@ -15,6 +15,10 @@ module FusionAgent
     # resolve Fusion::Agent.
     config.fusion_agent = ActiveSupport::OrderedOptions.new
 
+    initializer "fusion_agent.deprecator" do |app|
+      app.deprecators[:fusion_agent] = FusionAgent.deprecator
+    end
+
     initializer "fusion_agent.defaults" do |app|
       # The model engagements fall back to when neither the engagement nor the agent
       # chooses one — also what the library's own agents (researcher, judge, editor)

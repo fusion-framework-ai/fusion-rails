@@ -31,7 +31,8 @@ Gem::Specification.new do |spec|
   end
   spec.require_paths = ["lib"]
 
-  spec.add_dependency "fusion-rails", ">= 0.35"
+  # Released together at one version, and only that pair is tested together.
+  spec.add_dependency "fusion-rails", FusionAgent::VERSION
   # Pinned by major: 2.0 moved the registry, tool calls and usages into tables the
   # gem owns and dropped half the acts_as API with no deprecation first (#121).
   spec.add_dependency "ruby_llm", "~> 2.1"

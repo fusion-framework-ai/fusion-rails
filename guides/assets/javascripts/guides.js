@@ -9,6 +9,11 @@
     pane.classList.add(pane.dataset.arrive)
   })
 
+  // The version menu opens the chosen version of the guides at its index.
+  document.querySelectorAll("[data-version-menu]").forEach(function (menu) {
+    menu.addEventListener("change", function () { window.location.href = menu.value })
+  })
+
   // The hamburger: on a narrow screen the contents are a drawer from the left.
   var hamburger = document.querySelector(".hamburger")
   var contents = document.getElementById("contents")

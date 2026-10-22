@@ -91,7 +91,30 @@ class FusionSkillsTest < ActiveSupport::TestCase
 
       FusionSkills.write_manifest(root, [])
       _, err = capture_io { FusionSkills.warn_if_installed_skills_are_behind(root) }
-      assert_match(/1 not installed/, err)
+      assert_match(/1 installed file is behind the bundled gems\. Run: bin\/rails fusion:update/, err)
+    end
+  end
+
+  test "installed rules are out of date when a gem ships different rules or a different index" do
+    within_gems("alpha" => %w[]) do |root|
+      rules = File.join(File.dirname(FusionSkills.sources["alpha"][:path]), "alpha_rules")
+      FileUtils.mkdir_p(rules)
+      File.write(File.join(rules, "INDEX.md"), "- models.md\n")
+      File.write(File.join(rules, "models.md"), "Use money.\n")
+      FusionSkills.register "alpha", FusionSkills.sources["alpha"][:path], version: "1.0", rules: rules
+
+      assert_empty FusionSkills.out_of_date(root), "an app that never installed is not out of date"
+
+      install_rules(root, "alpha", rules)
+      assert_empty FusionSkills.out_of_date(root)
+
+      File.write(File.join(rules, "models.md"), "Use money, and say why.\n")
+      assert_equal [ ".claude/rules/alpha/models.md" ], FusionSkills.out_of_date(root)
+
+      File.write(File.join(rules, "views.md"), "Use the auto views.\n")
+      File.write(File.join(rules, "INDEX.md"), "- models.md\n- views.md\n")
+      assert_equal %w[ .claude/rules/alpha/models.md .claude/rules/alpha/views.md .claude/rules/fusion-rails.md ],
+        FusionSkills.out_of_date(root).sort
     end
   end
 
@@ -110,5 +133,15 @@ class FusionSkillsTest < ActiveSupport::TestCase
         end
         yield File.join(tmp, "app").tap { |root| FileUtils.mkdir_p(root) }
       end
+    end
+
+    # What `fusion_skills:install` writes for a gem's rules, without the generator.
+    def install_rules(root, gem_name, folder)
+      FusionSkills.rule_files(gem_name).each do |entry|
+        FileUtils.mkdir_p(File.join(root, ".claude/rules", gem_name))
+        FileUtils.cp(File.join(folder, entry), File.join(root, ".claude/rules", gem_name, entry))
+      end
+      File.write(File.join(root, FusionSkills::INDEX), FusionSkills.assembled_index)
+      FusionSkills.write_manifest(root, [], rules: true)
     end
 end

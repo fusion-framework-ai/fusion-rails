@@ -20,6 +20,10 @@ module FusionRails
     config.fusion_user.enable_google_sign_in = true
     config.fusion_user.allowed_sign_up_email_domains = []
 
+    initializer "fusion_rails.deprecator" do |app|
+      app.deprecators[:fusion_rails] = FusionRails.deprecator
+    end
+
     # The JSON:API media type, answered by a model that declares api: :jsonapi, and
     # its documents read into params as JSON is.
     initializer "fusion_rails.jsonapi_media_type" do
@@ -87,15 +91,16 @@ module FusionRails
     rake_tasks do
       load File.join(GEM_ROOT, "lib", "tasks", "fusion_logo.rake")
       load File.join(GEM_ROOT, "lib", "tasks", "fusion_solid_schemas.rake")
+      load File.join(GEM_ROOT, "lib", "tasks", "fusion.rake")
       load File.join(GEM_ROOT, "lib", "tasks", "fusion_skills.rake")
       load File.join(GEM_ROOT, "lib", "tasks", "fusion_policy.rake")
       load File.join(GEM_ROOT, "lib", "tasks", "fusion_change.rake")
       load File.join(GEM_ROOT, "lib", "tasks", "fusion_esbuild.rake")
     end
 
-    # Said once at boot, in development only: `bundle update` moves the gems'
-    # skills and leaves the installed copies where they were. One warning covers
-    # every registered gem.
+    # Said once at boot, in development only: `bundle update` moves the gems' skills
+    # and usage rules and leaves the installed copies where they were. One warning
+    # covers every registered gem.
     config.after_initialize do
       FusionSkills.warn_if_installed_skills_are_behind(Rails.root) if Rails.env.development?
     end

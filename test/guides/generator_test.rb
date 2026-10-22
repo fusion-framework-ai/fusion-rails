@@ -61,6 +61,16 @@ class GuidesGeneratorTest < ActiveSupport::TestCase
     end
   end
 
+  test "given the site's versions, the header is a menu of them, with this one chosen" do
+    versions = [ { label: "Edge", path: "/edge/", current: false }, { label: "0.1.0", path: "/v0.1/", current: true } ]
+    generated(versions: versions) do |output|
+      menu = Nokogiri::HTML5(File.read(File.join(output, "money.html"))).at_css("select.version")
+
+      assert_equal %w[/edge/ /v0.1/], menu.css("option").map { |option| option["value"] }
+      assert_equal "0.1.0", menu.at_css("option[selected]").text
+    end
+  end
+
   test "the guides of this repository build with no findings" do
     Dir.mktmpdir do |output|
       assert_empty FusionGuides::Generator.new(output: output, only: nil).generate.map(&:to_s)
@@ -68,10 +78,10 @@ class GuidesGeneratorTest < ActiveSupport::TestCase
   end
 
   private
-    def generated(only: nil)
+    def generated(only: nil, versions: [])
       within_guides do |source|
         Dir.mktmpdir do |output|
-          FusionGuides::Generator.new(source: source, output: output, version: "1.2.3", only: only).generate
+          FusionGuides::Generator.new(source: source, output: output, version: "1.2.3", only: only, versions: versions).generate
           yield output
         end
       end

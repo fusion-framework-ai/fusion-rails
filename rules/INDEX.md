@@ -7,3 +7,4 @@
 - **Tests** (`test/`): `.claude/rules/fusion-rails/testing.md`
 - **Ruby style** (everything under `app/`, `lib/` and `test/`): `.claude/rules/fusion-rails/ruby.md`
 - **Code comments** (everything under `app/`, `lib/`, `test/`, `db/` and `config/`): `.claude/rules/fusion-rails/comments.md`
+- **Upgrading Fusion** (`Gemfile`): `.claude/rules/fusion-rails/upgrading.md`

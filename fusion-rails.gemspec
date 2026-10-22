@@ -22,11 +22,9 @@ Gem::Specification.new do |spec|
   spec.metadata["homepage_uri"]    = spec.homepage
   spec.metadata["source_code_uri"] = spec.homepage
 
-  # The version alone cannot identify a build while main is the distribution
-  # channel: many commits share one number. Stamping the commit at build time is
-  # what lets `fusion -v` name the exact one an installed CLI came from.
-  # Uncommitted work gets marked: a build from a dirty tree is not the commit it
-  # names, and an unmarked stamp would be the same lie the version number tells.
+  # Every commit on main between two releases carries the same .alpha version, so
+  # the build is stamped with its commit, which `fusion -v` reports. A build from a
+  # dirty tree is marked: it is not the commit it names.
   revision = IO.popen(%w[git rev-parse --short HEAD], chdir: __dir__, err: IO::NULL, &:read).to_s.strip
   dirty = IO.popen(%w[git status --porcelain], chdir: __dir__, err: IO::NULL, &:read).to_s.strip != ""
   revision += "+dirty" if dirty
@@ -36,7 +34,7 @@ Gem::Specification.new do |spec|
   spec.files = IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL) do |ls|
     ls.readlines("\x0", chomp: true).reject do |f|
       (f == gemspec) ||
-        f.start_with?(*%w[.git .github .claude .ruby-lsp Gemfile.lock test/ fusion-agent/]) ||
+        f.start_with?(*%w[.git .github .claude .ruby-lsp Gemfile.lock test/ tasks/ fusion-agent/]) ||
         (f.start_with?("guides/") && !f.match?(%r{\Aguides/(README\.md|source/[^/]+\.(md|yaml))\z}))
     end
   end

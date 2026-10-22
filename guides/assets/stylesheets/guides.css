@@ -169,6 +169,7 @@ code { overflow-wrap: anywhere; padding: 1px 5px; border: 1px solid var(--rule);
 .theme-toggle button.chosen { border-color: var(--rule); background: var(--bg); color: var(--text-strong); opacity: 1; }
 .theme-toggle svg { width: 16px; height: 16px; }
 .version { padding: 2px 8px; border: 1px solid var(--rule-strong); color: var(--muted); font: 400 0.75rem/1.4 var(--mono); }
+select.version { background: var(--bg); border-radius: 0; cursor: pointer; }
 
 /* Footer. */
 .site-footer { position: relative; padding: 24px 32px; color: var(--muted); font-size: 0.8125rem; }

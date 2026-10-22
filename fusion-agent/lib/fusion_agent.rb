@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "fusion_agent/version"
+require "fusion_agent/deprecator"
 require "ruby_llm"
 require "fusion_agent/model_catalogue"
 
