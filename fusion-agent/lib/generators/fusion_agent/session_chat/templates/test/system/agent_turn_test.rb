@@ -1,13 +1,12 @@
 require_relative "application_system_test_case"
 
-# One recorded turn through the whole machine in a real browser: composer → job →
-# completion → the first-reply check → broadcast → pane. The cassette ships with
-# fusion-agent; VCR matches requests on method + URI, so it replays here whatever
-# this app's prompts say, and the reply is fixed. If this fails, a part of the
-# machine is missing — tables, cable, job adapter, JS — not the domain.
+# One turn through the whole machine in a real browser: composer → job → reply →
+# the first-reply check → broadcast → pane. The model's reply is scripted, so the
+# test needs no key and no recording. If this fails, a part of the machine is
+# missing — tables, cable, job adapter, JS — not the domain.
 class AgentTurnTest < ApplicationSystemTestCase
-  test "one recorded turn crosses the whole machine" do
-    VCR.use_cassette("fusion_agent/canary") do
+  test "one turn crosses the whole machine" do
+    script_agent_responses(agent_reply("CANARY")) do
       sign_in_as users(:one)
       visit session_path
 

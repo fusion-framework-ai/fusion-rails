@@ -96,6 +96,8 @@ class SessionChatGeneratorTest < Rails::Generators::TestCase
     end
     assert_file "test/system/agent_turn_test.rb", /submit_agent_message "Reply with the single word CANARY."/
     assert_file "test/system/agent_turn_test.rb", /assert_agent_response_contains "CANARY"/
+    assert_file "test/system/agent_turn_test.rb", /script_agent_responses\(agent_reply\("CANARY"\)\)/
+    assert_no_file "test/vcr_cassettes/fusion_agent/canary.yml"
   end
 
   test "puts the provider key beside the system-test env in CI once the round trip is in, once" do

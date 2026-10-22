@@ -74,7 +74,10 @@ require_relative "application_system_test_case"
 
 class FindingAnInvoiceViaTheAgentTest < ApplicationSystemTestCase
   test "finding an invoice via the agent" do
-    VCR.use_cassette("assistant/acme_invoices") do
+    script_agent_responses(
+      agent_tool_call(:find_invoices, query: "Acme Widgets"),
+      agent_reply("Acme Widgets has been issued INV-1041.")
+    ) do
       sign_in_as :jack
       visit session_path
 
@@ -85,7 +88,7 @@ class FindingAnInvoiceViaTheAgentTest < ApplicationSystemTestCase
 end
 ```
 
-The reply is a recorded one. [Record HTTP Interactions with VCR](#record-http-interactions-with-vcr) says how to record it.
+The test scripts the model's responses, so it needs no provider key. [Scripting the Model's Responses](#scripting-the-models-responses) says how.
 
 ```bash
 $ bin/rails test:system
@@ -103,6 +106,9 @@ Every test has these, from `require "fusion_rails/testing"` and `require "fusion
 | `sign_in_as user` | Signs in as the user or the fixture name. In an integration test it writes the session cookie; in a system test it fills the sign-in form. |
 | `submit_agent_message text` | Sends the message from the chat composer and returns when the agent has replied. |
 | `assert_agent_response_contains text` | The text is in one of the agent's replies. |
+| `script_agent_responses *responses { }` | Stands in for the model inside the block. Each response answers the next request to the model. See [Scripting the Model's Responses](#scripting-the-models-responses). |
+| `agent_reply text` | A scripted response containing the text. |
+| `agent_tool_call name, **arguments` | A scripted response asking to call one of the agent's tools. |
 | `assert_policy_consistent Model, :visible_to, users:, records:` | The scope `Model.for_user(user)` and the predicate `visible_to?` agree for every user and record. Only `visible_to` has a scope, so any other verb raises `ArgumentError`. See [Testing Policies](#testing-policies). |
 | `assert_response_success with_title:, and_link:, to:` | A successful response headed by the title; an index's heading matches on the title alone, without its count. With `and_link:` and `to:`, the page has that link. |
 | `assert_table_row text, with:` | A row of the index whose first cell is the text, with the other cells in `with:`, in order. |
@@ -142,9 +148,22 @@ end
 
 Check `visible_to` with `assert_policy_consistent`, because that rule is used twice: as SQL by the scope `Invoice.for_user(user)`, which the index uses, and as Ruby by the predicate `invoice.visible_to?(user)`, which a page uses. A rule written as a block, or a [derived role](users_and_access_control.md#creating-derived-policy-roles), is written once each way, and the two can disagree. The assertion runs both for each user, and when they disagree it fails naming the user and the ids each one returned. Give it every record, since the scope reads the whole table, and users on both sides of the rule.
 
+## Scripting the Model's Responses
+
+To test what your application does with an agent's turn, script the model's responses with `script_agent_responses`. A turn may ask the model several times, for example once to call a tool and again to answer with the tool's result. Each scripted response answers the next request, in order. Everything else in the turn runs as in production: the job, the tools, the stored messages and the page updates. The test needs no provider key and no recording.
+
+* `agent_reply(text)` is a response containing the text.
+* `agent_tool_call(name, **arguments)` is a response asking to call one of the agent's tools. Fusion runs the tool and sends its result to the model, and the next scripted response answers that request.
+
+Fusion also checks a conversation's first reply, by asking the model whether the reply answers the person. `script_agent_responses` answers that check with yes, so a script holds only the agent's responses.
+
+The test fails when the agent asks the model more times than the script has responses, or when a scripted response is never used. The failure message says how many times the agent asked the model.
+
+Script the model by default. Record a real exchange with VCR only when the test is about the model's own behavior, such as which tool it chooses, or what it writes in reply to your prompt.
+
 ## Record HTTP Interactions with VCR
 
-Using VCR to record HTTP interactions helps our tests run as close to end to end as possible, unlike using mocks. A new application has VCR set up, from `fusion_system_tests/vcr` in `test/test_helper.rb`. Wrap a test that calls a language model provider in `VCR.use_cassette` and name the cassette, as the [system test](#use-system-tests-for-complex-interactions) does.
+VCR records a real HTTP exchange, such as a model's reply to your prompt, and replays it in later runs. A new application has VCR set up, from `fusion_system_tests/vcr` in `test/test_helper.rb`. Wrap a test that calls a language model provider in `VCR.use_cassette` and name the cassette, as the [system test](#use-system-tests-for-complex-interactions) does.
 
 VCR records when the cassette file does not exist and replays it when it does. Run the test once with the provider's key set to record it. After that the test makes no request, and deleting the cassette records it again. [VCR's README](https://github.com/vcr/vcr) covers the rest.
 

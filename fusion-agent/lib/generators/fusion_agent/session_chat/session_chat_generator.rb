@@ -176,14 +176,12 @@ module FusionAgent
       end
     end
 
-    # The proof ships with the scaffold. The canary replays a gem-recorded turn
-    # through the whole machine (no key needed); the round trip runs this
+    # The proof ships with the scaffold. The agent turn test scripts the model's
+    # reply through the whole machine (no key needed); the round trip runs this
     # app's own journey live, behind ANTHROPIC_API_KEY.
     def copy_agent_turn_test
       require_conversation_helpers
       copy_file "test/system/agent_turn_test.rb", "test/system/agent_turn_test.rb"
-      copy_file "test/vcr_cassettes/fusion_agent/canary.yml",
-        "test/vcr_cassettes/fusion_agent/canary.yml"
     end
 
     def copy_round_trip_test
@@ -223,7 +221,7 @@ module FusionAgent
     def report
       say_status :next, "the chat lives at session_path (sessions#show); " \
         "grant more resources on User and tools on SessionAgent as the app grows", :green
-      say_status :next, "run the shipped system tests — the canary replays keyless; " \
+      say_status :next, "run the shipped system tests — the agent turn test needs no key; " \
         "the round trip runs live where ANTHROPIC_API_KEY is set and skips elsewhere", :green
     end
 

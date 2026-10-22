@@ -38,9 +38,19 @@ assert invoices(:acme_september).approvable_by?(users(:priya))
 assert_policy_consistent Invoice, :visible_to, users: User.all, records: Invoice.all
 ```
 
-## Record a call to a language model with VCR, never mock it
+## Script the model's responses; record only to test the model's behavior
 
-Wrap a test that calls a provider in `VCR.use_cassette`. It records once with a real key and replays after that. Keys are kept out of cassettes for you. (`testing.md › Record HTTP Interactions with VCR`, `› Keep Secrets Out of Cassettes`)
+To test what the application does with an agent's turn, script the model's responses with `script_agent_responses`. Record a real exchange with VCR only when the test is about the model's own behavior, such as which tool it chooses for a prompt. Never stub RubyLLM, the library Fusion calls models through, or the provider's HTTP by hand. (`testing.md › Scripting the Model's Responses`, `› Record HTTP Interactions with VCR`)
+
+```ruby
+# Good
+script_agent_responses(agent_tool_call(:find_invoices, query: "Acme Widgets"), agent_reply("Acme has INV-1041.")) do
+  submit_agent_message "Which invoices has Acme Widgets been issued?"
+end
+
+# BAD, DO NOT DO THIS
+RubyLLM::Chat.any_instance.stubs(:complete).returns(reply)
+```
 
 
 ## Assert where a request redirects, and follow it when the workflow continues there
