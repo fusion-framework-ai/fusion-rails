@@ -124,7 +124,8 @@ module Fusion::Agent::Engagable::RecordTools
   end
 
   private
-    # What the model sees for a found record: its id and type plus the columns the
+    # What the model sees for a found record: its id, its type and the reference to
+    # write when naming it (agent_tool_record_display), plus the columns the
     # resource's own index table shows (key_attributes falling back to the permit
     # list) — chat parity with the index page and with the JSON API, which read the
     # same Auto::Representation. An association column resolves to the record's
@@ -134,7 +135,7 @@ module Fusion::Agent::Engagable::RecordTools
       # Read as the engager's user: a field policy holds in chat as on the page.
       representation = Auto::Representation.new(record, viewer: user)
       references = representation.references
-      representation.attributes.each_with_object({ id: record.id, type: record.class.name }) do |(attribute, value), json|
+      representation.attributes.each_with_object({ id: record.id, type: record.class.name, reference: agent_tool_record_display(record) }) do |(attribute, value), json|
         if (reflection = references.keys.find { |r| r.foreign_key.to_s == attribute.to_s })
           json[reflection.name] = references[reflection] && agent_tool_record_display(references[reflection])
         else

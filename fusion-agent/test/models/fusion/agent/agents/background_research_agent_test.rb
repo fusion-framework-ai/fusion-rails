@@ -7,4 +7,12 @@ class Fusion::Agent::Agents::BackgroundResearchAgentTest < ActiveSupport::TestCa
     assert Fusion::Agent::Agents::BackgroundResearchAgent.searches_the_web?
     assert_empty Fusion::Agent::Agents::BackgroundResearchAgent.registered_tools
   end
+
+  # "What is true now" needs a now: the model has no clock.
+  test "every turn's prompt gives today's date" do
+    travel_to Date.new(2026, 10, 22) do
+      assert_equal "Today is October 22, 2026.",
+        Fusion::Agent::Agents::BackgroundResearchAgent.turn_based_guidance(nil)
+    end
+  end
 end

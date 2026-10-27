@@ -20,6 +20,8 @@ class Fusion::Agent::RecordToolsTest < ActiveSupport::TestCase
     assert_equal [ "people" ], Workspace::Desk.agent_tool_find_scopes.keys
     assert_includes desk.find_people(query: "ringo").map { |json| json[:id] }, person.id
     assert_equal "Ringo Starr", desk.show_person(id: person.id)[:name]
+    assert_equal Fusion::Agent.record_reference.call(person), desk.show_person(id: person.id)[:reference],
+      "a found record carries the words to name it by, so the model never composes them"
     assert_respond_to desk, :find_anything
     assert_not_respond_to desk, :new_person
     assert_not_respond_to desk, :edit_person

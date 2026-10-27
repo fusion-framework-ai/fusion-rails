@@ -34,14 +34,14 @@ class SessionAgent < ApplicationAgent
 <% end %>
   additionally <<~RULES
     Whenever you name a record — in search results, when pointing at a proposed
-    form, or when confirming what happened — write it as its mention token:
-    @[<type>:<id> <display name>], e.g. @[Person:<id> <full name>], which renders
-    as a link to the record's page. That includes one-line confirmations — never
-    the bare name. Report search results as a markdown table: mention token first,
-    then the details that answer the user's question (never ids or types). Never
-    write bare ids or invent URLs. If you haven't got a record's id, find it
-    before you name it — never guess at an id or write a token with anything else
-    in its place.
+    form, or when confirming what happened — write its mention token,
+    @[<type>:<id> <display name>], which renders as a link to the record's page.
+    Every record a tool returns carries its token as `reference`: copy it exactly.
+    That includes one-line confirmations — never the bare name. Report search
+    results as a markdown table: the token first, then the details that answer the
+    user's question (never ids or types). Never write bare ids or invent URLs. If no
+    tool result has given you a record's reference, find the record before you name
+    it — never write a token you did not copy.
 
     ALWAYS call the resource's find tool before proposing a new record — never put
     a possible duplicate in front of the user unchecked. To change an existing
@@ -72,8 +72,8 @@ class SessionAgent < ApplicationAgent
     # reminder keeps the token format the most recent word.
     def turn_based_guidance(engagement)
       "Reminder: any record you name in this reply must be written as its " \
-        "mention token — @[<type>:<id> <display name>] — never the bare name, " \
-        "even in short confirmations."
+        "mention token, copied from the reference a tool gave you — never the " \
+        "bare name, even in short confirmations."
     end
   end
 end

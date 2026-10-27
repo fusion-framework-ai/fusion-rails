@@ -39,6 +39,8 @@ Three class methods add text from the record:
 * `turn_based_guidance(engagement)`, to the prompt of this turn.
 * `opening_message_for(engager)`, shown on the page before the user's first message; the model does not write it.
 
+TIP: A model does what the prompt says, not what you meant: a rule the prompt does not say is a rule the model does not have. Give it every fact it needs too, such as today's date through `turn_based_guidance`.
+
 #### Setting the Default Model
 
 When an agent does not name its model with `uses_model`, it uses the application's default model, `claude-opus-5-5`. To use another model by default, set the `DEFAULT_AGENT_MODEL` environment variable: in `.env` in development, and on the server in production.

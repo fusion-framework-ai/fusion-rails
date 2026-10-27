@@ -16,8 +16,10 @@ class Fusion::Agent::Agents::BackgroundResearchAgent < Fusion::Agent::Base
 
   expects_output <<~OUTPUT
     ONLY the briefing, in plain text — no preamble, no advice, and no questions. The
-    reader is another agent, not a person. If the statement touches nothing worth
-    researching, output nothing.
+    reader is another agent, not a person. At most 200 words: when the facts run
+    longer, keep the ones that correct the statement or change what it means, and
+    leave out the rest. If the statement touches nothing worth researching, output
+    nothing.
   OUTPUT
 
   additionally <<~INSTRUCTIONS
@@ -33,6 +35,11 @@ class Fusion::Agent::Agents::BackgroundResearchAgent < Fusion::Agent::Base
   class << self
     def model
       Rails.application.config.fusion_agent.default_model
+    end
+
+    # "What is true now" means the day of the research, which the model cannot know.
+    def turn_based_guidance(engagement)
+      "Today is #{Date.current.to_fs(:long)}."
     end
   end
 end

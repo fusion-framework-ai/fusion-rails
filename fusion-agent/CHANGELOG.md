@@ -3,3 +3,9 @@
 ## Unreleased
 
 * First public release.
+* Agent tools return each record with a `reference`: the text that names the record in a message, such as its mention token. `SessionAgent`'s prompt tells it to copy the reference rather than build the token itself.
+* `BackgroundResearchAgent` is given today's date, and asked to keep its briefing to 200 words.
+
+### Upgrading
+
+* If the application has `app/agents/session_agent.rb`, its prompt still tells the agent to build mention tokens. In that file, replace the first paragraph of the `additionally` rules, and the string that `turn_based_guidance` returns, with the same parts of the gem's template, `lib/generators/fusion_agent/session_chat/templates/agents/session_agent.rb.erb`.
