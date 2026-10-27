@@ -11,7 +11,7 @@ module ApplicationHelper
     email = user.email_address
     hash = Digest::MD5.hexdigest(email)
     gravatar_url = "https://www.gravatar.com/avatar/#{hash}?s=#{size * 2}&d=blank"
-    initials = email[0].upcase
+    initials = user.respond_to?(:initials) ? user.initials : email[0].upcase
 
     tag.div(class: "avatar avatar-placeholder") do
       tag.div(class: "bg-neutral text-neutral-content w-8 h-8 rounded-full relative overflow-hidden") do

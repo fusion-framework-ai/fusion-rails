@@ -1,7 +1,7 @@
 Description:
     Installs the fusion-agent capability, Active Storage-style: the Fusion::Agent
     models stay in the gem (they never enter the app tree); the migrations (RubyLLM's
-    own tables, then the agent tables), the seams initializer, the RubyLLM config,
+    own tables, then the agent tables), the fusion_agent initializer, the RubyLLM config,
     the Tailwind safelist, the routes line, and the bundle's skills land in the app
     and belong to it.
 

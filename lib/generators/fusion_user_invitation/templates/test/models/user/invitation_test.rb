@@ -28,6 +28,37 @@ class User::InvitationTest < ActiveSupport::TestCase
     assert @invitation.user.role_member?
   end
 
+  # Resending from an accepted invitation is the case that catches a `dup`: the copy
+  # would carry the user and the acceptance, and fail on the unique user index.
+  test "resending copies the ask, never the answer" do
+    @invitation.accept(password: "a-long-enough-password")
+
+    resent = nil
+    assert_enqueued_emails 1 do
+      assert_difference -> { User::Invitation.count }, 1 do
+        resent = @invitation.resend!
+      end
+    end
+
+    assert_equal @invitation.slice(:email_address, :first_name, :last_name, :role),
+      resent.slice(:email_address, :first_name, :last_name, :role)
+    assert_not_equal @invitation.token, resent.token
+    assert_nil resent.user
+    assert_not resent.accepted?
+  end
+
+  test "resending leaves the invitation it repeats working" do
+    @invitation.resend!
+
+    assert @invitation.reload.acceptable?
+  end
+
+  test "accepting gives the user the names the invitation asked for" do
+    @invitation.accept(password: "a-long-enough-password")
+
+    assert_equal [ "Alice", "Smith" ], @invitation.user.values_at(:first_name, :last_name)
+  end
+
   test "an invitation expires after 48 hours" do
     @invitation.update_column :created_at, 47.hours.ago
     assert_not @invitation.expired?

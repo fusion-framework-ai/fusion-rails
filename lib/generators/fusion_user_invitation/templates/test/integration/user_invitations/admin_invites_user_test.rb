@@ -51,6 +51,61 @@ class AdminInvitesUserTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "a live invitation offers its link, so an admin can hand it over when the email doesn't land" do
+    sign_in_as users(:admin)
+    invitation = user_invitations(:pending)
+
+    get user_invitation_url(invitation)
+
+    assert_select "button[data-clipboard-text-value=?]", user_invitation_acceptance_url(invitation.token)
+  end
+
+  test "an expired invitation offers a resend but no link, because the link is dead" do
+    sign_in_as users(:admin)
+    invitation = user_invitations(:pending)
+    invitation.update_column :created_at, 49.hours.ago
+
+    get user_invitation_url(invitation)
+
+    assert_select "button[data-clipboard-text-value=?]", user_invitation_acceptance_url(invitation.token), count: 0
+    assert_select "form[action=?][method=post]", user_invitation_resend_path(invitation)
+  end
+
+  test "an accepted invitation offers neither: that person is already in" do
+    sign_in_as users(:admin)
+    invitation = user_invitations(:pending)
+    invitation.accept(password: "a-long-enough-password")
+
+    get user_invitation_url(invitation)
+
+    assert_select "button[data-clipboard-text-value=?]", user_invitation_acceptance_url(invitation.token), count: 0
+    assert_select "form[action=?]", user_invitation_resend_path(invitation), count: 0
+  end
+
+  test "resending asks the same person in again, and says so" do
+    sign_in_as users(:admin)
+    invitation = user_invitations(:pending)
+
+    assert_enqueued_emails 1 do
+      assert_difference -> { User::Invitation.count }, 1 do
+        post user_invitation_resend_url(invitation)
+      end
+    end
+
+    assert_redirected_to user_invitations_path
+    assert_equal "Invitation resent to #{invitation.email_address}.", flash[:notice]
+    assert invitation.reload.acceptable?, "the original goes on working until it expires"
+  end
+
+  test "a member may not resend" do
+    sign_in_as users(:one)
+
+    assert_no_difference -> { User::Invitation.count } do
+      post user_invitation_resend_url(user_invitations(:pending))
+    end
+    assert_response :forbidden
+  end
+
   test "the sidebar offers invitations to an admin only" do
     sign_in_as users(:admin)
     get user_dashboard_url

@@ -5,6 +5,9 @@
     </div>
     <div tabindex="0" class="dropdown-content bg-base-100 border border-base-content/12 rounded-xl shadow-lg w-56 mt-2 z-50">
       <div class="px-4 py-3 border-b border-base-content/12">
+        <% if Current.user.respond_to?(:name) && Current.user.name != Current.user.email_address %>
+          <span class="block text-sm font-semibold truncate"><%= Current.user.name %></span>
+        <% end %>
         <span class="block text-sm text-base-content/60 truncate"><%= Current.user.email_address %></span>
       </div>
       <ul class="menu menu-sm p-2">

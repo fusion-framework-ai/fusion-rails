@@ -15,9 +15,10 @@ class UsersController < ApplicationController
   end
 
   # Signing up starts with the address: a code goes to it, and the next page takes
-  # the code and a password. An address that already has an account is sent a
-  # note to sign in instead, and the same page follows, so it never says which
-  # addresses are taken.
+  # the code, a name and a password. An address that already has an account is sent
+  # a note to sign in instead, and the same page follows, so it never says which
+  # addresses are taken. Either way the page shows the address, from the session,
+  # so a typo can be seen.
   def create
     @user = User.new(params.expect(user: [ :email_address ]))
 
@@ -25,11 +26,13 @@ class UsersController < ApplicationController
       @user.errors.add(:base, User::SignUp.domain_refusal)
       render :new, status: :unprocessable_entity
     elsif (existing = User.active.find_by(email_address: @user.email_address))
+      session[:sign_up_email_address] = @user.email_address
       User::SignUpMailer.account_exists(existing).deliver_later
-      redirect_to edit_user_sign_up_path(SecureRandom.uuid), notice: "We sent a 6-digit code to your email."
+      redirect_to edit_user_sign_up_path(SecureRandom.uuid)
     elsif (passcode = User::OneTimePasscode.new(email_address: @user.email_address)).save
+      session[:sign_up_email_address] = @user.email_address
       User::OneTimePasscodeMailer.send_code(passcode).deliver_later
-      redirect_to edit_user_sign_up_path(passcode), notice: "We sent a 6-digit code to your email."
+      redirect_to edit_user_sign_up_path(passcode)
     else
       @user.errors.add(:email_address, "is not an email address")
       render :new, status: :unprocessable_entity

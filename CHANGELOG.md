@@ -3,3 +3,46 @@
 ## Unreleased
 
 * First public release.
+* An administrator can resend an invitation, and copy its link, from the invitation's page. Resending sends a new invitation to the same address; the first one keeps working until it expires.
+* The invitations list shows the date each invitation was sent, and no longer shows an expired invitation as pending.
+* A user has a first and a last name. Sign-up asks for both, Sign in with Google takes them from Google, and an invitation gives its names to the user who accepts it. The avatar shows the user's initials, and its menu shows the name.
+* The sign-up page shows the address the 6-digit code was sent to, with a link to start again.
+* The `User` that `fusion_user` writes includes one concern for each part: `Authenticatable`, `Role`, `Deactivatable`, `Contactable` and `Invitable`.
+* The Fusion logo is the orbit mark, two arcs around a dot. It is on every page, in email, and is a new application's icon.
+
+### Upgrading
+
+The templates named below are in the fusion-rails gem, under `$(bundle show fusion-rails)/lib/generators/`. Where the application has changed its own copy of a file, merge the gem's changes into it by hand.
+
+* Add the name columns:
+
+  ```bash
+  bin/rails generate migration AddNamesToUsers first_name:string last_name:string
+  bin/rails db:migrate
+  ```
+
+  Then copy `fusion_user/templates/models/user/contactable.rb` to `app/models/user/contactable.rb`, and add `include Contactable` to `User`.
+* To ask for names at sign-up and take them from Google, copy these four:
+  * `fusion_user/templates/controllers/users_controller.rb` to `app/controllers/users_controller.rb`
+  * `fusion_user/templates/controllers/user/sign_ups_controller.rb` to `app/controllers/user/sign_ups_controller.rb`
+  * `fusion_user/templates/controllers/user/google_sign_ins_controller.rb` to `app/controllers/user/google_sign_ins_controller.rb`
+  * `fusion_user/templates/views/user/sign_ups/edit.html.erb` to `app/views/user/sign_ups/edit.html.erb`
+* To give a new user the invitation's names, add `first_name: invitation.first_name, last_name: invitation.last_name` to the `new` call in `User.build_from_invitation`, in `app/models/user.rb`.
+* To resend invitations and copy their links, copy these three:
+  * `fusion_user_invitation/templates/models/user/invitation.rb` to `app/models/user/invitation.rb`
+  * `fusion_user_invitation/templates/controllers/user_invitations/resends_controller.rb` to `app/controllers/user_invitations/resends_controller.rb`
+  * `fusion_user_invitation/templates/views/user/invitations/_additional_action_buttons.html.erb` to `app/views/user/invitations/_additional_action_buttons.html.erb`
+
+  Then add this route above `AutoController.draw_routes`:
+
+  ```ruby
+  resources :user_invitations, only: [] do
+    scope module: :user_invitations do
+      resource :resend, only: :create
+    end
+  end
+  ```
+
+* To show the initials and the name in the avatar, copy `auto_controller/templates/layouts/navbar/_user.html.erb` to `app/views/layouts/navbar/_user.html.erb`. Then take the `avatar_for` method from `auto_controller/templates/helpers/application_helper.rb` into `app/helpers/application_helper.rb`.
+* To use the new icon, copy `auto_controller/templates/public/icon.svg` to `public/icon.svg`, and `auto_controller/templates/public/icon.png` to `public/icon.png`.
+* Moving an existing `User` into the concerns is optional. It works as it is.

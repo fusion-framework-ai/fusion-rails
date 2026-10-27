@@ -33,24 +33,19 @@ class FusionUserGeneratorTest < Rails::Generators::TestCase
   test 'the reset test picks a password long enough for the minimum on the model' do
     run_generator
 
-    assert_file 'app/models/user.rb', /validates :password, length: \{ minimum: 12 \}/
+    assert_file 'app/models/user/authenticatable.rb', /validates :password, length: \{ minimum: 12 \}/
     assert_file 'test/controllers/passwords_controller_test.rb' do |tests|
       password = tests[/test "update" do.*?password: "([^"]+)", password_confirmation: "\1"/m, 1]
       assert_operator password.length, :>=, 12
     end
   end
 
-  test 'the role enum and admin? sit in the class body, indented like the lines around them' do
+  test 'User includes a concern for each capability, and keeps only its policy' do
     run_generator
 
-    assert_file 'app/models/user.rb' do |user|
-      assert_includes user, <<~RUBY.indent(2)
-        has_secure_password
-        # prefix: avoids colliding with ActiveRecord's reserved `readonly?`.
-        enum :role, { admin: "admin", member: "member", readonly: "readonly" }, default: :member, prefix: true
-        role_hierarchy admin: %i[member], member: %i[readonly]
-
-        def admin? = role_admin?
+    assert_file 'app/models/user.rb', <<~RUBY
+      class User < ApplicationRecord
+        include Authenticatable, Role, Deactivatable, Contactable
 
         policy do
           visible_to do
@@ -58,18 +53,51 @@ class FusionUserGeneratorTest < Rails::Generators::TestCase
             sql  { |user| user&.has_role?(:member) ? active : none }
           end
         end
-      RUBY
-    end
+      end
+    RUBY
+    assert_file 'app/models/user/authenticatable.rb', /has_secure_password\n    has_many :sessions, dependent: :destroy\n    has_many :one_time_passcodes/
+    assert_file 'app/models/user/role.rb', /def admin\? = role_admin\?/
+    assert_file 'app/models/user/contactable.rb', /def name = /
   end
 
   test 'each role is a check a policy can name, without invitations, and only once' do
     run_generator
     run_generator ['--force']
 
+    assert_file 'app/models/user/role.rb', /enum :role, .*\n    role_hierarchy admin: %i\[member\], member: %i\[readonly\]\n/
     assert_file 'app/models/user.rb' do |user|
-      assert_match(/enum :role, .*\n  role_hierarchy admin: %i\[member\], member: %i\[readonly\]\n/, user)
-      assert_equal 1, user.scan('role_hierarchy').size
+      assert_equal 1, user.scan('include Authenticatable, Role, Deactivatable, Contactable').size
+      assert_equal 1, user.scan(/^\s*policy do/).size
     end
+  end
+
+  test 'a User from before the concerns keeps its declarations, and gains only what it lacks' do
+    write 'app/models/user.rb', <<~RUBY
+      class User < ApplicationRecord
+        has_many :one_time_passcodes, class_name: "User::OneTimePasscode", dependent: :destroy
+        has_secure_password
+        enum :role, { admin: "admin", member: "member", readonly: "readonly" }, default: :member, prefix: true
+        role_hierarchy admin: %i[member], member: %i[readonly]
+
+        def admin? = role_admin?
+
+        policy do
+        end
+        validates :password, length: { minimum: 12 }, allow_nil: true
+        has_many :sessions, dependent: :destroy
+
+        def deactivate
+        end
+      end
+    RUBY
+
+    run_generator
+
+    assert_file 'app/models/user.rb' do |user|
+      assert_match(/class User < ApplicationRecord\n  include Contactable\n/, user)
+      assert_equal 1, user.scan('has_secure_password').size
+    end
+    %w[ authenticatable role deactivatable ].each { |concern| assert_no_file "app/models/user/#{concern}.rb" }
   end
 
   test 'every email goes from the address in the environment, with the logo attached, once' do
@@ -123,8 +151,8 @@ class FusionUserGeneratorTest < Rails::Generators::TestCase
     run_generator
     run_generator ['--force']
 
-    assert_file 'app/models/user.rb' do |user|
-      assert_equal 1, user.scan(/def deactivate$/).size
+    assert_file 'app/models/user/deactivatable.rb' do |concern|
+      assert_equal 1, concern.scan(/def deactivate$/).size
     end
     assert_file 'app/controllers/sessions_controller.rb', /User\.active\.authenticate_by\(/
     assert_file 'config/routes.rb' do |routes|

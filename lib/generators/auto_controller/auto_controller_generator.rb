@@ -36,6 +36,17 @@ class AutoControllerGenerator < Rails::Generators::Base
     copy_file "shared/_logo.html.erb", "app/views/shared/_logo.html.erb"
   end
 
+  # The fusion mark as the browser tab's and the home screen's icon, in place of the
+  # red dot `rails new` leaves. An icon the application has drawn itself is kept.
+  def copy_icons
+    %w[ icon.svg icon.png ].each do |icon|
+      installed = File.join(destination_root, "public", icon)
+      next if File.exist?(installed) && !rails_default_icon?(installed)
+
+      copy_file "public/#{icon}", "public/#{icon}", force: true
+    end
+  end
+
   def copy_application_helper
     dest = "app/helpers/application_helper.rb"
     if File.exist?(File.join(destination_root, dest))
@@ -73,4 +84,10 @@ require "fusion_rails/testing"
       "  AutoController.draw_routes(self)\n\n"
     end
   end
+
+  private
+    def rails_default_icon?(path)
+      default = File.join(Gem.loaded_specs["railties"].full_gem_path, "lib/rails/generators/rails/app/templates/public", File.basename(path))
+      File.exist?(default) && File.binread(default).strip == File.binread(path).strip
+    end
 end

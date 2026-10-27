@@ -65,36 +65,35 @@ class FusionUserInvitationGeneratorTest < Rails::Generators::TestCase
     assert_file 'config/routes.rb', /draw do\n  resources :user_invitations/
   end
 
-  test 'injects the invitations association, so a deleted user does not hit the foreign key' do
+  test 'writes User::Invitable, with the association a deleted user needs, and includes it once' do
     write_routes
 
     run_generator
     run_generator ['--force']
 
-    assert_file 'app/models/user.rb', /has_one :invitation, class_name: "User::Invitation", dependent: :nullify/
-    assert_equal 1, File.read(File.join(destination_root, 'app/models/user.rb')).scan('has_one :invitation').size
+    assert_file 'app/models/user/invitable.rb', /has_one :invitation, class_name: "User::Invitation", dependent: :nullify/
+    assert_equal 1, File.read(File.join(destination_root, 'app/models/user.rb')).scan('include Invitable').size
   end
 
-  test 'injects build_from_invitation, which an app widens' do
+  test 'builds a user from an invitation with its names, in a concern the app widens' do
     write_routes
 
     run_generator
 
-    assert_file 'app/models/user.rb', /def self\.build_from_invitation\(invitation, password:\)/
+    assert_file 'app/models/user/invitable.rb',
+      /def build_from_invitation\(invitation, password:\)\n\s+new\(email_address: invitation\.email_address, first_name: invitation\.first_name, last_name: invitation\.last_name,/
   end
 
-  test 'leaves a build_from_invitation the app has widened alone' do
+  test 'leaves a User::Invitable the app has widened alone' do
     write_routes
     run_generator
 
-    user_model = File.join(destination_root, 'app/models/user.rb')
-    File.write(user_model, File.read(user_model).sub(/def self\.build_from_invitation.*?\n  end\n/m,
-      "def self.build_from_invitation(invitation, password:)\n    :widened\n  end\n"))
+    concern = File.join(destination_root, 'app/models/user/invitable.rb')
+    File.write(concern, File.read(concern).sub("role: invitation.role, password:)", "role: invitation.role, password:, widened: true)"))
 
     run_generator ['--force']
 
-    assert_equal 1, File.read(user_model).scan('build_from_invitation').size
-    assert_file 'app/models/user.rb', /:widened/
+    assert_file 'app/models/user/invitable.rb', /widened: true/
   end
 
   test 'adds the user column instead of the table when the table is already migrated, and only once' do
@@ -120,7 +119,8 @@ class FusionUserInvitationGeneratorTest < Rails::Generators::TestCase
     run_generator
 
     routes = File.read(File.join(destination_root, 'config/routes.rb'))
-    assert_equal 1, routes.scan('resources :user_invitations').size
+    assert_equal 1, routes.scan('resource :acceptance').size
+    assert_equal 1, routes.scan('resource :resend').size
   end
 
   test 'leaves an edited invitation email alone unless forced' do

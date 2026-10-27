@@ -578,7 +578,7 @@ A user the verb refuses gets the Not authorized page, on the form and when it is
 A role is a value of the `role` enum on `User`. To add one, add it to the enum and to `role_hierarchy`, which says which roles include which:
 
 ```ruby
-# app/models/user.rb
+# app/models/user/role.rb
 enum :role, { admin: "admin", manager: "manager", member: "member", readonly: "readonly" }, default: :member, prefix: true
 role_hierarchy admin: %i[manager], manager: %i[member], member: %i[readonly]
 ```

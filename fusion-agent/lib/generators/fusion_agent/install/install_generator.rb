@@ -11,7 +11,7 @@ module FusionAgent
   # models never land in the app tree (they autoload from the gem), the migration
   # does — copied here and the app's thereafter, after a migration for RubyLLM's
   # own tables rendered from RubyLLM's template. Everything else is the app-side
-  # surface a working agent layer needs: the seams initializer, the RubyLLM
+  # surface a working agent layer needs: the fusion_agent initializer, the RubyLLM
   # config, the Tailwind safelist, and the skills.
   #
   # Front door: `bin/rails fusion_agent:install`.
@@ -51,13 +51,13 @@ module FusionAgent
     # Skipped when the app has it, --force or not: a migration already written may
     # already have run, and --force would write it again under a new timestamp.
     def copy_migration
-      migration_template "migration/create_fusion_agent_tables.rb.erb",
+      migration_template "migration/create_fusion_agent_tables.rb.tt",
         "db/migrate/create_fusion_agent_tables.rb", force: false, skip: true
     end
 
     # Chips are the default, not an option somebody wires: records the machinery
     # or the agent names render as clickable mention chips, and the initializer
-    # below arrives with the seams already pointing at Fusion::Mention::Token.
+    # below arrives with record_reference already pointing at Fusion::Mention::Token.
     def bring_mentions
       return if File.exist?(File.join(destination_root, "app/models/fusion/mention/token.rb"))
 

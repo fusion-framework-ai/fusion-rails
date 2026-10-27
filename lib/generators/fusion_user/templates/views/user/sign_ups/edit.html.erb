@@ -19,7 +19,10 @@
         <p class="text-success font-light italic text-sm mb-4" id="notice"><%= notice %></p>
       <% end %>
 
-      <p class="text-sm text-base-content/60 mb-6">Check your inbox for the 6-digit code we sent you, then choose a password. The code expires in 5 minutes.</p>
+      <p class="text-sm text-base-content/60 mb-6">
+        Check your inbox for the 6-digit code we sent<% if (address = session[:sign_up_email_address]) %> to <strong class="text-base-content"><%= address %></strong><% else %> you<% end %>, then give your name and choose a password. The code expires in 5 minutes.
+        Wrong address? <%= link_to "Start again", new_user_path, class: "link link-primary" %>
+      </p>
 
       <%= form_with scope: :sign_up, url: user_sign_up_path(params[:id]), method: :patch, class: "space-y-4", data: { turbo: false, controller: "passcode" } do |form| %>
         <div class="fieldset">
@@ -39,7 +42,18 @@
           </div>
         </div>
 
-                <div class="fieldset">
+        <div class="grid grid-cols-2 gap-3">
+          <div class="fieldset">
+            <%= form.label :first_name, "First name", class: "block mb-1 text-xs font-normal text-base-content/60 uppercase tracking-wide" %>
+            <%= form.text_field :first_name, value: params.dig(:sign_up, :first_name), required: true, autocomplete: "given-name", class: "input input-bordered w-full" %>
+          </div>
+          <div class="fieldset">
+            <%= form.label :last_name, "Last name", class: "block mb-1 text-xs font-normal text-base-content/60 uppercase tracking-wide" %>
+            <%= form.text_field :last_name, value: params.dig(:sign_up, :last_name), required: true, autocomplete: "family-name", class: "input input-bordered w-full" %>
+          </div>
+        </div>
+
+        <div class="fieldset">
           <div class="flex justify-between items-baseline mb-1">
             <%= form.label :password, "Password", class: "text-xs font-normal text-base-content/60 uppercase tracking-wide" %>
             <span class="text-xs text-base-content/40">Use at least 12 characters</span>

@@ -37,6 +37,6 @@ class FusionChangeGenerator < Rails::Generators::Base
   end
 
   def copy_migration
-    migration_template "migration/create_changes.rb.erb", "db/migrate/create_changes.rb"
+    migration_template "migration/create_changes.rb.tt", "db/migrate/create_changes.rb"
   end
 end

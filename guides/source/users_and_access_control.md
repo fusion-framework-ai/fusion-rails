@@ -24,16 +24,35 @@ Fusion authentication builds on [standard Rails authentication](https://guides.r
 
 New users are created with the `member` role. See [Roles](#roles).
 
+`User` includes one concern for each part, in `app/models/user/`: `Authenticatable` for passwords, passcodes and sessions, `Role`, `Deactivatable`, `Contactable` for the name, and `Invitable`. Change a part in its concern.
+
 ### Registration
 
 The Rails authentication generator does not include user registration. Fusion adds it, in two steps, so a new account always has an email address its owner has proved:
 
 1. The person enters their email address, and Fusion emails them a 6-digit code.
-2. They enter the code and choose a password, and they are signed in.
+2. They enter the code, their first and last name, and a password, and they are signed in.
+
+The second page shows the address the code went to. A person who sees a typo there clicks **Start again** and enters it once more.
+
+![The second page of sign-up: the code was sent to jane.doe@example.com, with a Start again link, then six boxes for the code, first and last name side by side, and the password twice](../assets/images/users_sign_up.png)
 
 An address that already has an account gets no code. Its owner is emailed that they already have an account, with a link to sign in, and the person signing up sees the same page as anyone else, so it never says which addresses are taken. A password must be at least 12 characters. Each step is limited to 10 attempts in 3 minutes from one IP address.
 
 To close registration, so that an invitation is the only way in, or to limit it to your own email domains, see [Who Can Get In](#who-can-get-in).
+
+### Names
+
+A user has a first and a last name. Registration asks for both, Sign in with Google takes them from Google, and an invitation passes on the names it was sent with. A user who signed up before names were asked for has none.
+
+```ruby
+user.name     # => "Jane Doe", or the email address for a user with no name
+user.initials # => "JD", or the first letter of the email address
+```
+
+Your picture at the top right shows the initials, and its menu shows the name above the email address.
+
+![The top of a page: the initials JD at the top right, and the menu under them with Jane Doe above admin@example.com](../assets/images/users_avatar_menu.png)
 
 ### One Time Passcodes
 
@@ -66,7 +85,7 @@ end
 
 ### Sign in with Google
 
-The sign-in page offers "Sign in with Google" once the application has a Google client. Google sends the person back with their verified email address. The active user with that address is signed in. An address with no account gets a new member account, since Google has proved the address is theirs, as the passcode does at sign-up. [Who Can Get In](#who-can-get-in) can turn the button off or limit which addresses get an account. The button follows [Google's branding rules](https://developers.google.com/identity/branding-guidelines), with the full-color "G" on a white button. It is built on 37signals' [`google_sign_in`](https://github.com/basecamp/google_sign_in) gem, which fusion-rails depends on.
+The sign-in page offers "Sign in with Google" once the application has a Google client. Google sends the person back with their verified email address. The active user with that address is signed in. An address with no account gets a new member account, since Google has proved the address is theirs, as the passcode does at sign-up. The new account takes its first and last name from Google. [Who Can Get In](#who-can-get-in) can turn the button off or limit which addresses get an account. The button follows [Google's branding rules](https://developers.google.com/identity/branding-guidelines), with the full-color "G" on a white button. It is built on 37signals' [`google_sign_in`](https://github.com/basecamp/google_sign_in) gem, which fusion-rails depends on.
 
 #### Setting Up Google
 
@@ -96,6 +115,8 @@ To use Google in development, create a second client the same way, with the redi
 
 Use invitations when you want to control who can join your application. An administrator sends an invitation by email and chooses the role that the new user will have. The email links to a page where the invited person sets a password; from then on they sign in with it, or with a one time passcode. An invitation expires after 48 hours.
 
+![The page an invitation's link opens: Jane Doe, jane.doe@example.com and the Member role, a warning not to proceed if the email isn't correct, and a password to set](../assets/images/users_invitation_acceptance.png)
+
 Only an administrator can send an invitation. The policy on `User::Invitation` enforces this:
 
 ```ruby
@@ -103,7 +124,16 @@ Only an administrator can send an invitation. The policy on `User::Invitation` e
 policy visible_to: :admin, creatable_by: :admin, editable_by: :admin
 ```
 
-An invitation has a first name and a last name, but `User` has no columns for them. To keep the name, add the columns to `users` and set them in `User.build_from_invitation`.
+The new user gets the invitation's first and last name, and its role. To carry more from the invitation onto the user, change `build_from_invitation` in `app/models/user/invitable.rb`.
+
+An invitation's page, which an administrator opens from **User invitations**, has two buttons for when the email doesn't arrive:
+
+* **Copy link** copies the link the email carried, so you can send it another way. It shows only while the link still works.
+* **Resend** sends a new invitation to the same address, with the same name and role, and a new 48 hours. The first invitation keeps working until it expires.
+
+![Jane Doe's invitation, opened from User invitations in the sidebar: Copy link, Resend and Edit at the top right, then her email address, a Pending status, the Member role and the date it was sent](../assets/images/users_invitation_buttons.png)
+
+If the address is wrong, correct it with **Edit**, then click **Resend**. The page the link opens shows the address, and warns the person not to go on if it isn't theirs.
 
 ### Deactivating a User
 
@@ -133,10 +163,10 @@ Every user has a role, such as administrator or member. A policy grants access a
 
 #### Defining Roles
 
-Roles are defined as an enum on the `User` model. A new application has three roles:
+Roles are defined as an enum in `User::Role`. A new application has three roles:
 
 ```ruby
-# app/models/user.rb
+# app/models/user/role.rb
 enum :role, { admin: "admin", member: "member", readonly: "readonly" }, default: :member, prefix: true
 ```
 
@@ -155,7 +185,7 @@ The role methods have a `role_` prefix, as in `user.role_member?`, because Activ
 `role_hierarchy` defines which roles include other roles. In this example, an administrator can do everything that a manager can do, and a manager can do everything that a member can do:
 
 ```ruby
-# app/models/user.rb
+# app/models/user/role.rb
 role_hierarchy admin: %i[manager], manager: %i[member], member: %i[readonly]
 ```
 

@@ -3,10 +3,12 @@
 require "rails/generators"
 require "rails/generators/active_record"
 require "generators/fusion_rails/kept_migrations"
+require "generators/fusion_rails/user_concerns"
 
 class FusionCommentGenerator < Rails::Generators::Base
   include ActiveRecord::Generators::Migration
   include FusionRails::KeptMigrations
+  include FusionRails::UserConcerns
 
   source_root File.expand_path("templates", __dir__)
 
@@ -20,12 +22,9 @@ class FusionCommentGenerator < Rails::Generators::Base
 
   # The comment auto controller reaches its records through the signed-in user.
   def inject_comments_association_into_user
-    user_model = File.join(destination_root, "app/models/user.rb")
-    return if File.read(user_model).include?("has_many :comments")
+    return if user_declares?("has_many :comments")
 
-    inject_into_file "app/models/user.rb", after: "class User < ApplicationRecord\n" do
-      "  has_many :comments, dependent: :nullify\n"
-    end
+    inject_into_user "  has_many :comments, dependent: :nullify\n"
   end
 
   # A record's Comments tab is a conversation: these replace the auto views for
@@ -43,6 +42,6 @@ class FusionCommentGenerator < Rails::Generators::Base
   end
 
   def copy_migration
-    migration_template "migration/create_comments.rb.erb", "db/migrate/create_comments.rb"
+    migration_template "migration/create_comments.rb.tt", "db/migrate/create_comments.rb"
   end
 end

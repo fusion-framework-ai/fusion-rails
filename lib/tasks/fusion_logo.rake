@@ -12,10 +12,10 @@ namespace :fusion_logo do
   # source and the png is redrawn from it. Standalone its currentColor strokes come
   # out black, which is what an email wants.
   #
-  # It renders the application's own seam — shared/_logo.html.erb, the one file an
+  # It renders the application's own logo partial — shared/_logo.html.erb, the one file an
   # application changes to become its own brand — through the view paths, so an
   # application that has drawn its own logo gets that logo in its email, and one that
-  # has not gets the fusion mark the seam still renders.
+  # has not gets the fusion mark the partial still renders.
   #
   # Drawn by the vipsthumbnail command rather than by ruby-vips in this process, and
   # that is not a style choice. Active Storage calls Vips.block_untrusted(true) as it
@@ -50,7 +50,7 @@ namespace :fusion_logo do
       file.write svg
       file.flush
 
-      # Sized by width, which suits both shapes the seam can hold: a square mark comes
+      # Sized by width, which suits both shapes the partial can hold: a square mark comes
       # out 240 square, a wide lockup 240 across. Drawn straight to that size rather
       # than rendered small and enlarged, which is the difference between crisp edges
       # and soft ones.

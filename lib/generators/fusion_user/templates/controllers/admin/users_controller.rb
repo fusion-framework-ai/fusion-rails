@@ -5,7 +5,8 @@ class Admin::UsersController < ApplicationController
   include AutoController::AutoViewable
 
   has_auto_views model: User, name: "User", only: %i[ index show ],
-    permit: %i[ email_address role deactivated_at ], sidebar: false
+    key_attributes: %i[ name email_address role deactivated_at ],
+    permit: %i[ first_name last_name email_address role deactivated_at ], sidebar: false
 
   before_action { head :forbidden unless Current.user&.admin? }
   before_action :set_user, only: %i[ show destroy ]

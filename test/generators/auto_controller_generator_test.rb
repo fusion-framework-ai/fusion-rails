@@ -36,4 +36,17 @@ class AutoControllerGeneratorTest < Rails::Generators::TestCase
 
     assert_no_file "test/test_helper.rb"
   end
+
+  test "the fusion mark replaces the icons rails new leaves, and an icon the app drew is kept" do
+    defaults = File.join(Gem.loaded_specs["railties"].full_gem_path, "lib/rails/generators/rails/app/templates/public")
+    FileUtils.mkdir_p(File.join(destination_root, "public"))
+    FileUtils.cp(File.join(defaults, "icon.png"), File.join(destination_root, "public/icon.png"))
+    File.write(File.join(destination_root, "public/icon.svg"), "<svg>the app's own</svg>")
+
+    run_generator
+
+    gem_icons = File.expand_path("../../lib/generators/auto_controller/templates/public", __dir__)
+    assert_equal File.binread(File.join(gem_icons, "icon.png")), File.binread(File.join(destination_root, "public/icon.png"))
+    assert_file "public/icon.svg", "<svg>the app's own</svg>"
+  end
 end

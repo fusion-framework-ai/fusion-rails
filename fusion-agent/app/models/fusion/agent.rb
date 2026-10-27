@@ -8,7 +8,7 @@ module Fusion::Agent
     "fusion_agent_"
   end
 
-  # The app-wide answers to the library's engager seams, set once in
+  # The app-wide answers to what the library asks of every engager, set once in
   # config/initializers/fusion_agent.rb rather than repeated on every engager. An
   # engager with its own answer overrides the matching method; everything else
   # falls through to these.

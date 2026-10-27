@@ -1,4 +1,5 @@
-# The app-wide answers to the agent layer's seams (see the fusion-agent guide).
+# The app-wide answers to what the agent layer asks of every engager (see the
+# fusion-agent guide).
 # Each is a lambda the library evaluates on demand; an engager with its own answer
 # overrides the matching method instead.
 Rails.application.config.to_prepare do

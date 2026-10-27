@@ -18,8 +18,8 @@ class User < ApplicationRecord
   def conversation_visible_to?(viewer) = viewer == self
   def conversation_editable_by?(viewer) = viewer == self
 
-  # The engager-seam contract (Fusion::Agent.default_tool_scope scopes tools
-  # to engager.user).
+  # Fusion::Agent.default_tool_scope scopes the agent's tools to engager.user,
+  # so the user's chat reaches only what the user may see.
   def user = self
 end
 ```
@@ -76,7 +76,7 @@ in memory — its registry table only ever holds the models engagements use
 | `include Fusion::Agent::VideoAnalyzable` | `analyze_video!(AgentClass, video: …)` → an `Engagement` whose reply is the analysis |
 | a `Fusion::Agent::Base` subclass | the persona: role, job, tools, budgets, schema, thinking, caching, fallbacks, editor/researcher pipelines — a `RubyLLM::Agent` composed from the declarations |
 
-The seams an app implements are declarations too: `Fusion::Agent.default_tool_scope`
+The settings and methods an app provides are declarations too: `Fusion::Agent.default_tool_scope`
 (what an unscoped grant reaches — fusion-policy's `for_user` by convention),
 `default_cost_center`, `record_reference` / `markdown_renderer` / `phrase_renderer`
 (what record names and message text render as — wire `fusion_mention` for clickable
@@ -87,7 +87,7 @@ totals them. The records carry no tenancy; a tenanted host mixes its concern in
 through the `:fusion_agent_record` / `:fusion_agent_job` load hooks.
 
 The full guide: [guides/agent.md](guides/agent.md) — call-sites first, then every
-seam, then the machinery.
+setting and method an app provides, then the machinery.
 
 An app installed on fusion-agent 0.1.x (RubyLLM 1.16) has a different schema:
 `fusion_agent_llm_models`, `fusion_agent_tool_calls` and `fusion_agent_token_spends`

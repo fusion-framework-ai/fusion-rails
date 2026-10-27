@@ -1,12 +1,14 @@
 # frozen_string_literal: true
 
 require "generators/fusion_rails/kept_migrations"
+require "generators/fusion_rails/user_concerns"
 
 # A user issues access tokens to API clients, and a bearer token signs a JSON request
 # in. Runs after fusion_user: it hangs the tokens off that User and patches the
 # Authentication concern and Current that `rails generate authentication` wrote and
 # fusion_user left alone. Every step is safe to run again.
 class FusionUserAccessTokenGenerator < Rails::Generators::Base
+  include FusionRails::UserConcerns
   include Rails::Generators::Migration
   include FusionRails::KeptMigrations
 
@@ -40,12 +42,16 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
     migration_template "migrations/create_user_access_tokens.rb", "db/migrate/create_user_access_tokens.rb"
   end
 
+  # A token is another way in, so it sits with the others in User::Authenticatable,
+  # or in User itself for an app from before the concerns.
   def inject_access_tokens_association
-    user_model = "app/models/user.rb"
-    return if File.read(File.join(destination_root, user_model)).include?("has_many :access_tokens")
+    return if user_declares?("has_many :access_tokens")
 
-    inject_into_file user_model, after: /class User < ApplicationRecord\n/ do
-      "  has_many :access_tokens, class_name: \"User::AccessToken\", dependent: :destroy\n"
+    association = "has_many :access_tokens, class_name: \"User::AccessToken\", dependent: :destroy\n"
+    if File.exist?(File.join(destination_root, "app/models/user/authenticatable.rb"))
+      inject_into_file "app/models/user/authenticatable.rb", "    #{association}", after: /has_many :sessions.*\n/
+    else
+      inject_into_file USER_MODEL, "  #{association}", after: /class User < ApplicationRecord\n/
     end
   end
 

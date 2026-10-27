@@ -181,7 +181,7 @@ select.version { background: var(--bg); border-radius: 0; cursor: pointer; }
 @media (min-width: 1024px) { .site-footer { margin-left: var(--sidebar-w); } }
 
 /* Feature: the title and the preamble. */
-/* The title and preamble sit on a band with a grid that fades out towards the seam, which
+/* The title and preamble sit on a band with a grid that fades out towards the divider, which
    straddles the band's lower edge. Both span the content area, past the reading column. */
 main { overflow-x: clip; }
 .guide .feature { position: relative; padding-bottom: 3rem; }
@@ -193,18 +193,18 @@ main { overflow-x: clip; }
                     linear-gradient(to right, var(--grid-minor) 1px, transparent 1px), linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px);
   background-size: 160px 160px, 160px 160px, 32px 32px, 32px 32px;
   background-position: calc(50% + 80px) 0, 0 0, calc(50% + 16px) 0, 0 0; }
-.field-seam { position: relative; z-index: 1; width: 100vw; height: 32px; margin: -16px 0 40px calc(50% - 50vw); overflow: hidden; pointer-events: none;
+.field-divider { position: relative; z-index: 1; width: 100vw; height: 32px; margin: -16px 0 40px calc(50% - 50vw); overflow: hidden; pointer-events: none;
   -webkit-mask-image: linear-gradient(90deg, transparent 4%, #000 30% 70%, transparent 96%); mask-image: linear-gradient(90deg, transparent 4%, #000 30% 70%, transparent 96%); }
-.field-seam::before { content: ""; position: absolute; inset: 0 -240px 0 0;
+.field-divider::before { content: ""; position: absolute; inset: 0 -240px 0 0;
   background: repeating-linear-gradient(90deg, #f59e0b 0, #d97706 60px, #fda4af 120px, #d97706 180px, #f59e0b 240px);
   -webkit-mask: var(--field-tile) 0 50% / 240px 32px repeat-x; mask: var(--field-tile) 0 50% / 240px 32px repeat-x;
   animation: field-drift 30s linear infinite; }
 @keyframes field-drift { to { transform: translateX(-240px); } }
-@media (prefers-reduced-motion: reduce) { .field-seam::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .field-divider::before { animation: none; } }
 @media (min-width: 1024px) {
-  .guide .feature::before, .guide .feature::after, .field-seam { width: calc(100vw - var(--sidebar-w)); }
+  .guide .feature::before, .guide .feature::after, .field-divider { width: calc(100vw - var(--sidebar-w)); }
   .guide .feature::before, .guide .feature::after { left: calc(50% - (100vw - var(--sidebar-w)) / 2); }
-  .field-seam { margin-left: calc(50% - (100vw - var(--sidebar-w)) / 2); }
+  .field-divider { margin-left: calc(50% - (100vw - var(--sidebar-w)) / 2); }
 }
 @media (max-width: 1023px) { .guide .feature::before, .guide .feature::after { top: -40px; } }
 .feature > p:not(.work-in-progress) { max-width: 40rem; margin: 1.25rem 0 0; color: var(--muted); font-size: 1.1875rem; line-height: 1.55; text-wrap: pretty; }
@@ -283,7 +283,7 @@ body.viewing { overflow: hidden; }
 
 @media print {
   :root, :root[data-theme="dark"] { color-scheme: light; --bg: #fff; --surface: #f4f4f5; --rule: #d4d4d8; --rule-strong: #a1a1aa; --text: #18181b; --text-strong: #18181b; --muted: #52525b; }
-  .site-header, .chapters, .hamburger, .backdrop, .copy, .back-to-top, .skip, .site-footer, .field-seam, .guide .feature::before, .guide .feature::after { display: none !important; }
+  .site-header, .chapters, .hamburger, .backdrop, .copy, .back-to-top, .skip, .site-footer, .field-divider, .guide .feature::before, .guide .feature::after { display: none !important; }
   main { margin: 0 !important; }
   .guide { max-width: none; padding: 0; }
   h1 { font-size: 28pt; }

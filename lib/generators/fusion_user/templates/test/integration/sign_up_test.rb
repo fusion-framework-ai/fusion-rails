@@ -7,7 +7,7 @@ class SignUpTest < ActionDispatch::IntegrationTest
 
   PASSWORD = "a long enough password"
 
-  test "a new address gets a code, and the code and a password make the account" do
+  test "a new address gets a code, and the code, a name and a password make the account" do
     assert_emails 1 do
       post user_path, params: { user: { email_address: "ringo@example.com" } }
     end
@@ -15,11 +15,14 @@ class SignUpTest < ActionDispatch::IntegrationTest
     assert_redirected_to edit_user_sign_up_path(passcode)
 
     assert_difference "User.count" do
-      patch user_sign_up_path(passcode), params: { sign_up: { user_provided_code: passcode.code, password: PASSWORD, password_confirmation: PASSWORD } }
+      patch user_sign_up_path(passcode), params: { sign_up: { user_provided_code: passcode.code,
+        first_name: "Ringo", last_name: "Starr", password: PASSWORD, password_confirmation: PASSWORD } }
     end
     assert_redirected_to root_url
     assert cookies[:session_id].present?
-    assert User.find_by!(email_address: "ringo@example.com").authenticate(PASSWORD)
+    ringo = User.find_by!(email_address: "ringo@example.com")
+    assert ringo.authenticate(PASSWORD)
+    assert_equal "Ringo Starr", ringo.name
   end
 
   test "without the code, no account is made" do

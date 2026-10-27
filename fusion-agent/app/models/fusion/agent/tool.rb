@@ -1,5 +1,5 @@
 class Fusion::Agent::Tool < RubyLLM::Tool
-  # The single seam where every tool gets the engager that owns the conversation,
+  # The one place where every tool gets the engager that owns the conversation,
   # plus app concerns (tenancy, authorization, instrumentation) when needed.
   # Subclasses use RubyLLM's `description` / `parameter` / `execute` DSL.
   #

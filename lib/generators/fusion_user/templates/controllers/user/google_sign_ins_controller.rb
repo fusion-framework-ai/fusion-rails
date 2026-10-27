@@ -17,7 +17,8 @@ class User::GoogleSignInsController < ApplicationController
     elsif !User::SignUp.allowed?(identity.email_address)
       refuse User::SignUp.domain_refusal
     else
-      sign_in User.create!(email_address: identity.email_address, password: SecureRandom.base58(32))
+      sign_in User.create!(email_address: identity.email_address, first_name: identity.given_name,
+        last_name: identity.family_name, password: SecureRandom.base58(32))
     end
   end
 

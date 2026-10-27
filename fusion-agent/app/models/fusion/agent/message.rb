@@ -28,7 +28,7 @@ class Fusion::Agent::Message < Fusion::Agent::Record
 
   # The chat association is RubyLLM's name for what this library calls the
   # engagement — say it in the library's own vocabulary too, so a message and a
-  # change proposal answer the same question the same way (renderer seams walk
+  # change proposal answer the same question the same way (the renderers walk
   # record.engagement.engager without caring which record they hold).
   def engagement = chat
 

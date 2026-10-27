@@ -96,7 +96,7 @@ class Fusion::Agent::Engagement < Fusion::Agent::Record
 
   # What this agent produced, as the agent defines it. An agent declaring
   # output_edited_by has its work edited before anyone reads it, so the editor belongs
-  # here — at the seam every reader passes through — rather than inside one convenience
+  # here — in the one method every reader calls — rather than inside one convenience
   # method. It lived there first, and a consumer that landed its result by reading
   # agent_response directly silently stopped being edited at all.
   #

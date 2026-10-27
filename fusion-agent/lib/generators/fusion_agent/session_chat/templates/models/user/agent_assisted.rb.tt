@@ -1,0 +1,23 @@
+# The session chat (see the fusion-agent guide): this user converses with the session
+# agent, reaching only what they may see.
+module User::AgentAssisted
+  extend ActiveSupport::Concern
+
+  include Fusion::Agent::Conversational
+
+  included do
+    converses_with SessionAgent
+<% if resources.any? -%>
+    provides_agent_tool_crud_access_to <%= resources.map { |r| ":#{r}" }.join(", ") %>
+<% end -%>
+  end
+
+  # Record policy is administration; chats are not: a user's conversations are
+  # theirs alone.
+  def conversation_visible_to?(viewer) = viewer == self
+  def conversation_editable_by?(viewer) = viewer == self
+
+  # Fusion::Agent.default_tool_scope scopes the agent's tools to engager.user, so
+  # the user's chat reaches only what the user may see.
+  def user = self
+end

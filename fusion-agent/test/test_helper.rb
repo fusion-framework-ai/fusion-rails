@@ -82,7 +82,7 @@ ruby_llm_helpers = Object.new.extend(RubyLLM::Generators::GeneratorHelpers)
 eval ERB.new(File.read(ruby_llm_template), trim_mode: "-").result(ruby_llm_helpers.instance_eval { binding }), # rubocop:disable Security/Eval
   binding, ruby_llm_template
 migration_template = File.expand_path(
-  "../lib/generators/fusion_agent/install/templates/migration/create_fusion_agent_tables.rb.erb", __dir__)
+  "../lib/generators/fusion_agent/install/templates/migration/create_fusion_agent_tables.rb.tt", __dir__)
 eval ERB.new(File.read(migration_template)).result, binding, migration_template # rubocop:disable Security/Eval
 
 ActiveRecord::Migration.verbose = false
@@ -176,7 +176,7 @@ class User < ApplicationRecord
   def cost_center = workspace
 end
 
-# The app-wide seams, as a host's initializer would set them. Tool scoping here is
+# The app-wide answers, as a host's initializer would set them. Tool scoping here is
 # ownership, standing in for fusion-policy's for_user: a grant reaches the
 # engager's own records and nothing else.
 Fusion::Agent.default_tool_scope = ->(engager, model) { model.where(user: engager.user) }

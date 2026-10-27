@@ -48,6 +48,6 @@ class FusionEmailTrackingGenerator < Rails::Generators::Base
   end
 
   def copy_migration
-    migration_template "migration/create_outbound_emails.rb.erb", "db/migrate/create_outbound_emails.rb"
+    migration_template "migration/create_outbound_emails.rb.tt", "db/migrate/create_outbound_emails.rb"
   end
 end

@@ -42,11 +42,13 @@ class GoogleSignInTest < ActionDispatch::IntegrationTest
     assert cookies[:session_id].present?
   end
 
-  test "an address with no account gets one" do
+  test "an address with no account gets one, with the name Google gives" do
     assert_difference "User.count" do
-      sign_in_with_google "ringo@example.com"
+      sign_in_with_google "ringo@example.com", given_name: "Ringo", family_name: "Starr"
     end
-    assert User.find_by!(email_address: "ringo@example.com").role_member?
+    ringo = User.find_by!(email_address: "ringo@example.com")
+    assert ringo.role_member?
+    assert_equal "Ringo Starr", ringo.name
     assert cookies[:session_id].present?
   end
 
@@ -116,8 +118,9 @@ class GoogleSignInTest < ActionDispatch::IntegrationTest
       before.each { |key, value| config[key] = value }
     end
 
-    def sign_in_with_google(email, verified: true)
-      GoogleSignIn::Identity.validator = FakeValidator.new({ "email" => email, "email_verified" => verified, "sub" => "1" })
+    def sign_in_with_google(email, verified: true, given_name: nil, family_name: nil)
+      GoogleSignIn::Identity.validator = FakeValidator.new({ "email" => email, "email_verified" => verified, "sub" => "1",
+        "given_name" => given_name, "family_name" => family_name }.compact)
 
       post google_sign_in.authorization_path, params: { proceed_to: user_google_sign_in_url }
       state = Rack::Utils.parse_query(URI(response.location).query)["state"]

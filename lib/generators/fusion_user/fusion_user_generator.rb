@@ -2,11 +2,13 @@
 
 require "generators/fusion_rails/kept_migrations"
 require "generators/fusion_rails/application_mailer_callback"
+require "generators/fusion_rails/user_concerns"
 
 class FusionUserGenerator < Rails::Generators::Base
   include Rails::Generators::Migration
   include FusionRails::KeptMigrations
   include FusionRails::ApplicationMailerCallback
+  include FusionRails::UserConcerns
 
   source_root File.expand_path("templates", __dir__)
 
@@ -48,51 +50,29 @@ class FusionUserGenerator < Rails::Generators::Base
     copy_file "models/user/one_time_passcode.rb", "app/models/user/one_time_passcode.rb"
   end
 
-  def inject_one_time_passcode_association
-    inject_into_file "app/models/user.rb", after: "class User < ApplicationRecord\n" do
-      "  has_many :one_time_passcodes, class_name: \"User::OneTimePasscode\", dependent: :destroy\n"
-    end
-  end
+  # The lines Rails' authentication generator writes into User, which Authenticatable
+  # takes over.
+  RAILS_USER_LINES = [
+    "  has_secure_password\n",
+    "  has_many :sessions, dependent: :destroy\n",
+    "  normalizes :email_address, with: ->(e) { e.strip.downcase }\n"
+  ].freeze
 
-  def inject_user_model_validations
-    user_model = "app/models/user.rb"
-    content = File.read(File.join(destination_root, user_model))
+  # Each concern, and what in User shows an earlier version already declared it inline.
+  USER_CONCERNS = {
+    "Authenticatable" => "validates :password, length:",
+    "Role" => "enum :role",
+    "Deactivatable" => "def deactivate",
+    "Contactable" => /def name\b/
+  }.freeze
 
-    unless content.include?("validates :password, length:")
-      inject_into_file user_model, after: "has_secure_password\n" do
-        "  validates :password, length: { minimum: 12 }, allow_nil: true\n"
-      end
-    end
+  def write_user_concerns
+    USER_CONCERNS.each do |concern, declared|
+      next if user_declares?(declared)
 
-    unless content.include?("case_sensitive: false")
-      gsub_file user_model,
-        /validates :email_address,.*uniqueness: true/,
-        "validates :email_address, format: { with: URI::MailTo::EMAIL_REGEXP }, uniqueness: { case_sensitive: false }"
-    end
-  end
-
-  def inject_user_role_enum
-    user_model = "app/models/user.rb"
-    return if File.read(File.join(destination_root, user_model)).include?("enum :role")
-
-    inject_into_file user_model, after: "has_secure_password\n" do
-      <<~RUBY.indent(2)
-        # prefix: avoids colliding with ActiveRecord's reserved `readonly?`.
-        enum :role, { admin: "admin", member: "member", readonly: "readonly" }, default: :member, prefix: true
-
-        def admin? = role_admin?
-      RUBY
-    end
-  end
-
-  # Each role the enum names becomes a check a policy can name: `visible_to :member`.
-  # Without it, an app that has no invitations has no role checks at all.
-  def inject_role_hierarchy
-    user_model = "app/models/user.rb"
-    return if File.read(File.join(destination_root, user_model)).include?("role_hierarchy")
-
-    inject_into_file user_model, after: /enum :role.*\n/ do
-      "  role_hierarchy admin: %i[member], member: %i[readonly]\n"
+      take_rails_lines_out_of_user if concern == "Authenticatable"
+      copy_file "models/user/#{concern.underscore}.rb", "app/models/user/#{concern.underscore}.rb"
+      include_user_concern concern
     end
   end
 
@@ -100,60 +80,28 @@ class FusionUserGenerator < Rails::Generators::Base
   # only what a policy shows: active users, to members and to the roles above them.
   # No auto controller edits users, so the other verbs stay refused.
   def inject_user_policy
-    user_model = "app/models/user.rb"
-    return if File.read(File.join(destination_root, user_model)).match?(/^\s*policy\b/)
+    return if user_declares?(/^\s*policy\b/)
 
-    inject_into_file user_model, after: "def admin? = role_admin?\n" do
-      <<~RUBY.indent(2)
-
-        policy do
-          visible_to do
-            ruby { |user| user&.has_role?(:member) && !deactivated? }
-            sql  { |user| user&.has_role?(:member) ? active : none }
-          end
+    inject_into_user <<~RUBY.indent(2)
+      policy do
+        visible_to do
+          ruby { |user| user&.has_role?(:member) && !deactivated? }
+          sql  { |user| user&.has_role?(:member) ? active : none }
         end
-      RUBY
-    end
+      end
+    RUBY
   end
 
   def copy_role_migration
     migration_template "migrations/add_role_to_users.rb", "db/migrate/add_role_to_users.rb"
   end
 
-  # A user who leaves is deactivated, not deleted: they can no longer sign in, and what
-  # they wrote keeps them as its author. A deactivated user is never reactivated; a
-  # person who comes back signs up, or is invited, as a new user with the same address.
-  def inject_user_deactivation
-    user_model = "app/models/user.rb"
-    return if File.read(File.join(destination_root, user_model)).include?("def deactivate\n")
-
-    inject_into_file user_model, before: /^end\s*\z/ do
-      <<~RUBY.indent(2)
-
-        # Deleting a user is for erasing their data. One who leaves is deactivated, for good.
-        scope :active, -> { where(deactivated_at: nil) }
-
-        # An address belongs to one active user. A deactivated user keeps theirs, so what
-        # they wrote still shows it, and the address is free to sign up again.
-        validates :email_address, uniqueness: { conditions: -> { active } }
-
-        def deactivated? = deactivated_at.present?
-
-        # Signs them out everywhere and takes away every way back in.
-        def deactivate
-          transaction do
-            sessions.destroy_all
-            one_time_passcodes.delete_all
-            access_tokens.delete_all if respond_to?(:access_tokens)
-            update!(deactivated_at: Time.current)
-          end
-        end
-      RUBY
-    end
-  end
-
   def copy_deactivation_migration
     migration_template "migrations/add_deactivated_at_to_users.rb", "db/migrate/add_deactivated_at_to_users.rb"
+  end
+
+  def copy_names_migration
+    migration_template "migrations/add_names_to_users.rb", "db/migrate/add_names_to_users.rb"
   end
 
   def copy_users_page
@@ -431,4 +379,13 @@ class FusionUserGenerator < Rails::Generators::Base
       inject_into_file "config/routes.rb", "  root \"users#show\"\n", after: "Rails.application.routes.draw do\n"
     end
   end
+
+  private
+    # Only lines exactly as Rails wrote them leave; one the app has changed stays put.
+    def take_rails_lines_out_of_user
+      RAILS_USER_LINES.each do |line|
+        gsub_file USER_MODEL, line, "" if File.read(File.join(destination_root, USER_MODEL)).include?(line)
+      end
+      gsub_file USER_MODEL, /(class User < ApplicationRecord\n)\n+/, "\\1"
+    end
 end

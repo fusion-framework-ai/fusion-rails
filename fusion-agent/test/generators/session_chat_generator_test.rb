@@ -146,6 +146,20 @@ class SessionChatGeneratorTest < Rails::Generators::TestCase
     assert_file "app/agents/session_agent.rb", /class SessionAgent < ApplicationAgent/
   end
 
+  test "the user converses through User::AgentAssisted, joined to User's include line once" do
+    write "app/models/user.rb", "class User < ApplicationRecord\n  include Authenticatable, Role\nend\n"
+    write "app/controllers/sessions_controller.rb", scaffold_sessions_controller
+
+    run_generator %w[ people ]
+    run_generator %w[ people ]
+
+    assert_file "app/models/user.rb", "class User < ApplicationRecord\n  include Authenticatable, Role, AgentAssisted\nend\n"
+    assert_file "app/models/user/agent_assisted.rb" do |concern|
+      assert_match(/include Fusion::Agent::Conversational/, concern)
+      assert_match(/converses_with SessionAgent\n    provides_agent_tool_crud_access_to :people\n/, concern)
+    end
+  end
+
   test "leaves the app's own ApplicationAgent alone" do
     write "app/controllers/sessions_controller.rb", scaffold_sessions_controller
     write "app/agents/application_agent.rb", "# the app's own\n"

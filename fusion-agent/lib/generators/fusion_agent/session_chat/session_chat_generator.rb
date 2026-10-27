@@ -1,19 +1,22 @@
 # frozen_string_literal: true
 
 require "rails/generators"
+require "generators/fusion_rails/user_concerns"
 
 module FusionAgent
-  # Scaffolds the session/user-level chat: a SessionAgent persona,
-  # the fifteen-line declaration block on User, the chat page on sessions#show,
-  # the thread list, and the navbar toggle. Everything lands in the app and is the
-  # app's to grow — which resources the assistant reaches is the app's call, so it
-  # is this generator's argument:
+  # Scaffolds the session chat: a SessionAgent persona, User::AgentAssisted (the
+  # concern that lets a user converse), the chat page on sessions#show, the thread
+  # list, and the navbar toggle. Everything lands in the app and is the app's to
+  # grow — which resources the assistant reaches is the app's call, so it is this
+  # generator's argument:
   #
   #   bin/rails fusion_agent:session_chat people organizations projects
   #
   # Front door: `bin/rails fusion_agent:session_chat` (resources default to none —
-  # add grants to User and tools to the agent as the app grows them).
+  # add grants to User::AgentAssisted and tools to the agent as the app grows them).
   class SessionChatGenerator < Rails::Generators::Base
+    include FusionRails::UserConcerns
+
     source_root File.expand_path("templates", __dir__)
 
     argument :resources, type: :array, default: [],
@@ -23,36 +26,18 @@ module FusionAgent
     def copy_session_agent
       copy_file File.expand_path("../install/templates/agents/application_agent.rb", __dir__),
         "app/agents/application_agent.rb", skip: true
-      template "agents/session_agent.rb.erb", "app/agents/session_agent.rb"
+      template "agents/session_agent.rb.tt", "app/agents/session_agent.rb"
     end
 
     def declare_user_conversational
-      user_model = File.join(destination_root, "app/models/user.rb")
-      unless File.exist?(user_model)
-        say_status :skip, "app/models/user.rb not found — add the Conversational block by hand", :yellow
+      unless File.exist?(File.join(destination_root, USER_MODEL))
+        say_status :skip, "app/models/user.rb not found — add User::AgentAssisted by hand", :yellow
         return
       end
-      return if File.read(user_model).include?("Fusion::Agent::Conversational")
+      return if user_declares?("Fusion::Agent::Conversational")
 
-      inject_into_file "app/models/user.rb", after: "class User < ApplicationRecord\n" do
-        grants = resources.any? ? "\n  provides_agent_tool_crud_access_to #{resources.map { |r| ":#{r}" }.join(', ')}" : ""
-        <<-RUBY
-  # The session chat (see the fusion-agent guide): this user converses with the
-  # session agent, reaching only what they may see.
-  include Fusion::Agent::Conversational
-  converses_with SessionAgent#{grants}
-
-  # Record policy is administration; chats are not — a user's conversations are
-  # theirs alone.
-  def conversation_visible_to?(viewer) = viewer == self
-  def conversation_editable_by?(viewer) = viewer == self
-
-  # The engager-seam contract (Fusion::Agent.default_tool_scope scopes tools to
-  # engager.user).
-  def user = self
-
-        RUBY
-      end
+      template "models/user/agent_assisted.rb", "app/models/user/agent_assisted.rb"
+      include_user_concern "AgentAssisted"
     end
 
     # The chat page is the session's own show — found-or-started lazily (an empty
@@ -194,7 +179,7 @@ module FusionAgent
         return
       end
 
-      template "test/system/assistant_round_trip_test.rb.erb", "test/system/assistant_round_trip_test.rb"
+      template "test/system/assistant_round_trip_test.rb.tt", "test/system/assistant_round_trip_test.rb"
     end
 
     CI_WORKFLOW = ".github/workflows/ci.yml"

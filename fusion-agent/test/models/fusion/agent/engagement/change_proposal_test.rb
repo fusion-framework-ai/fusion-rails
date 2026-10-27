@@ -46,7 +46,7 @@ class Fusion::Agent::Engagement::ChangeProposalTest < ActiveSupport::TestCase
   end
 
   # A creation has no record to name when it is drafted, so its subject arrives with
-  # the submission — and the sentence names it through the record_reference seam
+  # the submission — and the sentence names it through record_reference
   # (the default: the record's display name; apps with mentions render chips).
   test "a submitted creation names the record it made" do
     ringo = people(:ringo)

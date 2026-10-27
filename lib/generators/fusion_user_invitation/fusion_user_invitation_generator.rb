@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
 require "generators/fusion_rails/kept_migrations"
+require "generators/fusion_rails/user_concerns"
 
 class FusionUserInvitationGenerator < Rails::Generators::Base
   include Rails::Generators::Migration
   include FusionRails::KeptMigrations
+  include FusionRails::UserConcerns
 
   source_root File.expand_path("templates", __dir__)
 
@@ -61,6 +63,14 @@ class FusionUserInvitationGenerator < Rails::Generators::Base
               "app/views/user_invitations/acceptances/show.html.erb"
   end
 
+  # Resend and Copy link, on the invitation's page.
+  def copy_resend_controller
+    copy_file "controllers/user_invitations/resends_controller.rb",
+              "app/controllers/user_invitations/resends_controller.rb"
+    copy_file "views/user/invitations/_additional_action_buttons.html.erb",
+              "app/views/user/invitations/_additional_action_buttons.html.erb"
+  end
+
   # Only this half of the routing is written out; the admin CRUD is drawn by the
   # auto-controller from the model's declaration.
   def inject_acceptance_route
@@ -83,32 +93,32 @@ class FusionUserInvitationGenerator < Rails::Generators::Base
     end
   end
 
-  # Without it, destroying a user who accepted an invitation raises InvalidForeignKey.
-  # Nullify rather than destroy: accepted_at is its own column, so the invitation still
-  # reads as accepted once the account it produced is gone.
-  def inject_invitations_association
-    user_model = "app/models/user.rb"
-    return if File.read(File.join(destination_root, user_model)).include?("has_one :invitation")
+  # Keyed by id rather than token, unlike the acceptance: the token accepts the
+  # invitation, and an admin's address bar is no place for it.
+  def inject_resend_route
+    routes = File.read(File.join(destination_root, "config/routes.rb"))
+    return if routes.include?("resource :resend")
 
-    inject_into_file user_model, after: /class User < ApplicationRecord\n/ do
-      "  has_one :invitation, class_name: \"User::Invitation\", dependent: :nullify\n"
+    block = "  resources :user_invitations, only: [] do\n" \
+            "    scope module: :user_invitations do\n" \
+            "      resource :resend, only: :create\n" \
+            "    end\n" \
+            "  end\n"
+
+    if routes.include?("AutoController.draw_routes")
+      inject_into_file "config/routes.rb", block, before: /^[ \t]*AutoController\.draw_routes/
+    else
+      inject_into_file "config/routes.rb", block, after: "Rails.application.routes.draw do\n"
     end
   end
 
-  # Yours once installed: an app whose users carry more than an email address — a name,
-  # a person, an organisation — widens this rather than editing the invitation.
-  def inject_build_from_invitation
-    user_model = "app/models/user.rb"
-    return if File.read(File.join(destination_root, user_model)).include?("build_from_invitation")
+  # The user's half of invitations: the association, and building a user from an
+  # invitation. Yours once installed, to widen with whatever else a user carries.
+  def write_invitable_concern
+    return if user_declares?("has_one :invitation")
 
-    inject_into_file user_model, before: /^end\s*\z/ do
-      <<~RUBY
-
-        \s\sdef self.build_from_invitation(invitation, password:)
-        \s\s\s\snew(email_address: invitation.email_address, role: invitation.role, password: password)
-        \s\send
-      RUBY
-    end
+    copy_file "models/user/invitable.rb", "app/models/user/invitable.rb"
+    include_user_concern "Invitable"
   end
 
   def copy_tests
@@ -118,6 +128,9 @@ class FusionUserInvitationGenerator < Rails::Generators::Base
     copy_file "test/integration/user_invitations/admin_invites_user_test.rb",
               "test/integration/user_invitations/admin_invites_user_test.rb"
     copy_file "test/fixtures/user/invitations.yml", "test/fixtures/user/invitations.yml"
+    copy_file "test/controllers/user_invitations/caching_test.rb", "test/controllers/user_invitations/caching_test.rb"
+    copy_file "test/system/user_invitations/copying_an_invitation_link_test.rb",
+              "test/system/user_invitations/copying_an_invitation_link_test.rb"
   end
 
   def inject_user_fixtures

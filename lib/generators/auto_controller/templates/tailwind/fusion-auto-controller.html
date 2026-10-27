@@ -624,12 +624,28 @@ end
 
 import { Controller } from "@hotwired/stimulus"
 
-// Copies its text value to the clipboard.
+// Copies its text value to the clipboard, and says so on the button for two seconds.
 export default class extends Controller {
   static values = { text: String }
 
-  copy() {
-    navigator.clipboard.writeText(this.textValue)
+  disconnect() {
+    clearTimeout(this.restoreTimeout)
+  }
+
+  async copy() {
+    await navigator.clipboard.writeText(this.textValue)
+    this.confirm()
+  }
+
+  // The button wraps an icon as well as its label, so only the trailing text node
+  // is ours to swap: textContent would take the icon with it.
+  confirm() {
+    const label = this.element.lastChild
+    this.original ||= label.textContent
+
+    label.textContent = "Copied"
+    clearTimeout(this.restoreTimeout)
+    this.restoreTimeout = setTimeout(() => label.textContent = this.original, 2000)
   }
 }
 
@@ -2349,9 +2365,12 @@ icon "cube", size: :lg',
     base-content — black in light, white in dark. Email cannot carry a stylesheet, so
     `bin/rails fusion_logo:rasterize` renders this same file to app/assets/images,
     where currentColor comes out black. %>
-<svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg" class="text-base-content <%= size %>" aria-hidden="true">
-  <rect x="2" y="2" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.6"></rect>
-  <rect x="7" y="7" width="11" height="11" rx="2" stroke="currentColor" stroke-width="1.6"></rect>
+<svg width="20" height="20" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" class="text-base-content <%= size %>" aria-hidden="true">
+  <g transform="rotate(-18 16 16)">
+    <path d="M 13.15 26.63 A 11 11 0 0 1 13.15 5.37" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"></path>
+    <path d="M 23.43 7.89 A 11 11 0 0 1 23.43 24.11" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"></path>
+  </g>
+  <circle cx="16.4" cy="16" r="4.6" fill="currentColor"></circle>
 </svg>
 
 

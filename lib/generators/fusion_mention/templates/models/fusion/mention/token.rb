@@ -19,7 +19,7 @@
 # Tokens are rendering only — deliberately not recorded. An AI naming a record in
 # prose isn't a mention in the intentional sense (a search for Jack "mentions" every
 # Jack), and actioned changes are already recorded by the domain itself. This grammar
-# is the ready seam for real mentions when human-authored content (comment @mentions)
+# is ready to carry real mentions when human-authored content (comment @mentions)
 # arrives: content keeps its tokens, so a mention record can backfill from day one.
 class Fusion::Mention::Token
   UUID = /\h{8}-\h{4}-\h{4}-\h{4}-\h{12}/

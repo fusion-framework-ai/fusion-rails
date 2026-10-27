@@ -69,13 +69,13 @@ module Fusion::Agent::Engagable
     agent_engagements.last
   end
 
-  # The engager reacts to a completed turn — the conversational flow's seam for landing
+  # The engager reacts to a completed turn — where a conversational flow lands its
   # results in domain records (tool-driven flows use tools instead). A no-op by design;
   # conversational engagers override it. Fires after every generated response.
   def after_agent_turn(engagement)
   end
 
-  # The engager reacts to a turn that left the conversation settled — the seam for work
+  # The engager reacts to a turn that left the conversation settled — the place for work
   # only worth doing on a finished result, rather than on every turn towards one. Fires
   # after each conclusion, not only the first: a reply retracts a conclusion
   # (Fusion::Agent::Engagement#reply_to_agent!), so a conversation that carries on arrives here

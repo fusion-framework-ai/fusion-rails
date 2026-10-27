@@ -12,7 +12,7 @@ class User::Invitation < ApplicationRecord
   policy visible_to: :admin, creatable_by: :admin, editable_by: :admin
 
   has_auto_controller name: "User invitation",
-    key_attributes: [ :email_address, :name, :status, :role ],
+    key_attributes: [ :email_address, :name, :status, :role, :sent ],
     field_groups: { user: [ :email_address, :role ], name: [ :first_name, :last_name ] },
     render_as_badge: [ :status ],
     permit: [ :email_address, :first_name, :last_name, :role ],
@@ -25,12 +25,17 @@ class User::Invitation < ApplicationRecord
   def expired? = created_at < EXPIRY.ago
   def acceptable? = !accepted? && !expired?
   def user_already_exists? = User.active.exists?(email_address:)
+  def sent = created_at.strftime("%-d %b %Y")
 
   def status
     return "accepted" if accepted?
     return "expired" if expired?
     "pending"
   end
+
+  # The status changes with time while the record does not, so the cached table row
+  # and the show page's ETag carry it.
+  def cache_version = "#{super}-#{status}"
 
   def self.status_color(status)
     case status
@@ -40,12 +45,16 @@ class User::Invitation < ApplicationRecord
     end
   end
 
+  # A new invitation for the same person, with its own token and its own 48 hours.
+  # It copies what was asked, never the answer: the acceptance and the user it
+  # produced stay with this one, which goes on working until it expires.
+  def resend!
+    self.class.create!(email_address:, first_name:, last_name:, role:)
+  end
+
   # Locked because two clicks on the same link race: without it both requests read an
   # unaccepted invitation, both build the user, and the loser dies on the email index.
   # The loser now waits, re-reads, and finds its own work already done.
-  #
-  # The name goes no further than the email greeting — where it lands is the app's
-  # decision, not this one's.
   def accept(password:)
     with_lock do
       return true if accepted? && user&.authenticate(password)

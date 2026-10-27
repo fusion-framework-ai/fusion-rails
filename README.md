@@ -75,7 +75,7 @@ The one deliberately separate repository is multi-tenancy — a real axis of var
 between apps.
 
 Each capability has a full guide under [guides/](guides/README.md) — the call-sites,
-the seams an app implements, and the detail the table compresses.
+the settings and methods an app provides, and the detail the table compresses.
 
 ## The Solid layout
 

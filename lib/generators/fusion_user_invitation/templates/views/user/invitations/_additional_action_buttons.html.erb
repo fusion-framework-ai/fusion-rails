@@ -1,0 +1,14 @@
+<%# When the email doesn't arrive, the admin can hand over the link it carried, while
+    the link still works, or send a new invitation. %>
+<% if resource.acceptable? %>
+  <%= button variant: :outline, size: :sm,
+        data: {
+          controller: "clipboard",
+          clipboard_text_value: user_invitation_acceptance_url(resource.token),
+          action: "clipboard#copy"
+        } do %><%= icon "clipboard", size: :sm %>Copy link<% end %>
+<% end %>
+
+<% unless resource.accepted? %>
+  <%= button url: user_invitation_resend_path(resource), method: :post, variant: :outline, size: :sm do %><%= icon "paper-airplane", size: :sm %>Resend<% end %>
+<% end %>
