@@ -8,12 +8,25 @@ class AutoController
     end
 
     class_methods do
-      def register_root_route(name:, controller: nil, path: nil, only: nil)
-        upsert_route(root_routes, name:, controller:, path:, only:)
+      # owner: is the model whose controller answers the route. A route registered only
+      # so that a child can nest under it has none.
+      def register_root_route(name:, controller: nil, path: nil, only: nil, owner: nil)
+        upsert_route(root_routes, name:, controller:, path:, only:, owner:)
       end
 
-      def register_nested_route(parent_name, name:, mod:, controller: nil, path: nil, only: nil)
-        upsert_route(nested_routes[parent_name], name:, module: mod, controller:, path:, only:)
+      def register_nested_route(parent_name, name:, mod:, controller: nil, path: nil, only: nil, owner: nil)
+        upsert_route(nested_routes[parent_name], name:, module: mod, controller:, path:, only:, owner:)
+      end
+
+      # A model renamed after its top-level route was registered, together with the
+      # routes nested under it.
+      def rename_root_route(from, to:)
+        route = root_routes.find { |r| r[:name] == from }
+        if route
+          root_routes.delete(route)
+          upsert_route(root_routes, **route, name: to)
+        end
+        nested_routes[to].concat(nested_routes.delete(from)) if nested_routes.key?(from)
       end
 
       def draw_routes(router)
@@ -49,6 +62,11 @@ class AutoController
 
       def upsert_route(collection, **attrs)
         existing = collection.find { |r| r[:name] == attrs[:name] }
+        if existing && existing[:owner] && attrs[:owner] && existing[:owner] != attrs[:owner]
+          raise ArgumentError, "#{existing[:owner]} and #{attrs[:owner]} both route as #{attrs[:name]}. " \
+            "Give one of them controller_name: or path:."
+        end
+
         if existing
           existing.merge!(attrs.compact)
         else

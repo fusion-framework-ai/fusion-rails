@@ -10,6 +10,7 @@ class Product < ApplicationRecord
   end
 
   has_many :notes, dependent: :destroy
+  has_many :reviews, dependent: :destroy
 
   has_auto_controller key_attributes: [ :name, :sku, :category, :price, :status ], searchable: true, api: :simple
   # The same products as JSON:API documents (test/requests/api/jsonapi_test.rb).

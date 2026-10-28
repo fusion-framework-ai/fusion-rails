@@ -9,6 +9,8 @@
 * The sign-up page shows the address the 6-digit code was sent to, with a link to start again.
 * The `User` that `fusion_user` writes includes one concern for each part: `Authenticatable`, `Role`, `Deactivatable`, `Contactable` and `Invitable`.
 * The Fusion logo is the orbit mark, two arcs around a dot. It is on every page, in email, and is a new application's icon.
+* A model defined inside the parent it nests under, such as `Invoice::LineItem` with `has_nested_auto_controller Invoice`, is named relative to the parent. Its routes are at `/invoices/:invoice_id/line_items`, its route helpers are `invoice_line_items_path` and `invoice_line_item_path`, and its form posts `params[:line_item]`. Before, the routes, the helpers and the form each named the invoice twice, as in `invoice_invoice_line_items_path`.
+* Two models that would route under the same name raise an error when the application boots. Before, their routes merged, and one controller answered both.
 
 ### Upgrading
 
@@ -46,3 +48,11 @@ The templates named below are in the fusion-rails gem, under `$(bundle show fusi
 * To show the initials and the name in the avatar, copy `auto_controller/templates/layouts/navbar/_user.html.erb` to `app/views/layouts/navbar/_user.html.erb`. Then take the `avatar_for` method from `auto_controller/templates/helpers/application_helper.rb` into `app/helpers/application_helper.rb`.
 * To use the new icon, copy `auto_controller/templates/public/icon.svg` to `public/icon.svg`, and `auto_controller/templates/public/icon.png` to `public/icon.png`.
 * Moving an existing `User` into the concerns is optional. It works as it is.
+* A model defined inside the parent it nests under, such as `Project::WorkOrder` with `has_nested_auto_controller Project`, takes shorter names. For each one:
+  * Rename its nested route helpers. `project_project_work_orders_path` becomes `project_work_orders_path`.
+  * If the model also has a top-level controller, from `has_auto_controller`, rename those routes too. `/project_work_orders` and `project_work_orders_path` become `/work_orders` and `work_orders_path`.
+  * Post its fields under the short name, in tests and in the application's own forms: `params: { work_order: { ... } }`, not `project_work_order:`.
+  * Remove a `path:` that only shortened its URL, such as `path: "work_orders"`.
+  * Tell any API client to send the record's attributes under the `work_order` key of the JSON body. A JSON:API document gives its type as `work_orders`.
+
+  The controller's instance variable, such as `@project_work_order`, stays as it is.

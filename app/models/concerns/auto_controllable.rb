@@ -7,6 +7,7 @@ module AutoControllable
     end
 
     def has_nested_auto_controller(parent_model, path: nil, only: nil, **options)
+      name_relative_to(parent_model) if module_parent == parent_model
       options[:scope] ||= -> { parent_model }
       options[:controller_name] ||= "#{parent_model.name.pluralize}::#{name.demodulize.pluralize}Controller"
       options[:after_save_redirect_to] ||= :parent
@@ -30,7 +31,7 @@ module AutoControllable
       controller_option = child_controller != child_resource.to_s ? child_controller : nil
 
       AutoController.register_root_route(name: parent_resource)
-      AutoController.register_nested_route(parent_resource, name: child_resource, mod: mod, controller: controller_option, path: path, only: only)
+      AutoController.register_nested_route(parent_resource, name: child_resource, mod: mod, controller: controller_option, path: path, only: only, owner: name)
 
       has_auto_controller(**options, only: only, sidebar: false, _skip_route_registration: true, _parent_model: parent_model)
     end
@@ -92,7 +93,7 @@ module AutoControllable
           controller_path = model.name.pluralize.underscore
           controller_option = controller_path != resource_name.to_s ? controller_path : nil
 
-          AutoController.register_root_route(name: resource_name, controller: controller_option, path: path, only: only)
+          AutoController.register_root_route(name: resource_name, controller: controller_option, path: path, only: only, owner: model.name)
         end
       end
     end
@@ -103,6 +104,20 @@ module AutoControllable
     end
 
     private
+
+    # Rails names Invoice::LineItem from its full name, so nesting it under invoices
+    # names the invoice twice: invoice_invoice_line_items_path and
+    # params[:invoice_line_item]. A model defined inside its parent is named relative
+    # to it instead, as Rails names an engine's models. A top-level route already
+    # registered under the full name moves to the relative one.
+    def name_relative_to(parent_model)
+      relative = ActiveModel::Name.new(self, parent_model)
+      return if relative.route_key == model_name.route_key
+
+      full_route_key = model_name.route_key.to_sym
+      @_model_name = relative
+      AutoController.rename_root_route(full_route_key, to: relative.route_key.to_sym)
+    end
 
     # The JSON contract a resource exposes on its own routes: :simple, which true
     # means, or :jsonapi. Anything else is refused at boot.
