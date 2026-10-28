@@ -129,7 +129,7 @@ The new user gets the invitation's first and last name, and its role. To carry m
 An invitation's page, which an administrator opens from **User invitations**, has two buttons for when the email doesn't arrive:
 
 * **Copy link** copies the link the email carried, so you can send it another way. It shows only while the link still works.
-* **Resend** sends a new invitation to the same address, with the same name and role, and a new 48 hours. The first invitation keeps working until it expires.
+* Clicking **Resend** sends a new invitation to the same address, with the same name and role, and a new 48 hours. The first invitation keeps working until it expires.
 
 ![Jane Doe's invitation, opened from User invitations in the sidebar: Copy link, Resend and Edit at the top right, then her email address, a Pending status, the Member role and the date it was sent](../assets/images/users_invitation_buttons.png)
 
