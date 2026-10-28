@@ -23,8 +23,11 @@ module Fusion::Agent::Engagable::RecordTools
     #
     #   provides_agent_tool_crud_access_to :people, :organizations, :projects
     #   provides_agent_tool_crud_access_to :people, scope: -> { Person.for_user(user) }
+    #   provides_agent_tool_crud_access_to :line_items, class_name: "Invoice::LineItem"
     #
-    # An explicit scope: is model-specific, so it goes with a single resource.
+    # A name finds its model as has_many does: :line_items on Invoice is
+    # Invoice::LineItem if there is one, and LineItem if not. An explicit scope: or
+    # class_name: is model-specific, so it goes with a single resource.
     #
     # only: defaults to the GET half of the resource, which is the doctrine itself —
     # :index finds; :new and :edit request the resource's own forms, pre-filled
@@ -33,7 +36,7 @@ module Fusion::Agent::Engagable::RecordTools
     # conversational grants :index and :show. The write half (:create/:update/
     # :destroy — the agent executing directly) is deliberately unbuilt until a
     # ratification-artifact case needs it.
-    def provides_agent_tool_crud_access_to(*resource_names, scope: nil, only: nil)
+    def provides_agent_tool_crud_access_to(*resource_names, scope: nil, class_name: nil, only: nil)
       only ||= proposes_agent_forms? ? [ :index, :show, :new, :edit ] : [ :index, :show ]
       unless (unbuilt = only - [ :index, :show, :new, :edit ]).empty?
         raise ArgumentError,
@@ -50,9 +53,13 @@ module Fusion::Agent::Engagable::RecordTools
           "an explicit scope: is model-specific — grant it one resource, or grant " \
           "several and let Fusion::Agent.default_tool_scope supply each model's scope"
       end
+      if class_name && resource_names.many?
+        raise ArgumentError, "class_name: names one model — grant it one resource"
+      end
 
       resource_names.each do |resource_name|
         plural = resource_name.to_s
+        agent_tool_class_names[plural] = class_name
         resource_scope = scope || default_tool_scope_for(plural)
         agent_tool_find_scopes[plural] = resource_scope if only.include?(:index)
         provide_agent_find_tool(plural, resource_scope) if only.include?(:index)
@@ -68,14 +75,23 @@ module Fusion::Agent::Engagable::RecordTools
     # construction, never more.
     def agent_tool_find_scopes = @agent_tool_find_scopes ||= {}
 
+    # The model behind a granted resource name, found when a tool first needs it, so
+    # the models are loaded by then.
+    def agent_tool_model(plural)
+      class_name = agent_tool_class_names[plural]
+      class_name ? class_name.constantize : compute_type(plural.classify)
+    end
+
     private
       def proposes_agent_forms? = private_method_defined?(:propose_agent_form)
+
+      def agent_tool_class_names = @agent_tool_class_names ||= {}
 
       # The declaration-less scope: the app's convention, resolved lazily so models
       # load at first tool use, and run on the engager exactly as an explicit
       # scope: lambda would be.
       def default_tool_scope_for(plural)
-        -> { Fusion::Agent.default_tool_scope.call(self, plural.classify.constantize) }
+        -> { Fusion::Agent.default_tool_scope.call(self, self.class.agent_tool_model(plural)) }
       end
 
       def provide_agent_find_tool(plural, scope)

@@ -29,8 +29,7 @@ module Fusion::Agent::Conversational
   # The attributes a generated form-proposal tool accepts: the resource's own permit
   # list, read from its auto-controller — the same filter that bounds the form
   # submission bounds what a proposer can pre-fill.
-  def self.form_attributes_for(plural)
-    model = plural.classify.constantize
+  def self.form_attributes_for(model)
     controller = AutoController.controller_for_model(model)
     if controller
       controller.permitted_attributes
@@ -43,11 +42,10 @@ module Fusion::Agent::Conversational
   # the values it accepts, a column's type stops every field claiming to be text, and
   # a foreign key says it wants an id and where ids come from. All read off the model,
   # so a resource that gains a column or a status describes itself with no edit here.
-  def self.form_param_specs_for(plural, proposed: false, findable: [])
-    model = plural.classify.constantize
+  def self.form_param_specs_for(model, plural, proposed: false, findable: [])
     subject = proposed ? "The proposed new" : "The #{plural.singularize.humanize.downcase}'s"
 
-    form_attributes_for(plural).index_with do |attribute|
+    form_attributes_for(model).index_with do |attribute|
       spec = { required: false, desc: form_param_description(model, attribute, subject, findable) }
       if (values = model.defined_enums[attribute.to_s])
         spec[:enum] = values.keys
@@ -117,7 +115,7 @@ module Fusion::Agent::Conversational
               "front of the user to review and create. It appears beneath the " \
               "conversation; the user may adjust it before submitting. You cannot submit it.",
             params: Fusion::Agent::Conversational.form_param_specs_for(
-              plural, findable: agent_tool_find_scopes.keys) } }
+              agent_tool_model(plural), plural, findable: agent_tool_find_scopes.keys) } }
       end
 
       def provide_agent_edit_proposal_tool(plural, scope)
@@ -140,7 +138,7 @@ module Fusion::Agent::Conversational
               "submitting; you cannot submit it.",
             params: { id: "The #{singular.humanize.downcase}'s id, from find_#{plural}" }
               .merge(Fusion::Agent::Conversational.form_param_specs_for(
-                plural, proposed: true, findable: agent_tool_find_scopes.keys)) } }
+                agent_tool_model(plural), plural, proposed: true, findable: agent_tool_find_scopes.keys)) } }
       end
   end
 
