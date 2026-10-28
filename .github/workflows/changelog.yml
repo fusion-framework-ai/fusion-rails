@@ -1,0 +1,43 @@
+# A pull request that changes what a gem ships adds an entry to that gem's changelog,
+# which is how an application learns what changed and what to do. A pull request that
+# changes nothing an application would notice, such as a comment, carries the
+# "no changelog" label instead.
+#
+# Its own workflow, so adding or removing the label runs this check again without
+# running every suite.
+name: Changelog
+
+on:
+  pull_request:
+    types: [ opened, synchronize, reopened, labeled, unlabeled ]
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The labels as they are now, not as they were when the run began: a re-run
+      # after labeling replays the event from before the label.
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh pr view ${{ github.event.pull_request.number }} --repo ${{ github.repository }} --json labels -q '.labels[].name' | grep -qx 'no changelog'; then
+            echo "Labeled \"no changelog\"."
+            exit 0
+          fi
+          changed=$(git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }})
+          status=0
+          if echo "$changed" | grep -qE '^(app|config|exe|lib|rules)/' && ! echo "$changed" | grep -qx 'CHANGELOG.md'; then
+            echo "::error::This pull request changes fusion-rails. Add an entry to CHANGELOG.md under ## Unreleased, and a step under ### Upgrading if an application must change. If nothing an application would notice changed, label the pull request \"no changelog\"."
+            status=1
+          fi
+          if echo "$changed" | grep -qE '^fusion-agent/(app|config|lib|rules)/' && ! echo "$changed" | grep -qx 'fusion-agent/CHANGELOG.md'; then
+            echo "::error::This pull request changes fusion-agent. Add an entry to fusion-agent/CHANGELOG.md under ## Unreleased, and a step under ### Upgrading if an application must change. If nothing an application would notice changed, label the pull request \"no changelog\"."
+            status=1
+          fi
+          exit $status

@@ -13,28 +13,6 @@ on:
   pull_request:
 
 jobs:
-  # A pull request that changes what a gem ships adds an entry to that gem's
-  # changelog, which is how an application learns what changed and what to do.
-  changelog:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - run: |
-          changed=$(git diff --name-only ${{ github.event.pull_request.base.sha }} ${{ github.event.pull_request.head.sha }})
-          status=0
-          if echo "$changed" | grep -qE '^(app|config|exe|lib|rules)/' && ! echo "$changed" | grep -qx 'CHANGELOG.md'; then
-            echo "::error::This pull request changes fusion-rails. Add an entry to CHANGELOG.md under ## Unreleased, and a step under ### Upgrading if an application must change."
-            status=1
-          fi
-          if echo "$changed" | grep -qE '^fusion-agent/(app|config|lib|rules)/' && ! echo "$changed" | grep -qx 'fusion-agent/CHANGELOG.md'; then
-            echo "::error::This pull request changes fusion-agent. Add an entry to fusion-agent/CHANGELOG.md under ## Unreleased, and a step under ### Upgrading if an application must change."
-            status=1
-          fi
-          exit $status
-
   test:
     runs-on: ubuntu-latest
     steps:
