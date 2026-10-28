@@ -137,7 +137,11 @@ class AutoController < ApplicationController
   def create
     # The record as submitted is what the policy judges, so the values sent are
     # checked as well as the right to create.
-    authorize_creation!(resource_scope.all.new(resource_params))
+    # Built from the model with the scope's own conditions, not through the scope: a
+    # record built through a parent's association joins it unsaved, and anything that
+    # then saves the parent, such as a child's callback updating a total, saves it as
+    # a second record.
+    authorize_creation!(model.where(resource_scope.where_values_hash).new(resource_params))
     # Created through the scope rather than saved beside it: a record built off a
     # many-to-many collection and then saved on its own persists with no join row,
     # so it would leave its parent silently.
