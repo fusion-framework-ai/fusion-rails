@@ -44,6 +44,8 @@ The form has no field for the invoice, because the URL decides it, and the tab's
 
 Fusion defines `Invoices::LineItemsController`, with its routes at `/invoices/:invoice_id/line_items`.
 
+A line item means nothing outside its invoice, so it can be defined inside it, as `Invoice::LineItem`, with its table named `invoice_line_items`. Fusion names it relative to the invoice, so the nesting doesn't name the invoice twice. The routes are at `/invoices/:invoice_id/line_items`, the route helpers are `invoice_line_items_path` and `invoice_line_item_path`, and the form posts `params[:line_item]`. The partials are in `app/views/invoice/line_items/`.
+
 `has_nested_auto_controller` takes every option of `has_auto_controller`, and two of its own. [Restricting a Nested Controller by Its Parent's State](#restricting-a-nested-controller-by-its-parents-state) describes them.
 
 #### Declaring Nested Auto Controllers Under Several Parents
