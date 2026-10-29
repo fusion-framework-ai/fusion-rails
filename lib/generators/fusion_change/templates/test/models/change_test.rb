@@ -21,6 +21,12 @@ class ChangeTest < ActiveSupport::TestCase
     @update = @passcode.change_log.find_by!(action: "updated")
   end
 
+  test "every user may view the change log, so a record's page has its Changes tab" do
+    assert Change.viewable_by?(users(:one))
+    assert Change.viewable_by?(users(:admin))
+    assert_not Change.new.editable_by?(users(:admin))
+  end
+
   test "an encrypted, restricted field decrypts for an admin and is withheld from a member" do
     before, after = @update.record_changes["code"]
     assert_equal "999999", @update.value_for("code", after, viewer: users(:admin))
