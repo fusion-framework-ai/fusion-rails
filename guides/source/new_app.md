@@ -56,7 +56,7 @@ Fusion draws the routes and defines `InvoicesController`, with index, new, show 
 | `ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY`, `ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY`, `ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT` | Active Record Encryption, for every encrypted attribute | `fusion new`, for development and test; for production you make three values, each with `openssl rand -hex 32` |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | The keys of the language model providers that [agents](../../fusion-agent/guides/agent.md) call; set the key for the provider of the model you use | You, before the first agent runs |
 | `DEFAULT_AGENT_MODEL` | The model an agent uses when its declaration names none; `claude-opus-5-5` by default | You, to use another model |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The Google client that [Sign in with Google](users_and_access_control.md#sign-in-with-google) uses; the button appears once both are set | You, from the Google Cloud Console |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The Google client that [Sign in with Google](users_and_access_control.md#sign-in-with-google) uses; the button is disabled until both are set | You, from the Google Cloud Console |
 | `SOLID_QUEUE_IN_PUMA` | Runs background jobs inside Puma, with no separate worker process | You, on the server, to `1` |
 
 Make the production encryption keys once and keep them: an attribute encrypted with one set of keys cannot be read with another.

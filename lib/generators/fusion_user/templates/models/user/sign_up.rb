@@ -13,7 +13,9 @@ module User::SignUp
 
   def self.domains = Array(config.allowed_sign_up_email_domains).map { |domain| domain.to_s.downcase }
 
-  def self.google? = config.enable_google_sign_in && GoogleSignIn.client_id.present?
+  def self.google_enabled? = config.enable_google_sign_in
+
+  def self.google? = google_enabled? && GoogleSignIn.client_id.present?
 
   def self.config = Rails.configuration.fusion_user
 end

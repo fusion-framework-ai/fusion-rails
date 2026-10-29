@@ -80,12 +80,12 @@ end
 | Setting | Default | What it does |
 | --- | --- | --- |
 | `enable_direct_sign_up` | `true` | Anyone may create an account at `/user/new`. When `false`, an invitation is the only way in: the sign-up page refuses, the sign-in page has no "Need an account?" link, and Google signs in existing users only. |
-| `enable_google_sign_in` | `true` | The "Sign in with Google" button, which also needs a Google client. |
+| `enable_google_sign_in` | `true` | The "Sign in with Google" button, which stays disabled until the application has a Google client. |
 | `allowed_sign_up_email_domains` | `[]`, any address | The email domains an account may be created for, by signing up or through Google. A domain matches exactly, so `fusionframe.work` does not admit `mail.fusionframe.work`. A refused address is told which domains are open. Invitations and existing users are not limited. |
 
 ### Sign in with Google
 
-The sign-in page offers "Sign in with Google" once the application has a Google client. Google sends the person back with their verified email address. The active user with that address is signed in. An address with no account gets a new member account, since Google has proved the address is theirs, as the passcode does at sign-up. The new account takes its first and last name from Google. [Who Can Get In](#who-can-get-in) can turn the button off or limit which addresses get an account. The button follows [Google's branding rules](https://developers.google.com/identity/branding-guidelines), with the full-color "G" on a white button. It is built on 37signals' [`google_sign_in`](https://github.com/basecamp/google_sign_in) gem, which fusion-rails depends on.
+The sign-in page shows "Sign in with Google", disabled until the application has a Google client. In development, a line under the button names the two environment variables to set. Google sends the person back with their verified email address. The active user with that address is signed in. An address with no account gets a new member account, since Google has proved the address is theirs, as the passcode does at sign-up. The new account takes its first and last name from Google. [Who Can Get In](#who-can-get-in) can turn the button off or limit which addresses get an account. The button follows [Google's branding rules](https://developers.google.com/identity/branding-guidelines), with the full-color "G" on a white button. It is built on 37signals' [`google_sign_in`](https://github.com/basecamp/google_sign_in) gem, which fusion-rails depends on.
 
 #### Setting Up Google
 
