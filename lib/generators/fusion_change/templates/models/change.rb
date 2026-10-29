@@ -6,6 +6,12 @@ class Change < ApplicationRecord
 
   before_validation :assign_current_user, unless: -> { user.present? }
 
+  # Anyone who can see a record reads its history, which gives the record's page its
+  # Changes tab. No verb grants writing: change tracking writes every entry itself.
+  policy do
+    visible_to :anyone
+  end
+
   # The value a viewer may see for a logged field. A field the record's policy
   # withholds from the viewer renders as "[restricted]", encrypted or not; an
   # encrypted attribute is stored as ciphertext and decrypts for a viewer allowed
