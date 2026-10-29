@@ -229,7 +229,7 @@ require "fusion_agent/testing"
       # contact-shaped field first, so the recorded journey reads like a real edit.
       def round_trip_attribute
         model = resources.first.classify.constantize
-        strings = Fusion::Agent::Conversational.form_attributes_for(resources.first).select do |attribute|
+        strings = Fusion::Agent::Conversational.form_attributes_for(model).select do |attribute|
           model.columns_hash[attribute.to_s]&.type == :string && !attribute.to_s.end_with?("_id")
         end
         strings.find { |attribute| attribute.to_s.match?(/telephone|phone|mobile/) } || strings.first

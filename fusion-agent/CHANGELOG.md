@@ -6,6 +6,7 @@
 * Agent tools return each record with a `reference`: the text that names the record in a message, such as its mention token. `SessionAgent`'s prompt tells it to copy the reference rather than build the token itself.
 * `BackgroundResearchAgent` is given today's date, and asked to keep its briefing to 200 words.
 * `bin/rails generate fusion_agent:session_chat` puts the session chat's declarations in a concern, `User::AgentAssisted`. It adds the concern to `User`'s include line.
+* `provides_agent_tool_crud_access_to` finds each model as `has_many` would on the engager. `class_name:` grants a model the name doesn't find.
 
 ### Upgrading
 

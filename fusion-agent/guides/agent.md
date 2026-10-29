@@ -240,6 +240,12 @@ To scope one resource's tools another way, pass `scope:`, a lambda run on the en
 provides_agent_tool_crud_access_to :invoices, scope: -> { Invoice.for_user(user) }
 ```
 
+A grant finds each model as `has_many` would on the engager. To grant a model the name doesn't find, such as `Invoice::LineItem` on `User`, pass `class_name:`:
+
+```ruby
+provides_agent_tool_crud_access_to :line_items, class_name: "Invoice::LineItem"
+```
+
 #### Auto CRUD Tools Need a Top-Level Auto Controller
 
 Auto CRUD tools draft records through a model's top-level auto controller. If a model has only nested auto controllers, give it a top-level one too. That controller has no parent, so the model must enforce the parent's rules itself:

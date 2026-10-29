@@ -72,4 +72,46 @@ class Fusion::Agent::RecordToolsTest < ActiveSupport::TestCase
       assert_match(/form is below the conversation/, result[:next])
     end
   end
+
+  # A model defined inside the engager, as Invoice::LineItem is inside Invoice.
+  class Roster < ApplicationRecord
+    self.table_name = "workspaces"
+    include Fusion::Agent::Engagable
+
+    class Member < ApplicationRecord
+      self.table_name = "people"
+      belongs_to :user, optional: true
+    end
+
+    provides_agent_tool_crud_access_to :members
+    provides_agent_tool_crud_access_to :contacts, class_name: "Person"
+
+    def user = nil
+  end
+
+  test "a resource name finds the model inside the engager, as has_many does" do
+    member = Roster::Member.create!(name: "Jane Doe")
+
+    assert_equal Roster::Member, Roster.agent_tool_model("members")
+    assert_includes Roster.new(name: "Roster").find_members(query: "jane").map { |json| json[:id] }, member.id
+  end
+
+  test "class_name: names the model outright" do
+    person = Person.create!(name: "John Doe")
+
+    assert_equal Person, Roster.agent_tool_model("contacts")
+    assert_equal "John Doe", Roster.new(name: "Roster").show_contact(id: person.id)[:name]
+  end
+
+  test "class_name: goes with one resource" do
+    error = assert_raises(ArgumentError) do
+      Class.new(ApplicationRecord) do
+        self.table_name = "workspaces"
+        include Fusion::Agent::Engagable
+        def self.name = "Bench"
+        provides_agent_tool_crud_access_to :people, :contacts, class_name: "Person"
+      end
+    end
+    assert_match(/class_name: names one model/, error.message)
+  end
 end
