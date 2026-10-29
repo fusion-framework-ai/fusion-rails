@@ -11,6 +11,7 @@
 * The Fusion logo is the orbit mark, two arcs around a dot. It is on every page, in email, and is a new application's icon.
 * A model defined inside the parent it nests under, such as `Invoice::LineItem` with `has_nested_auto_controller Invoice`, is named relative to the parent. Its routes are at `/invoices/:invoice_id/line_items`, its route helpers are `invoice_line_items_path` and `invoice_line_item_path`, and its form posts `params[:line_item]`. Before, the routes, the helpers and the form each named the invoice twice, as in `invoice_invoice_line_items_path`.
 * Two models that would route under the same name raise an error when the application boots. Before, their routes merged, and one controller answered both.
+* A column with `code` in its name, such as `postal_code`, shows in the auto views. Before, the `google_sign_in` gem's `:code` log filter matched it, so the pages, the form, the JSON and the search left it out. The filter now matches only the parameter named `code`.
 
 ### Upgrading
 
