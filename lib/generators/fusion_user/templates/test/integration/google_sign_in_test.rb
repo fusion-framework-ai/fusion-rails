@@ -23,15 +23,19 @@ class GoogleSignInTest < ActionDispatch::IntegrationTest
     GoogleSignIn::Identity.validator = @validator
   end
 
-  test "the sign-in page offers Google only once the app has a Google client" do
+  test "the sign-in page offers Google once the app has a Google client" do
     get new_session_path
-    assert_select "button", text: /Sign in with Google/
+    assert_select "button:not([disabled])", text: /Sign in with Google/
     # Turbo's fetch cannot follow the redirect to Google, so the browser must submit it.
     assert_select "[data-turbo=false] form[action='#{google_sign_in.authorization_path}']"
+  end
 
+  test "without a Google client, the button is disabled and the setup hint is for development only" do
     GoogleSignIn.client_id = nil
     get new_session_path
-    assert_select "button", text: /Sign in with Google/, count: 0
+    assert_select "button[disabled]", text: /Sign in with Google/
+    assert_select "form[action='#{google_sign_in.authorization_path}']", count: 0
+    assert_select "#google_setup_hint", count: 0
   end
 
   test "an active user signs in with Google" do

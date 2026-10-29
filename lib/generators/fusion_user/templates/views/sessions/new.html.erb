@@ -78,23 +78,37 @@
       <% end %>
     </div>
 
-    <%# Shown when enabled (config/initializers/fusion_user.rb) and the app has a Google
-        client (config/initializers/google_sign_in.rb).
+    <%# Shown when enabled (config/initializers/fusion_user.rb). Without a Google client
+        (config/initializers/google_sign_in.rb) the button is disabled, so a new app shows
+        that Google sign-in is there to set up.
         Google's branding rules: the full-color "G", unchanged, on its light button
         (white, #747775 border, #1F1F1F text), which turns to its dark one on hover
         (#131314, #8E918F border, #E3E3E3 text), as the other buttons invert. %>
-    <% if User::SignUp.google? %>
+    <% if User::SignUp.google_enabled? %>
       <div class="text-sm text-base-content/50 my-4"></div>
 
-      <%# Turbo would submit the form with fetch, which cannot follow the redirect to
-          Google's sign-in page; the browser must navigate there itself. %>
-      <div data-turbo="false">
-        <%= google_sign_in_button proceed_to: user_google_sign_in_url,
-              class: "btn w-full rounded-2xl cursor-pointer gap-3 border bg-white text-[#1F1F1F] border-[#747775] hover:bg-[#131314] hover:text-[#E3E3E3] hover:border-[#8E918F]" do %>
+      <% if User::SignUp.google? %>
+        <%# Turbo would submit the form with fetch, which cannot follow the redirect to
+            Google's sign-in page; the browser must navigate there itself. %>
+        <div data-turbo="false">
+          <%= google_sign_in_button proceed_to: user_google_sign_in_url,
+                class: "btn w-full rounded-2xl cursor-pointer gap-3 border bg-white text-[#1F1F1F] border-[#747775] hover:bg-[#131314] hover:text-[#E3E3E3] hover:border-[#8E918F]" do %>
+            <%= image_tag "google_g_logo.svg", alt: "", class: "w-5 h-5" %>
+            Sign in with Google
+          <% end %>
+        </div>
+      <% else %>
+        <button type="button" disabled
+                class="btn w-full rounded-2xl gap-3 border opacity-50 cursor-not-allowed disabled:bg-white disabled:text-[#1F1F1F] disabled:border-[#747775]">
           <%= image_tag "google_g_logo.svg", alt: "", class: "w-5 h-5" %>
           Sign in with Google
+        </button>
+        <% if Rails.env.development? %>
+          <p class="text-xs text-base-content/60 text-center mt-2" id="google_setup_hint">
+            Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to turn on Sign in with Google.
+          </p>
         <% end %>
-      </div>
+      <% end %>
 
       <% if alert = flash[:google_alert] %>
         <p class="text-error font-light italic text-sm mt-2" id="google_alert"><%= alert %></p>

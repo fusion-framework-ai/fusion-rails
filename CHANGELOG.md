@@ -9,6 +9,7 @@
 * A user has a first and a last name. Sign-up asks for both, Sign in with Google takes them from Google, and an invitation gives its names to the user who accepts it. The avatar shows the user's initials, and its menu shows the name.
 * The sign-up page shows the address the 6-digit code was sent to, with a link to start again.
 * The `User` that `fusion_user` writes includes one concern for each part: `Authenticatable`, `Role`, `Deactivatable`, `Contactable` and `Invitable`.
+* The sign-in page shows "Sign in with Google" disabled until the application has a Google client, where it was hidden. In development, a line under the button names `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
 * The Fusion logo is the orbit mark, two arcs around a dot. It is on every page, in email, and is a new application's icon.
 * A model defined inside the parent it nests under, such as `Invoice::LineItem` with `has_nested_auto_controller Invoice`, is named relative to the parent. Its routes are at `/invoices/:invoice_id/line_items`, its route helpers are `invoice_line_items_path` and `invoice_line_item_path`, and its form posts `params[:line_item]`. Before, the routes, the helpers and the form each named the invoice twice, as in `invoice_invoice_line_items_path`.
 * Two models that would route under the same name raise an error when the application boots. Before, their routes merged, and one controller answered both.
@@ -31,6 +32,9 @@ The templates named below are in the fusion-rails gem, under `$(bundle show fusi
   * `fusion_user/templates/controllers/user/sign_ups_controller.rb` to `app/controllers/user/sign_ups_controller.rb`
   * `fusion_user/templates/controllers/user/google_sign_ins_controller.rb` to `app/controllers/user/google_sign_ins_controller.rb`
   * `fusion_user/templates/views/user/sign_ups/edit.html.erb` to `app/views/user/sign_ups/edit.html.erb`
+* To show "Sign in with Google" disabled until the application has a Google client, copy these two:
+  * `fusion_user/templates/models/user/sign_up.rb` to `app/models/user/sign_up.rb`
+  * `fusion_user/templates/views/sessions/new.html.erb` to `app/views/sessions/new.html.erb`
 * To give a new user the invitation's names, add `first_name: invitation.first_name, last_name: invitation.last_name` to the `new` call in `User.build_from_invitation`, in `app/models/user.rb`.
 * To resend invitations and copy their links, copy these three:
   * `fusion_user_invitation/templates/models/user/invitation.rb` to `app/models/user/invitation.rb`
