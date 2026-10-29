@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* A nested auto controller creates a record once when the record's own callbacks save its parent, such as a line item that updates its invoice's total. Before, it was created twice.
 * First public release.
 * An administrator can resend an invitation, and copy its link, from the invitation's page. Resending sends a new invitation to the same address; the first one keeps working until it expires.
 * The invitations list shows the date each invitation was sent, and no longer shows an expired invitation as pending.
