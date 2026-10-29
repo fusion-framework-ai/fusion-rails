@@ -21,6 +21,12 @@ class NestedModelNamesTest < ActionDispatch::IntegrationTest
     assert_select "form[action='#{product_reviews_path(@product)}'] input[name='review[name]']"
   end
 
+  test "the product's Reviews tab offers a new review under the product" do
+    get product_path(@product)
+
+    assert_select "#tab-reviews a[href$='#{new_product_review_path(@product)}']", text: /New review/
+  end
+
   test "a review is created under its product" do
     assert_difference -> { @product.reviews.count }, 1 do
       post product_reviews_path(@product), params: { review: { name: "Five stars" } }
