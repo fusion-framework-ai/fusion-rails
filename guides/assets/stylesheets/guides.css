@@ -178,6 +178,7 @@ select.version { background: var(--bg); border-radius: 0; cursor: pointer; }
               repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px 8px) 0 0 / 100% 4px no-repeat,
               repeating-linear-gradient(90deg, var(--tick) 0 1px, transparent 1px 80px) 0 0 / 100% 7px no-repeat; }
 .site-footer p { max-width: var(--prose-w); margin: 0 auto; }
+.site-footer p + p { margin-top: 8px; }
 @media (min-width: 1024px) { .site-footer { margin-left: var(--sidebar-w); } }
 
 /* Feature: the title and the preamble. */
