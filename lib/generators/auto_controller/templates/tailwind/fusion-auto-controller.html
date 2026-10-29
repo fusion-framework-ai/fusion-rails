@@ -395,7 +395,7 @@ def search_form_url(model, parent: nil)
   end
 
   def nested_new_path_for(resource, association)
-    polymorphic_url([:new, resource, association.klass.model_name.singular.to_sym])
+    polymorphic_url([:new, resource, association.klass.model_name.singular_route_key.to_sym])
   rescue ActionController::UrlGenerationError, NoMethodError
     nil
   end

@@ -10,6 +10,7 @@
 * The sign-up page shows the address the 6-digit code was sent to, with a link to start again.
 * The `User` that `fusion_user` writes includes one concern for each part: `Authenticatable`, `Role`, `Deactivatable`, `Contactable` and `Invitable`.
 * The sign-in page shows "Sign in with Google" disabled until the application has a Google client, where it was hidden. In development, a line under the button names `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+* The parent's tab offers a New button again for a model nested inside its parent, such as `Invoice::LineItem` under `Invoice`.
 * A record's page shows its Changes tab again. `Change` has a policy that lets every user read the log, since a model without a policy has been refused on every page.
 * The Fusion logo is the orbit mark, two arcs around a dot. It is on every page, in email, and is a new application's icon.
 * A model defined inside the parent it nests under, such as `Invoice::LineItem` with `has_nested_auto_controller Invoice`, is named relative to the parent. Its routes are at `/invoices/:invoice_id/line_items`, its route helpers are `invoice_line_items_path` and `invoice_line_item_path`, and its form posts `params[:line_item]`. Before, the routes, the helpers and the form each named the invoice twice, as in `invoice_invoice_line_items_path`.
