@@ -107,3 +107,7 @@ The request suite runs in its own process because `test/test_helper.rb` defines 
 
 Module names still reflect the source gems (`FusionMoney`, `FusionUuidKeys`, …);
 consolidation moved the files, not the names. History lives in the original repos.
+
+## Trademarks
+
+The Rails trademarks are the intellectual property of David Heinemeier Hanson, and exclusively licensed to the Rails Foundation. Uses of ‘Rails’ and ‘Ruby on Rails’ in this website are for identification purposes only and do not imply an endorsement by or affiliation with Rails, the trademark owner, or the Rails Foundation.
