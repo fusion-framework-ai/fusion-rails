@@ -31,6 +31,13 @@ module FusionRails
       ActionDispatch::Request.parameter_parsers[:jsonapi] = ->(body) { ActiveSupport::JSON.decode(body).then { it.is_a?(Hash) ? it : { "_json" => it } } }
     end
 
+    # google_sign_in filters Google's code parameter as :code, and a symbol filter
+    # matches any name that contains it. The auto views leave a filtered column out,
+    # so a column such as postal_code was missing from every page and form.
+    initializer "fusion_rails.filter_only_the_code_parameter", after: "google_sign_in.parameter_filters" do |app|
+      app.config.filter_parameters.map! { |filter| filter == :code ? /\Acode\z/ : filter }
+    end
+
     initializer "fusion_rails.autoload_paths", before: :set_autoload_paths do |app|
       %w[controllers models models/concerns helpers].each do |subdir|
         app.config.autoload_paths << File.join(APP_PATH, subdir)

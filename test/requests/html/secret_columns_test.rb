@@ -44,4 +44,13 @@ class HtmlSecretColumnsTest < ActionDispatch::IntegrationTest
     assert_equal "billing@example.com", body["email_address"]
     %w[ password_digest token api_key ].each { |column| assert_not body.key?(column), column }
   end
+
+  # google_sign_in filters Google's code parameter as :code.
+  test "a column with code in its name is not secret, and the code parameter still is" do
+    get new_organization_path
+    assert_select "[name='organization[postal_code]']"
+
+    filter = ActiveSupport::ParameterFilter.new(Rails.application.config.filter_parameters)
+    assert_equal({ "code" => "[FILTERED]", "postal_code" => "62704" }, filter.filter("code" => "4/0Abc", "postal_code" => "62704"))
+  end
 end

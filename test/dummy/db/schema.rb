@@ -26,6 +26,7 @@ ActiveRecord::Schema[8.1].define do
 
   create_table :organizations, force: true do |t|
     t.string :name, null: false
+    t.string :postal_code
     t.timestamps
   end
 
