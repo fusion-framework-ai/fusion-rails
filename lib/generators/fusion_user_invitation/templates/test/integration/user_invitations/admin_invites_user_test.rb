@@ -17,6 +17,15 @@ class AdminInvitesUserTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "the new invitation form selects member, the role a new user gets" do
+    sign_in_as users(:admin)
+
+    get new_user_invitation_url
+
+    assert_select "select[name=?] option[selected]", "user_invitation[role]", count: 1
+    assert_select "select[name=?] option[selected][value=member]", "user_invitation[role]"
+  end
+
   test "a member may not see or create invitations" do
     sign_in_as users(:one)
 
