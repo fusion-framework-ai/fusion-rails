@@ -20,14 +20,14 @@
   --text: var(--g-200);
   --muted: var(--g-400);
 
-  --accent: #ff914d;
-  --accent-text: #ffa266;
-  --accent-wash: rgb(255 145 77 / 12%);
+  --accent: #f59e0b;
+  --accent-text: #f59e0b;
+  --accent-wash: rgba(245, 158, 11, 0.12);
 
   --note: #6aa6f8; --tip: #4cc38a; --warning: #f5b83d;
 
-  --syn-comment: #8a847e; --syn-keyword: #ffa266; --syn-constant: #6aa6f8;
-  --syn-string: #4cc38a; --syn-symbol: #b48ef0; --syn-number: #f5b83d; --syn-punct: var(--g-400);
+  --syn-comment: #8a847e; --syn-keyword: #fda4af; --syn-constant: #6aa6f8;
+  --syn-string: #4cc38a; --syn-symbol: #b48ef0; --syn-number: #93c5fd; --syn-punct: var(--g-400);
 
   --sans: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -49,9 +49,9 @@
   --text-strong: var(--g-950);
   --text: var(--g-700);
   --muted: var(--g-500);
-  --accent: #f0752c;
-  --accent-text: #c9581a;
-  --accent-wash: rgb(240 117 44 / 9%);
+  --accent: #f59e0b;
+  --accent-text: #b45309;
+  --accent-wash: rgba(245, 158, 11, 0.14);
   --grid-major: color-mix(in oklab, var(--g-500) 16%, transparent);
   --grid-minor: color-mix(in oklab, var(--g-500) 8%, transparent);
 }
