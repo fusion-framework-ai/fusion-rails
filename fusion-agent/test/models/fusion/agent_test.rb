@@ -82,6 +82,14 @@ class AgentTest < ActiveSupport::TestCase
       conditions: { enum: %i[clear cloudy rain], required: false, desc: "The sky" }
   end
 
+  class GrantsAgent < Fusion::Agent::Base
+    uses_auto_tools :find_invoices, :show_invoice, :new_invoice
+  end
+
+  test "uses_auto_tools grants each engager-provided tool, in order" do
+    assert_equal %i[ find_invoices show_invoice new_invoice ], GrantsAgent.registered_tools
+  end
+
   test "uses_auto_tool registers a named tool class carrying the declared schema" do
     assert_equal [ RecorderAgent::RecordReadingTool ], RecorderAgent.registered_tools
 

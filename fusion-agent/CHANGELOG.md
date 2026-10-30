@@ -3,6 +3,7 @@
 ## Unreleased
 
 * First public release.
+* `uses_auto_tools` grants several engager-provided tools in one line: `uses_auto_tools :find_invoices, :show_invoice, :new_invoice`. A method exposed as a tool is still declared on its own with `uses_auto_tool`, since it needs a description.
 * Agent tools return each record with a `reference`: the text that names the record in a message, such as its mention token. `SessionAgent`'s prompt tells it to copy the reference rather than build the token itself.
 * `BackgroundResearchAgent` is given today's date, and asked to keep its briefing to 200 words.
 * `bin/rails generate fusion_agent:session_chat` puts the session chat's declarations in a concern, `User::AgentAssisted`. It adds the concern to `User`'s include line.
