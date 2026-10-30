@@ -132,7 +132,7 @@ module AutoHelper
 
   def auto_field(form, attribute)
     builder = Auto::Fieldset.new(form, attribute, model: controller_model)
-    field(label: builder.label) { builder.input }
+    field(label: builder.label, for: form.field_id(attribute)) { builder.input }
   end
 
   # record: the one being edited; a field its policy withholds from the signed-in

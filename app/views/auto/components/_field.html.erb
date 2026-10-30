@@ -1,5 +1,7 @@
-<%# locals: label, body %>
-<fieldset class="fieldset">
-  <legend class="text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= label %></legend>
+<%# locals: label, input_id, body %>
+<%# A label, unlike the legend a fieldset had, takes the padding and the grid gap; pt-0 and
+    -mb-0.5 take them back, so the label sits where the legend did. %>
+<div class="fieldset pt-0">
+  <%= tag.label label, for: input_id, class: "-mb-0.5 text-xs font-normal text-base-content/60 uppercase tracking-wide" %>
   <%= body %>
-</fieldset>
+</div>

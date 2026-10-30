@@ -20,11 +20,11 @@
         <% end %>
       <% end %>
 
-      <%= field label: "Name" do %>
+      <%= field label: "Name", for: form.field_id(:name) do %>
         <%= form.text_field :name, required: true, autofocus: true, placeholder: "What will use it", class: "input input-bordered w-full" %>
       <% end %>
 
-      <%= field label: "Permission" do %>
+      <%= field label: "Permission", for: form.field_id(:permission) do %>
         <%= form.select :permission, [ [ "Read", "read" ], [ "Read and write", "write" ] ], {}, class: "select select-bordered w-full" %>
       <% end %>
 

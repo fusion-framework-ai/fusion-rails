@@ -46,9 +46,11 @@ module AutoComponentsHelper
       message: message, type: type, icon: icon, opts: opts, body: (capture(&block) if block)
   end
 
-  # A labelled daisyUI fieldset. The block is the input(s).
-  def field(label:, &block)
-    render "auto/components/field", label: label, body: (capture(&block) if block)
+  # A labelled daisyUI fieldset. The block is the input(s); `for` is the id of the
+  # input the label names.
+  def field(label:, for: nil, &block)
+    render "auto/components/field",
+      label: label, input_id: binding.local_variable_get(:for), body: (capture(&block) if block)
   end
 
   def breadcrumbs(crumbs)
@@ -223,7 +225,7 @@ module AutoHelper
 
   def auto_field(form, attribute)
     builder = Auto::Fieldset.new(form, attribute, model: controller_model)
-    field(label: builder.label) { builder.input }
+    field(label: builder.label, for: form.field_id(attribute)) { builder.input }
   end
 
   # record: the one being edited; a field its policy withholds from the signed-in
@@ -1402,7 +1404,8 @@ export default class extends Controller {
   <% end %>
 <% elsif association.polymorphic? || authorized_to_view_index?(association.klass) %>
   <div <%= "data-controller=nested-new data-nested-new-url-value=#{new_url}" if new_url %>>
-    <%= field label: label do %>
+    <% input_id = typeahead_belongs_to?(association) ? "#{frame_id}_search" : form.field_id(association.foreign_key) %>
+    <%= field label: label, for: input_id do %>
       <div class="flex items-start gap-2">
         <% if typeahead_belongs_to?(association) %>
           <% list_id = "#{frame_id}_options" %>
@@ -1411,7 +1414,7 @@ export default class extends Controller {
             <%= form.hidden_field association.foreign_key, data: { typeahead_target: "id" } %>
             <%= form.hidden_field association.foreign_type, data: { typeahead_target: "type" } if association.polymorphic? %>
             <div class="relative">
-              <input type="text" value="<%= related ? breadcrumb_label(related) : "" %>" placeholder="<%= placeholder %>" autocomplete="off"
+              <input type="text" id="<%= input_id %>" value="<%= related ? breadcrumb_label(related) : "" %>" placeholder="<%= placeholder %>" autocomplete="off"
                      class="input w-full pr-9" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="<%= list_id %>"
                      data-typeahead-target="input"
                      data-action="focus->typeahead#open click->typeahead#open input->typeahead#input keydown->typeahead#keydown focusout->typeahead#focusout" />
@@ -1836,11 +1839,13 @@ export default class extends Controller {
   <% end %>
 </div>
 
-<%# locals: label, body %>
-<fieldset class="fieldset">
-  <legend class="text-xs font-normal text-base-content/60 uppercase tracking-wide"><%= label %></legend>
+<%# locals: label, input_id, body %>
+<%# A label, unlike the legend a fieldset had, takes the padding and the grid gap; pt-0 and
+    -mb-0.5 take them back, so the label sits where the legend did. %>
+<div class="fieldset pt-0">
+  <%= tag.label label, for: input_id, class: "-mb-0.5 text-xs font-normal text-base-content/60 uppercase tracking-wide" %>
   <%= body %>
-</fieldset>
+</div>
 
 <%# locals: pagination — hash with :current_page, :has_prev, :has_next %>
 <% return unless pagination && (pagination[:has_prev] || pagination[:has_next]) %>
@@ -2026,16 +2031,16 @@ end',
     <% end %>
 
     <%= section "Form field" do %>
-      <%= component_example('field label: "Name" do
+      <%= component_example('field label: "Name", for: "name" do
   text_field_tag :name, nil, class: "input w-full"
 end',
-        options: 'label: the field label. Block is the input(s).') do %>
+        options: 'label: the field label. for: the id of the input the label names. Block is the input(s).') do %>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
-          <%= field label: "Name" do %>
-            <input type="text" class="input w-full" placeholder="Acme Inc.">
+          <%= field label: "Name", for: "design_system_name" do %>
+            <input type="text" id="design_system_name" class="input w-full" placeholder="Acme Inc.">
           <% end %>
-          <%= field label: "Plan" do %>
-            <select class="select w-full">
+          <%= field label: "Plan", for: "design_system_plan" do %>
+            <select id="design_system_plan" class="select w-full">
               <option>Starter</option>
               <option>Pro</option>
             </select>
