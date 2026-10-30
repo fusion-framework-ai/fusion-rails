@@ -5,7 +5,7 @@ class User::Invitation < ApplicationRecord
 
   has_secure_token :token
 
-  enum :role, User.roles, prefix: true
+  enum :role, User.roles, default: :member, prefix: true
 
   # No destroyable_by: the invitations are the record of who was asked in and whether
   # they ever came, so they are never deleted. Expiry retires one instead.

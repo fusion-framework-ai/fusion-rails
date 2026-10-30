@@ -16,6 +16,7 @@
 * A model defined inside the parent it nests under, such as `Invoice::LineItem` with `has_nested_auto_controller Invoice`, is named relative to the parent. Its routes are at `/invoices/:invoice_id/line_items`, its route helpers are `invoice_line_items_path` and `invoice_line_item_path`, and its form posts `params[:line_item]`. Before, the routes, the helpers and the form each named the invoice twice, as in `invoice_invoice_line_items_path`.
 * Two models that would route under the same name raise an error when the application boots. Before, their routes merged, and one controller answered both.
 * A column with `code` in its name, such as `postal_code`, shows in the auto views. Before, the `google_sign_in` gem's `:code` log filter matched it, so the pages, the form, the JSON and the search left it out. The filter now matches only the parameter named `code`.
+* The New User invitation form selects the Member role, the role a new user gets. Before, it selected Admin, the first role in the list.
 
 ### Upgrading
 
@@ -58,6 +59,12 @@ The templates named below are in the fusion-rails gem, under `$(bundle show fusi
       resource :resend, only: :create
     end
   end
+  ```
+
+* To have the New User invitation form select Member, add `default: :member` to the role enum in `app/models/user/invitation.rb`, as in `fusion_user_invitation/templates/models/user/invitation.rb`:
+
+  ```ruby
+  enum :role, User.roles, default: :member, prefix: true
   ```
 
 * To show the initials and the name in the avatar, copy `auto_controller/templates/layouts/navbar/_user.html.erb` to `app/views/layouts/navbar/_user.html.erb`. Then take the `avatar_for` method from `auto_controller/templates/helpers/application_helper.rb` into `app/helpers/application_helper.rb`.
