@@ -282,6 +282,7 @@ class FusionUserGenerator < Rails::Generators::Base
     copy_file "test/integration/user_deactivation_test.rb", "test/integration/user_deactivation_test.rb"
     copy_file "test/integration/sign_up_test.rb", "test/integration/sign_up_test.rb"
     copy_file "test/integration/google_sign_in_test.rb", "test/integration/google_sign_in_test.rb"
+    copy_file "test/integration/sign_in_page_test.rb", "test/integration/sign_in_page_test.rb"
   end
 
   def inject_auth_layout_into_controllers

@@ -18,6 +18,7 @@
 * Two models that would route under the same name raise an error when the application boots. Before, their routes merged, and one controller answered both.
 * A column with `code` in its name, such as `postal_code`, shows in the auto views. Before, the `google_sign_in` gem's `:code` log filter matched it, so the pages, the form, the JSON and the search left it out. The filter now matches only the parameter named `code`.
 * The New User invitation form selects the Member role, the role a new user gets. Before, it selected Admin, the first role in the list.
+* The sign-in page gives each form's fields their own ids, `password_email_address` and `password_password` in the password form and `passcode_email_address` in the passcode form, and each label points at its own field. Before, both forms had an `email_address` field with the id `email_address`, so the page was invalid HTML and the passcode form's Email label pointed at the password form's field. The fields' names are unchanged.
 
 ### Upgrading
 
@@ -68,6 +69,9 @@ The templates named below are in the fusion-rails gem, under `$(bundle show fusi
   enum :role, User.roles, default: :member, prefix: true
   ```
 
+* To give each sign-in form's fields their own ids, copy these two:
+  * `fusion_user/templates/views/sessions/new.html.erb` to `app/views/sessions/new.html.erb`
+  * `fusion_user/templates/test/integration/sign_in_page_test.rb` to `test/integration/sign_in_page_test.rb`
 * To show the initials and the name in the avatar, copy `auto_controller/templates/layouts/navbar/_user.html.erb` to `app/views/layouts/navbar/_user.html.erb`. Then take the `avatar_for` method from `auto_controller/templates/helpers/application_helper.rb` into `app/helpers/application_helper.rb`.
 * To use the new icon, copy `auto_controller/templates/public/icon.svg` to `public/icon.svg`, and `auto_controller/templates/public/icon.png` to `public/icon.png`.
 * Moving an existing `User` into the concerns is optional. It works as it is.
