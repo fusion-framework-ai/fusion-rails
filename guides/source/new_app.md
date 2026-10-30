@@ -33,18 +33,21 @@ $ bin/rails generate model Invoice number:string client:string issued_on:date
 $ bin/rails db:migrate
 ```
 
-Declare `has_auto_controller` on it:
+Declare `has_auto_controller` and a policy on it:
 
 ```ruby
 # app/models/invoice.rb
 class Invoice < ApplicationRecord
   has_auto_controller
+  policy everything: :anyone
 end
 ```
 
+A model with no [policy](users_and_access_control.md#declaring-a-policy) is closed to every user, administrators included, and `policy everything: :anyone` opens it to every signed-in user.
+
 Fusion draws the routes and defines `InvoicesController`, with index, new, show and edit pages at `/invoices`.
 
-![The index of invoices in a new application: Invoices at the top of the sidebar above the Notifications group, an empty table with the columns Number, Client and Issued on, a search bar, and the New Invoice button](../assets/images/new_app_first_model.png)
+![The index of invoices in a new application: Invoices at the top of the sidebar above the Admin and Notifications groups, an empty table with the columns Number, Client and Issued on, a search bar, and the New Invoice button](../assets/images/new_app_first_model.png)
 
 [Auto Controller](auto_controller.md) covers `has_auto_controller` in full.
 
