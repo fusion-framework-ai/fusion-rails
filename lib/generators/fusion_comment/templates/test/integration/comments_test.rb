@@ -11,4 +11,14 @@ class CommentsTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "Mine to read."
     assert_not_includes response.body, "Someone else's."
   end
+
+  test "a comment names its author by name" do
+    users(:one).update!(first_name: "Jane", last_name: "Doe")
+    comment = Comment.create!(user: users(:one), commentable: users(:two), body: "Sent to the client.")
+
+    html = ApplicationController.render(partial: "comments/comment", locals: { comment: comment })
+
+    assert_includes html, "Jane Doe"
+    assert_not_includes html, users(:one).email_address
+  end
 end

@@ -5,6 +5,7 @@
 * Each field of an auto form has a `<label for>` naming its input, where the name was a `<legend>`, so a screen reader announces the field and `fill_in "Number"` finds it. The form looks as it did. The `field` helper takes `for:`, the id of the input its label names.
 * A nested auto controller creates a record once when the record's own callbacks save its parent, such as a line item that updates its invoice's total. Before, it was created twice.
 * First public release.
+* A comment names its author by name, as the change log does, where it showed the author's email address.
 * An administrator can resend an invitation, and copy its link, from the invitation's page. Resending sends a new invitation to the same address; the first one keeps working until it expires.
 * The invitations list shows the date each invitation was sent, and no longer shows an expired invitation as pending.
 * A user has a first and a last name. Sign-up asks for both, Sign in with Google takes them from Google, and an invitation gives its names to the user who accepts it. The avatar shows the user's initials, and its menu shows the name.
@@ -24,6 +25,7 @@
 
 The templates named below are in the fusion-rails gem, under `$(bundle show fusion-rails)/lib/generators/`. Where the application has changed its own copy of a file, merge the gem's changes into it by hand.
 
+* To name a comment's author, change `comment.user&.email_address` to `comment.user&.name` in `app/views/comments/_comment.html.erb`, as in `fusion_comment/templates/views/comments/_comment.html.erb`.
 * Add the name columns:
 
   ```bash
