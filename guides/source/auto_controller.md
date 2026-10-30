@@ -690,7 +690,7 @@ The auto views are built from a set of view helpers. Build your own views, and t
 | `badge` | A small colored label | `color:` and `size:` |
 | `card` | A box with a title and a body | `title:`, `image:`, and `url:`, which makes the whole card a link |
 | `section` | A title above a panel | The title |
-| `field` | A labeled `<fieldset>` around an input | `label:` |
+| `field` | An input with a `<label>` above it | `label:`, and `for:`, the id of the input the label names |
 | `table` | A table | `columns:` is the header row. The block gives the rows |
 | `alert_box` | A message with `role="alert"` | `type:` and `icon:` |
 | `breadcrumbs` | The breadcrumbs of a page | Pairs of label and URL. The last pair is the page itself, with `nil` for its URL |
@@ -730,7 +730,7 @@ The options take these values:
   <% end %>
 <% end %>
 
-<%= field label: "Number" do %>
+<%= field label: "Number", for: form.field_id(:number) do %>
   <%= form.text_field :number, class: "input w-full" %>
 <% end %>
 

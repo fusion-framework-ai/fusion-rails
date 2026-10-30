@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Each field of an auto form has a `<label for>` naming its input, where the name was a `<legend>`, so a screen reader announces the field and `fill_in "Number"` finds it. The form looks as it did. The `field` helper takes `for:`, the id of the input its label names.
 * A nested auto controller creates a record once when the record's own callbacks save its parent, such as a line item that updates its invoice's total. Before, it was created twice.
 * First public release.
 * An administrator can resend an invitation, and copy its link, from the invitation's page. Resending sends a new invitation to the same address; the first one keeps working until it expires.

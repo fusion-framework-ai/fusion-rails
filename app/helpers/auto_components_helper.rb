@@ -34,9 +34,11 @@ module AutoComponentsHelper
       message: message, type: type, icon: icon, opts: opts, body: (capture(&block) if block)
   end
 
-  # A labelled daisyUI fieldset. The block is the input(s).
-  def field(label:, &block)
-    render "auto/components/field", label: label, body: (capture(&block) if block)
+  # A labelled daisyUI fieldset. The block is the input(s); `for` is the id of the
+  # input the label names.
+  def field(label:, for: nil, &block)
+    render "auto/components/field",
+      label: label, input_id: binding.local_variable_get(:for), body: (capture(&block) if block)
   end
 
   def breadcrumbs(crumbs)

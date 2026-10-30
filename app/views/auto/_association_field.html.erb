@@ -13,7 +13,8 @@
   <% end %>
 <% elsif association.polymorphic? || authorized_to_view_index?(association.klass) %>
   <div <%= "data-controller=nested-new data-nested-new-url-value=#{new_url}" if new_url %>>
-    <%= field label: label do %>
+    <% input_id = typeahead_belongs_to?(association) ? "#{frame_id}_search" : form.field_id(association.foreign_key) %>
+    <%= field label: label, for: input_id do %>
       <div class="flex items-start gap-2">
         <% if typeahead_belongs_to?(association) %>
           <% list_id = "#{frame_id}_options" %>
@@ -22,7 +23,7 @@
             <%= form.hidden_field association.foreign_key, data: { typeahead_target: "id" } %>
             <%= form.hidden_field association.foreign_type, data: { typeahead_target: "type" } if association.polymorphic? %>
             <div class="relative">
-              <input type="text" value="<%= related ? breadcrumb_label(related) : "" %>" placeholder="<%= placeholder %>" autocomplete="off"
+              <input type="text" id="<%= input_id %>" value="<%= related ? breadcrumb_label(related) : "" %>" placeholder="<%= placeholder %>" autocomplete="off"
                      class="input w-full pr-9" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="<%= list_id %>"
                      data-typeahead-target="input"
                      data-action="focus->typeahead#open click->typeahead#open input->typeahead#input keydown->typeahead#keydown focusout->typeahead#focusout" />
