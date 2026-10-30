@@ -224,6 +224,12 @@ For `invoices`, the grant gives the agent:
 * `find_invoices` and `show_invoice`, to search and read invoices. The agent sees only the fields the user may read.
 * `new_invoice` and `edit_invoice`, to draft an invoice. The draft has the attributes the invoice's [auto controller](../../guides/source/auto_controller.md#setting-permitted-attributes) permits.
 
+To grant several tools in one line, list them with `uses_auto_tools`:
+
+```ruby
+uses_auto_tools :find_invoices, :show_invoice, :new_invoice, :edit_invoice
+```
+
 `find_anything` searches every granted resource at once, and returns at most 5 records of each.
 
 The agent never saves a draft. The user sees it as a filled-in form under the conversation, and saves or cancels it, and the agent is told which. For this reason, only a conversational engager can grant `new_` and `edit_`. Any other engager gets `find_` and `show_`.

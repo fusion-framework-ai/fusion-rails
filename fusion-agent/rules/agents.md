@@ -62,7 +62,7 @@ verdict = engagement.agent_response.content[/approve|revise/]
 
 ## An agent reaches records only through the tools it declares, as the user
 
-Grant record tools on the engager with `provides_agent_tool_crud_access_to`, and declare each one the agent uses with `uses_auto_tool`. The tools go through each model's policy, so the agent sees and drafts only what its user may. Never write a tool that reads past the policy. (`agent.md › Auto CRUD Tools`)
+Grant record tools on the engager with `provides_agent_tool_crud_access_to`, and declare each one the agent uses with `uses_auto_tool`, or several in one line with `uses_auto_tools`. The tools go through each model's policy, so the agent sees and drafts only what its user may. Never write a tool that reads past the policy. (`agent.md › Auto CRUD Tools`)
 
 ```ruby
 # Good

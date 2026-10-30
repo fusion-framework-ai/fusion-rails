@@ -121,6 +121,11 @@ class Fusion::Agent::Base
       end
     end
 
+    # Several grants of engager-provided tools in one declaration, as before_action
+    # takes several callbacks. A method exposed as a tool needs its description, so it
+    # is declared on its own with uses_auto_tool.
+    def uses_auto_tools(*method_names) = method_names.each { uses_auto_tool it }
+
     # The agent class for an agent, or for the name of one. A tool declaration can offer
     # the model a choice of agents (uses_auto_tool with an enum), and what comes back is
     # a string — so callers reached through a tool hold a name where callers in Ruby hold
