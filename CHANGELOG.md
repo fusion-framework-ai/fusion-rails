@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Each field of an auto form has a `<label for>` naming its input, where the name was a `<legend>`, so a screen reader announces the field and `fill_in "Number"` finds it. The form looks as it did. The `field` helper takes `for:`, the id of the input its label names.
 * A nested auto controller creates a record once when the record's own callbacks save its parent, such as a line item that updates its invoice's total. Before, it was created twice.
 * First public release.
 * An administrator can resend an invitation, and copy its link, from the invitation's page. Resending sends a new invitation to the same address; the first one keeps working until it expires.
@@ -16,6 +17,7 @@
 * A model defined inside the parent it nests under, such as `Invoice::LineItem` with `has_nested_auto_controller Invoice`, is named relative to the parent. Its routes are at `/invoices/:invoice_id/line_items`, its route helpers are `invoice_line_items_path` and `invoice_line_item_path`, and its form posts `params[:line_item]`. Before, the routes, the helpers and the form each named the invoice twice, as in `invoice_invoice_line_items_path`.
 * Two models that would route under the same name raise an error when the application boots. Before, their routes merged, and one controller answered both.
 * A column with `code` in its name, such as `postal_code`, shows in the auto views. Before, the `google_sign_in` gem's `:code` log filter matched it, so the pages, the form, the JSON and the search left it out. The filter now matches only the parameter named `code`.
+* The New User invitation form selects the Member role, the role a new user gets. Before, it selected Admin, the first role in the list.
 * The sign-in page gives each form's fields their own ids, `password_email_address` and `password_password` in the password form and `passcode_email_address` in the passcode form, and each label points at its own field. Before, both forms had an `email_address` field with the id `email_address`, so the page was invalid HTML and the passcode form's Email label pointed at the password form's field. The fields' names are unchanged.
 
 ### Upgrading
@@ -59,6 +61,12 @@ The templates named below are in the fusion-rails gem, under `$(bundle show fusi
       resource :resend, only: :create
     end
   end
+  ```
+
+* To have the New User invitation form select Member, add `default: :member` to the role enum in `app/models/user/invitation.rb`, as in `fusion_user_invitation/templates/models/user/invitation.rb`:
+
+  ```ruby
+  enum :role, User.roles, default: :member, prefix: true
   ```
 
 * To give each sign-in form's fields their own ids, copy these two:

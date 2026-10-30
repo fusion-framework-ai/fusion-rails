@@ -121,16 +121,16 @@ end',
     <% end %>
 
     <%= section "Form field" do %>
-      <%= component_example('field label: "Name" do
+      <%= component_example('field label: "Name", for: "name" do
   text_field_tag :name, nil, class: "input w-full"
 end',
-        options: 'label: the field label. Block is the input(s).') do %>
+        options: 'label: the field label. for: the id of the input the label names. Block is the input(s).') do %>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
-          <%= field label: "Name" do %>
-            <input type="text" class="input w-full" placeholder="Acme Inc.">
+          <%= field label: "Name", for: "design_system_name" do %>
+            <input type="text" id="design_system_name" class="input w-full" placeholder="Acme Inc.">
           <% end %>
-          <%= field label: "Plan" do %>
-            <select class="select w-full">
+          <%= field label: "Plan", for: "design_system_plan" do %>
+            <select id="design_system_plan" class="select w-full">
               <option>Starter</option>
               <option>Pro</option>
             </select>
