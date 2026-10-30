@@ -14,20 +14,21 @@
   --bg: var(--g-950);
   --surface: var(--g-900);
   --surface-code: #100f0e;
+  --code-bar: var(--g-850); --code-rule: var(--g-700); --code-text: var(--g-100); --code-muted: var(--g-400);
   --rule: var(--g-800);
   --rule-strong: var(--g-700);
   --text-strong: var(--g-50);
   --text: var(--g-200);
   --muted: var(--g-400);
 
-  --accent: #ff914d;
-  --accent-text: #ffa266;
-  --accent-wash: rgb(255 145 77 / 12%);
+  --accent: #f59e0b;
+  --accent-text: #f59e0b;
+  --accent-wash: rgba(245, 158, 11, 0.12);
 
   --note: #6aa6f8; --tip: #4cc38a; --warning: #f5b83d;
 
-  --syn-comment: #8a847e; --syn-keyword: #ffa266; --syn-constant: #6aa6f8;
-  --syn-string: #4cc38a; --syn-symbol: #b48ef0; --syn-number: #f5b83d; --syn-punct: var(--g-400);
+  --syn-comment: #8a847e; --syn-keyword: #fda4af; --syn-constant: #6aa6f8;
+  --syn-string: #4cc38a; --syn-symbol: #b48ef0; --syn-number: #93c5fd; --syn-punct: var(--g-400);
 
   --sans: "Instrument Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -43,15 +44,18 @@
   color-scheme: light;
   --bg: var(--g-0);
   --surface: var(--g-50);
-  --surface-code: var(--g-900);
+  --surface-code: var(--g-50);
+  --code-bar: var(--g-100); --code-rule: var(--g-200); --code-text: var(--g-900); --code-muted: var(--g-500);
+  --syn-comment: #6b6661; --syn-keyword: #be185d; --syn-constant: #1d4ed8;
+  --syn-string: #15803d; --syn-symbol: #7e22ce; --syn-number: #4338ca; --syn-punct: var(--g-600);
   --rule: var(--g-100);
   --rule-strong: var(--g-200);
   --text-strong: var(--g-950);
   --text: var(--g-700);
   --muted: var(--g-500);
-  --accent: #f0752c;
-  --accent-text: #c9581a;
-  --accent-wash: rgb(240 117 44 / 9%);
+  --accent: #f59e0b;
+  --accent-text: #b45309;
+  --accent-wash: rgba(245, 158, 11, 0.14);
   --grid-major: color-mix(in oklab, var(--g-500) 16%, transparent);
   --grid-minor: color-mix(in oklab, var(--g-500) 8%, transparent);
 }
@@ -117,14 +121,14 @@ img { max-width: 100%; height: auto; }
 /* Code. */
 pre, code { font-family: var(--mono); }
 code { overflow-wrap: anywhere; padding: 1px 5px; border: 1px solid var(--rule); background: var(--surface); color: var(--text-strong); font-size: 0.85em; }
-.code { position: relative; margin: 1.75em 0; border: 1px solid color-mix(in oklab, var(--accent) 40%, var(--g-700)); background: var(--surface-code); color: var(--g-100); }
-.code-file { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border-bottom: 1px solid color-mix(in oklab, var(--accent) 20%, var(--g-800)); background: var(--g-850); color: var(--g-400); font: 400 0.75rem/1 var(--mono); }
+.code { position: relative; margin: 1.75em 0; border: 1px solid color-mix(in oklab, var(--accent) 40%, var(--code-rule)); background: var(--surface-code); color: var(--code-text); }
+.code-file { display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border-bottom: 1px solid color-mix(in oklab, var(--accent) 20%, var(--code-rule)); background: var(--code-bar); color: var(--code-muted); font: 400 0.75rem/1 var(--mono); }
 .code-file svg { width: 14px; height: 14px; flex: none; }
 .code pre { margin: 0; padding: 16px 18px; overflow: auto; font-size: 0.875rem; line-height: 1.65; white-space: pre; }
 .code pre code { overflow-wrap: normal; padding: 0; border: 0; background: none; color: inherit; font-size: inherit; white-space: pre; }
-.copy { position: absolute; top: 6px; right: 8px; padding: 4px 10px; border: 1px solid var(--g-700); background: var(--g-850); color: var(--g-300); font: 500 0.75rem/1.2 var(--sans); cursor: pointer; opacity: 0; transition: opacity 120ms, color 120ms, border-color 120ms; }
+.copy { position: absolute; top: 6px; right: 8px; padding: 4px 10px; border: 1px solid var(--code-rule); background: var(--code-bar); color: var(--code-muted); font: 500 0.75rem/1.2 var(--sans); cursor: pointer; opacity: 0; transition: opacity 120ms, color 120ms, border-color 120ms; }
 .code:hover .copy, .copy:focus-visible { opacity: 1; }
-.copy:hover { border-color: var(--g-500); color: var(--g-50); }
+.copy:hover { border-color: var(--code-muted); color: var(--code-text); }
 
 .highlight :is(.c, .ch, .cd, .cm, .c1, .cs, .cp, .cpf) { color: var(--syn-comment); font-style: italic; }
 .highlight :is(.k, .kc, .kd, .kn, .kp, .kr, .kv, .ow, .nt) { color: var(--syn-keyword); }
@@ -132,10 +136,10 @@ code { overflow-wrap: anywhere; padding: 1px 5px; border: 1px solid var(--rule);
 .highlight :is(.s, .sa, .sb, .sc, .dl, .sd, .s2, .se, .sh, .si, .sx, .s1, .sr) { color: var(--syn-string); }
 .highlight :is(.ss, .na, .nl) { color: var(--syn-symbol); }
 .highlight :is(.m, .mb, .mf, .mh, .mi, .il, .mo, .mx) { color: var(--syn-number); }
-.highlight :is(.nf, .fm, .nb, .bp) { color: var(--g-50); }
+.highlight :is(.nf, .fm, .nb, .bp) { color: var(--code-text); font-weight: 500; }
 .highlight :is(.p, .o) { color: var(--syn-punct); }
-.highlight :is(.gp) { color: var(--g-500); user-select: none; }
-.highlight :is(.go) { color: var(--g-400); }
+.highlight :is(.gp) { color: var(--code-muted); user-select: none; }
+.highlight :is(.go) { color: var(--code-muted); }
 .highlight :is(.gd) { color: #f0524f; }
 .highlight :is(.gi) { color: #4cc38a; }
 .highlight :is(.err) { color: inherit; }
