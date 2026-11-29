@@ -60,6 +60,7 @@ class AutoStatusColorTest < Minitest::Test
   # render_as_badge declaration makes it a badge.
   class Derived < Invitation
     def self.defined_enums = {}
+    def self.lifecycle = nil
     def self.name = "Derived"
     def self.status_color(status) = status == "expired" ? :neutral : :warning
     def status = "expired"

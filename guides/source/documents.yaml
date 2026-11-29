@@ -12,9 +12,9 @@
         When you make a model auto controlled, you avoid writing its controllers, views and searches, and when you need to customize or extend them, you can.
     - name: Active Record Extensions
       url: active_record_extensions.html
-      summary: UUIDv7 keys and a change log on every model; money and comments in one line.
+      summary: UUIDv7 keys and a change log on every model; money and comments in one line; a status worked out from records.
       description: >
-        Fusion extends Active Record: every model has a UUIDv7 primary key and a log of its changes, and one line lets a model hold money or take comments.
+        Fusion extends Active Record: every model has a UUIDv7 primary key and a log of its changes, one line lets a model hold money or take comments, and a model can declare the states it passes through.
     - name: Users and Access Control
       url: users_and_access_control.html
       summary: Rails authentication with one time passcodes, and policies by role and relationship, down to the field.

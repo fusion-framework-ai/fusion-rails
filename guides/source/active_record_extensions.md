@@ -1,6 +1,6 @@
 # Active Record Extensions
 
-Fusion extends Active Record: every model has a UUIDv7 primary key and a log of its changes, and one line lets a model hold money or take comments.
+Fusion extends Active Record: every model has a UUIDv7 primary key and a log of its changes, one line lets a model hold money or take comments, and a model can declare the states it passes through.
 
 --------------------------------------------------------------------------------
 
@@ -166,4 +166,141 @@ To show the comments of a record on a page of your own:
 
 ```erb
 <%= render @invoice.comments %>
+```
+
+## Lifecycles
+
+A model whose states are records, such as an approval and an issuance, declares them as a lifecycle. Fusion works out the status from the records, so no column holds it and nothing sets it.
+
+To declare a lifecycle, list the states in the order a record passes through them:
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  has_one :approval, dependent: :destroy
+  has_one :issuance, dependent: :destroy
+  has_one :remittance, dependent: :destroy
+  has_one :cancellation, dependent: :destroy
+
+  lifecycle do
+    state :draft
+    state :approved, record: :approval
+    state :issued, record: :issuance
+    state :remitted, record: :remittance
+    state :canceled, record: :cancellation
+  end
+end
+```
+
+Every invoice starts in the first state. Each state after it names a `has_one` record, declared above `lifecycle`, that puts the invoice in that state. An invoice is in the last state in the list whose record exists, and each state is a scope of the invoices in it:
+
+```ruby
+invoice.status # => "draft"
+invoice.create_approval!
+invoice.status # => "approved"
+
+Invoice.approved # the invoices approved and not yet issued
+```
+
+A model declares one lifecycle. `Invoice.lifecycle` returns it, and `Invoice.lifecycle.states` lists each state with its `name`, `record`, `from` and `color`.
+
+### Refusing a State out of Order
+
+To name the states a state follows, give it `from:`:
+
+```ruby
+lifecycle do
+  state :draft
+  state :approved, record: :approval, from: :draft
+  state :issued, record: :issuance, from: :approved
+  state :remitted, record: :remittance, from: :issued
+  state :canceled, record: :cancellation, from: %i[ draft approved ]
+end
+```
+
+Fusion then refuses a state record created while the invoice is in any other state:
+
+```ruby
+invoice.status # => "draft"
+invoice.create_issuance!
+# ActiveRecord::RecordInvalid: Validation failed: Invoice is draft. It can be issued only when it is approved.
+```
+
+The refusal is a validation on the state record, so it holds on a form, in a job and in the console. It locks the invoice's row until the state record is saved. Two requests at the same moment can't both enter a state from the same one.
+
+`from:` names states listed above the state. A second record for a state with `from:` is refused too, and the first stays in place. A state with no `from:` follows any state.
+
+### Declaring a State from a Condition
+
+A state that no record marks, such as overdue, takes a condition. Give the condition twice: `if:` answers for one record, and `scope:` finds the same records in SQL.
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  has_one :issuance, dependent: :destroy
+  has_one :remittance, dependent: :destroy
+
+  lifecycle do
+    state :draft
+    state :issued, record: :issuance, from: :draft
+    state :overdue, if: :past_due?, scope: -> { where.associated(:issuance).where(due_on: ...Date.current) }
+    state :remitted, record: :remittance, from: %i[ issued overdue ]
+  end
+
+  def past_due? = issuance.present? && due_on.past?
+end
+```
+
+`if:` takes the name of a method or a lambda, as a callback does. The status reads `if:` and the scopes read `scope:`, so keep the two in step.
+
+A condition takes its place in the list as a record does. A remitted invoice is past due too, and it stays remitted, because `remitted` is listed later.
+
+An overdue invoice is no longer issued. A state that follows both names both in `from:`, as `remitted` does.
+
+### Showing the Status on the Pages
+
+To show the status on the index and the show page, name it in `key_attributes:`. To color its badge, give each state a `color:`:
+
+```ruby
+# app/models/invoice.rb
+has_auto_controller key_attributes: [ :number, :client_id, :status ]
+
+lifecycle do
+  state :draft, color: :neutral
+  state :approved, record: :approval, from: :draft, color: :warning
+  state :issued, record: :issuance, from: :approved, color: :info
+  state :remitted, record: :remittance, from: :issued, color: :success
+  state :canceled, record: :cancellation, from: %i[ draft approved ], color: :error
+end
+```
+
+Auto Controller shows the status as a badge, and gives the index a filter with a choice for each state. The colors are [those of an enum's badge](auto_controller.md#enums-are-displayed-as-filterable-badges), and a state with no color is `:info`. If the model also defines `status_color`, the model's method is used, and `super` in it returns the color of a state.
+
+The index preloads the state records of its rows. The invoice's cache key includes its status, so a state record needs no `touch: true` to refresh a cached row or page.
+
+To create a state record from the invoice's page, give it a [nested auto controller](auto_controller.md#declaring-a-nested-auto-controller) that only creates it:
+
+```ruby
+# app/models/invoice/issuance.rb
+class Invoice::Issuance < ApplicationRecord
+  belongs_to :invoice
+
+  policy everything: :member
+
+  has_nested_auto_controller Invoice, parent_scope: ->(invoices) { invoices.approved },
+    only: %i[ new create ], permit: []
+end
+```
+
+With `from:` alone, the form opens for any invoice and the record is refused when it is saved. `parent_scope:` answers 404 for an invoice that isn't approved. See [Restricting a Nested Controller by Its Parent's State](auto_controller.md#restricting-a-nested-controller-by-its-parents-state).
+
+### Naming the Status
+
+`lifecycle` names the status `status`. If the model has a column of that name, pass another:
+
+```ruby
+lifecycle :payment_state do
+  state :unbilled
+  state :due, record: :issuance
+end
 ```

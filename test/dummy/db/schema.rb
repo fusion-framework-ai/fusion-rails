@@ -94,4 +94,17 @@ ActiveRecord::Schema[8.1].define do
     t.string :name, null: false
     t.timestamps
   end
+
+  create_table :invoices, force: true do |t|
+    t.string :number, null: false
+    t.date :due_on
+    t.timestamps
+  end
+
+  %i[ invoice_issuances invoice_remittances invoice_cancellations ].each do |state_records|
+    create_table state_records, force: true do |t|
+      t.references :invoice, null: false
+      t.timestamps
+    end
+  end
 end

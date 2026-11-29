@@ -7,14 +7,22 @@ module AutoHelper
     controller.class.key_attributes
   end
 
-  # An enum column, or an attribute the model asked to be badged for a value no enum
-  # could hold — a status derived from the clock, say. Custom controllers render auto
-  # views too and never declared it, hence the respond_to?.
+  # An enum column, the status of a lifecycle, or an attribute the model asked to be
+  # badged for a value neither could hold. Custom controllers render auto views too
+  # and never declared it, hence the respond_to?.
   def render_as_badge?(record_class, attribute_name)
     return true if record_class.defined_enums.key?(attribute_name.to_s)
+    return true if record_class.lifecycle&.attribute.to_s == attribute_name.to_s
 
     controller.class.respond_to?(:render_as_badge) &&
       controller.class.render_as_badge.map(&:to_s).include?(attribute_name.to_s)
+  end
+
+  # The filters above an index: the values of each enum, and the states of a lifecycle.
+  def index_filters(model)
+    filters = model.defined_enums.transform_values(&:keys)
+    filters[model.lifecycle.attribute.to_s] = model.lifecycle.states.map(&:name) if model.lifecycle
+    filters
   end
 
   def key_info_provided?

@@ -77,6 +77,16 @@ class ApiJsonApiTest < ActionDispatch::IntegrationTest
     assert_equal [ "Abbey Road" ], document["data"].map { it.dig("attributes", "name") }
   end
 
+  test "filter filters by the status of a lifecycle" do
+    Invoice.create!(number: "INV-1")
+    Invoice.create!(number: "INV-2").create_issuance!
+
+    get invoices_path(filter: { status: "issued" }), headers: reader(@member)
+
+    assert_response :ok
+    assert_equal [ "INV-2" ], document["data"].map { it.dig("attributes", "number") }
+  end
+
   test "a page holds 20 records, and the links walk the pages" do
     21.times { |number| Person.create!(first_name: "Person #{number}", last_name: "X", organization: @organization) }
 

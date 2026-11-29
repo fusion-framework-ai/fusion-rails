@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* A model can declare its lifecycle. `lifecycle do … end` lists its states in order, each a `has_one` record such as an approval, or a condition. The model gets a `status` worked out from them and a scope for each state, and `from:` refuses a state record created out of order. The auto index shows the status as a badge and filters by it, as it does an enum. See Lifecycles in the Active Record Extensions guide.
 * Each field of an auto form has a `<label for>` naming its input, where the name was a `<legend>`, so a screen reader announces the field and `fill_in "Number"` finds it. The form looks as it did. The `field` helper takes `for:`, the id of the input its label names.
 * A nested auto controller creates a record once when the record's own callbacks save its parent, such as a line item that updates its invoice's total. Before, it was created twice.
 * First public release.

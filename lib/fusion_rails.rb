@@ -12,6 +12,7 @@ require "redcarpet"
 require "fusion_uuid_keys"
 require "fusion_money"
 require "fusion_policy"
+require "fusion_lifecycle"
 
 # The skills registry: every fusion gem registers its skills and usage rules here,
 # and one installer (`bin/rails fusion_skills:install`) serves the whole bundle.

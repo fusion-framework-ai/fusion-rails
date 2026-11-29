@@ -99,9 +99,11 @@ class AutoController < ApplicationController
     authorize_index!
     scope = policy_scoped(resource_scope).all
     scope = scope.includes(*includes) if includes.present?
+    scope = scope.includes(*lifecycle_records) if lifecycle_records.any?
     scope = scope.includes(*reference_associations) if api_request? && reference_associations.any?
     scope = search(scope, params[:q]) if params[:q].present?
     scope = filter_enums(scope)
+    scope = filter_lifecycle(scope)
 
     page_size = self.class.per_page
     # to_s first: ?page[]=1 is a client's mistake, not a 500.
@@ -250,6 +252,33 @@ class AutoController < ApplicationController
       scope = scope.where(enum_name => value) if value.present?
     end
     scope
+  end
+
+  # A status that names no state finds nothing, as an enum value that is not one does.
+  def filter_lifecycle(scope)
+    lifecycle = model.lifecycle
+    status = lifecycle && params[lifecycle.attribute].presence
+    if status
+      state = lifecycle[status]
+      state ? scope.public_send(state.name) : scope.none
+    else
+      scope
+    end
+  end
+
+  # What the index filters by: each enum, and the status of a lifecycle.
+  def filter_names
+    [ *model.defined_enums.keys, *model.lifecycle&.attribute&.to_s ]
+  end
+
+  # The state records an index that shows the status reads it from, for every row.
+  def lifecycle_records
+    lifecycle = model.lifecycle
+    if lifecycle && key_attributes.map(&:to_sym).include?(lifecycle.attribute)
+      lifecycle.records
+    else
+      []
+    end
   end
 
   def search(scope, query)

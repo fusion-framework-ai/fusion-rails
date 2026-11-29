@@ -1,0 +1,5 @@
+# Loaded with the gem's other locale files, by FusionPolicy::Railtie.
+en:
+  errors:
+    messages:
+      refused_by_lifecycle: "%{record} is %{status}. It can be %{state} only when it is %{from}."

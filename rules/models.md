@@ -111,6 +111,32 @@ add_column :invoices, :closed, :boolean
 post "invoices/:id/close", to: "invoices#close"
 ```
 
+## Declare the states of a model as a lifecycle
+
+When the states of a model are records, declare them with `lifecycle`, in the order a record passes through them. It gives the model `status`, a scope for each state, and a badge and a filter on its pages. `from:` refuses a state record created out of order. Never write the status method or a scope for each state by hand. (`active_record_extensions.md › Lifecycles`, `› Refusing a State out of Order`)
+
+```ruby
+# Good
+class Invoice < ApplicationRecord
+  has_one :approval, dependent: :destroy
+  has_one :issuance, dependent: :destroy
+
+  lifecycle do
+    state :draft
+    state :approved, record: :approval, from: :draft
+    state :issued, record: :issuance, from: :approved
+  end
+end
+
+# BAD, DO NOT DO THIS
+def status
+  if issuance then "issued"
+  elsif approval then "approved"
+  else "draft"
+  end
+end
+```
+
 ## The change log is already there
 
 Every model records its changes in `change_log`, with the user who made them. Do not add an audit table or an auditing gem. Declare `skip_change_tracking` on a model whose changes are not worth keeping. `update_column`, `update_all` and `delete` skip callbacks and record nothing, so use `update!` and `destroy`. (`active_record_extensions.md › Change Tracking`)

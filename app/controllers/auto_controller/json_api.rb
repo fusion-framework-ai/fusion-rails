@@ -65,7 +65,7 @@ class AutoController
 
     def refuse_unknown_filters(filters)
       raise_query_error("filter", "filter takes filter[q] and filter[<enum>].") unless filters.is_a?(Hash)
-      allowed = [ "q", *model.defined_enums.keys ]
+      allowed = [ "q", *filter_names ]
       unknown = filters.keys - allowed
       raise_query_error("filter[#{unknown.first}]", "#{unknown.first} is not a filter of #{JsonApi.type_of(model)}.") if unknown.any?
     end
@@ -86,7 +86,7 @@ class AutoController
     def translate_query
       filters = request.query_parameters["filter"] || {}
       params[:q] = filters["q"] if filters.key?("q")
-      model.defined_enums.each_key { |enum| params[enum] = filters[enum] if filters.key?(enum) }
+      filter_names.each { |name| params[name] = filters[name] if filters.key?(name) }
       params[:page] = request.query_parameters.dig("page", "number") if request.query_parameters["page"]
     end
 

@@ -230,7 +230,7 @@ end
 
 ![The index of invoices with a Payment State column of badges: Unbilled in black, Due in blue, Paid in green and Overdue in red](../assets/images/auto_method_badge.png)
 
-A method has no column, so the index cannot filter or search by it.
+A method has no column, so the index cannot filter or search by it. The index can filter by a status that is worked out from records: declare it as a [lifecycle](active_record_extensions.md#lifecycles).
 
 ### Setting the Model Display Name
 
@@ -889,7 +889,7 @@ A create gets a 201 response with the record and a `Location` header. An update 
 
 ### Paging, Searching and Filtering the Index
 
-The index takes the parameters of [its search bar](#searching-the-index): `q` searches, and an enum filters by its name, such as `status=issued`. Each response holds 20 records. When there are more, its `Link` header gives the next page, with the same search and filter:
+The index takes the parameters of [its search bar](#searching-the-index): `q` searches, and an enum or the status of a [lifecycle](active_record_extensions.md#lifecycles) filters by its name, such as `status=issued`. Each response holds 20 records. When there are more, its `Link` header gives the next page, with the same search and filter:
 
 ```bash
 $ curl -i -H "Authorization: Bearer $TOKEN" "https://app.example.com/invoices.json?q=northwind&status=issued"
@@ -1006,7 +1006,7 @@ Each record is a resource object, as JSON:API names it:
 
 The index takes these query parameters:
 
-* `filter[q]` searches the index, and `filter[status]=issued` filters it by an enum.
+* `filter[q]` searches the index, and `filter[status]=issued` filters it by an enum or the status of a lifecycle.
 * `page[number]` selects a page. Each page holds 20 records. The response's `links` give the `first` page, and the `prev` and `next` pages when they exist.
 * `fields[invoices]=number,status` returns only the fields named.
 * `include=client` adds the related clients to `included`, each one once. A record can include only a `belongs_to` that its response shows.

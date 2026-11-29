@@ -8,14 +8,14 @@
   </div>
 
   <div class="flex items-center gap-2">
-    <% model.defined_enums.each do |enum_name, mapping| %>
-      <% current_value = params[enum_name] %>
-      <select name="<%= enum_name %>" class="select select-sm select-bordered rounded-full shrink-0" style="width: auto;"
+    <% index_filters(model).each do |filter_name, values| %>
+      <% current_value = params[filter_name] %>
+      <select name="<%= filter_name %>" class="select select-sm select-bordered rounded-full shrink-0" style="width: auto;"
               data-action="change->search#change">
-        <option value="" <%= 'selected' unless current_value.present? %>>All <%= enum_name.humanize.pluralize %></option>
-        <% mapping.each_key do |key| %>
-          <option value="<%= key %>" <%= 'selected' if current_value == key %>>
-            <%= key.humanize %>
+        <option value="" <%= 'selected' unless current_value.present? %>>All <%= filter_name.humanize.pluralize %></option>
+        <% values.each do |value| %>
+          <option value="<%= value %>" <%= 'selected' if current_value == value %>>
+            <%= value.humanize %>
           </option>
         <% end %>
       </select>

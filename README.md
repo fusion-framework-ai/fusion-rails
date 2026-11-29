@@ -59,6 +59,7 @@ One gem carries the capabilities that used to be eleven:
 | [Change tracking](guides/source/active_record_extensions.md) | `include ChangeTrackable` (installed on ApplicationRecord); encrypted attributes logged as ciphertext |
 | [Comments](guides/source/active_record_extensions.md) | `include Commentable` |
 | [Money](guides/source/active_record_extensions.md) | `money :price` |
+| [Lifecycles](guides/source/active_record_extensions.md#lifecycles) | `lifecycle do … end` — a status, a scope for each state and an index filter, worked out from state records |
 | [UUIDv7 keys](guides/source/active_record_extensions.md) | nothing — every `rails g model` gets uuid primary keys |
 | [Users + one-time passcodes](guides/source/users_and_access_control.md) | installed into the host's own `User` |
 | [Action Mailer extensions](guides/source/action_mailer_extensions.md) | the logo and From address on every email, letter_opener in development, every email sent kept as an `OutboundEmail` |
