@@ -85,8 +85,8 @@ module FusionLifecycle
         reflection&.macro == :has_one && !reflection.through_reflection? && !reflection.options[:as]
       end
 
-      # The keys of the records a state holds for, as a subquery. A join would collide
-      # with the joins and preloads of the relation it filters.
+      # The keys of the records a state holds for, as a subquery. A join on the relation
+      # would turn a preload of the same records into one joined query.
       def keys_held(state)
         if state.record
           reflection = model.reflect_on_association(state.record)
