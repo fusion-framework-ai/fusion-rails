@@ -144,8 +144,11 @@ class AutoController < ApplicationController
     authorize_creation!(model.where(resource_scope.where_values_hash).new(resource_params))
     # Created through the scope rather than saved beside it: a record built off a
     # many-to-many collection and then saved on its own persists with no join row,
-    # so it would leave its parent silently.
-    self.resource = resource_scope.create(resource_params)
+    # so it would leave its parent silently. The values are assigned once it has
+    # joined its parent, as they are on the copy the policy judged: Rails assigns a
+    # new record's attributes before its association sets the parent, and nested
+    # attributes for that parent would otherwise build a second one.
+    self.resource = resource_scope.create { it.assign_attributes(resource_params) }
     if api_request?
       return resource.persisted? ? render(:show, status: :created, location: helpers.record_url_for(resource)) : render_api_errors
     end
