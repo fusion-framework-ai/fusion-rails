@@ -413,6 +413,8 @@ Render the engagement partial on the record's page. It shows the conversation an
 <%= render "fusion/agent/engagements/engagement", engagement: @story.conversation %>
 ```
 
+The conversation takes its corners from the theme, as Fusion's other components do. The reply form and the user's messages follow `--radius-field`, and a proposed change and a failed turn follow `--radius-box`; see [Styling the Application](../../guides/source/new_app.md#styling-the-application).
+
 Whoever the record's policy lets see it may read its conversation, and whoever the policy lets edit it may reply. To decide otherwise, define `conversation_visible_to?(viewer)` and `conversation_editable_by?(viewer)` on the model.
 
 `Conversational` also gives the record `conversations`, every conversation it has had, and `turns_taken`, `expected_turns` and `turns_remaining`, counted against the agent's `expects_turns`.

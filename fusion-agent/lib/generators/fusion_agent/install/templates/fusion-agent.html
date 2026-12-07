@@ -207,7 +207,7 @@ export default class extends Controller {
     strict locals. %>
 <% if change_proposal.live? %>
   <%= tag.div id: dom_id(change_proposal, :card),
-        class: "rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm",
+        class: "rounded-box border border-base-300 bg-base-100 p-4 shadow-sm",
         data: {
           controller: "change-proposal",
           change_proposal_messages_url_value: fusion_agent_engagement_messages_path(change_proposal.engagement),
@@ -230,7 +230,7 @@ export default class extends Controller {
 <% broken = engagement.failed_turn.present? %>
 <%= form_with url: fusion_agent_engagement_messages_path(engagement), method: :post, class: "mt-3 shrink-0",
       data: { conversation_target: "form", action: "turbo:submit-end->conversation#clear" } do |form| %>
-  <div class="rounded-2xl border border-base-300 bg-base-100 p-2 shadow-sm focus-within:border-base-content/30 transition-colors">
+  <div class="rounded-field border border-base-300 bg-base-100 p-2 shadow-sm focus-within:border-base-content/30 transition-colors">
     <%= form.text_area :content, rows: 3, placeholder: "Write a reply…  (Enter to send, Shift+Enter for a new line)",
           autocomplete: "off", disabled: broken,
           data: { conversation_target: "input", action: "keydown.enter->conversation#submitOnEnter" },
@@ -281,7 +281,7 @@ export default class extends Controller {
     reads it back as words it said. Colours come from the error token rather than a fixed
     red, so the light and dark themes each resolve their own; the tint is deliberately
     quiet, because the pane around it is quiet too. %>
-<div class="mb-5 rounded-2xl border border-error/30 bg-error/5 px-4 py-3"
+<div class="mb-5 rounded-box border border-error/30 bg-error/5 px-4 py-3"
      data-conversation-target="failure">
   <div class="flex items-center gap-2 text-error font-semibold text-sm">
     <%= icon "exclamation-triangle", size: :sm, variant: :solid %>
@@ -418,7 +418,9 @@ export default class extends Controller {
     <%# Faded whole, not recoloured: conversation-content colours the text inside, so
         a text-base-content/50 here would dim the border and leave the words untouched. %>
     <% faded = "opacity-60" if unanswered %>
-    <div class="max-w-[85%] rounded-2xl rounded-br-md bg-base-100 border border-base-300 shadow-sm px-4 py-2.5 text-base-content conversation-content <%= faded %>"><%= Fusion::Agent.markdown_renderer.call(self, message.content, message) %></div>
+    <%# Rounded by --radius-field, as daisyUI's chat bubble is. The tail corner takes the
+        smaller of that and rounded-md, so a theme with square fields squares it too. %>
+    <div class="max-w-[85%] rounded-field rounded-br-[min(var(--radius-field),0.375rem)] bg-base-100 border border-base-300 shadow-sm px-4 py-2.5 text-base-content conversation-content <%= faded %>"><%= Fusion::Agent.markdown_renderer.call(self, message.content, message) %></div>
   <% end %>
 <% end %>
 

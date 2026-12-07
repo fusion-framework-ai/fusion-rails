@@ -11,7 +11,7 @@
     strict locals. %>
 <% if change_proposal.live? %>
   <%= tag.div id: dom_id(change_proposal, :card),
-        class: "rounded-2xl border border-base-300 bg-base-100 p-4 shadow-sm",
+        class: "rounded-box border border-base-300 bg-base-100 p-4 shadow-sm",
         data: {
           controller: "change-proposal",
           change_proposal_messages_url_value: fusion_agent_engagement_messages_path(change_proposal.engagement),
