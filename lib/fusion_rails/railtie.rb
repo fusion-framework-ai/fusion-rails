@@ -62,6 +62,10 @@ module FusionRails
         # a table with an enum column in it raises without this one.
         helper FusionHelper
       end
+
+      ActiveSupport.on_load(:action_mailer) do
+        helper MailThemeHelper
+      end
     end
 
     # Eager-load models so has_auto_controller macros run before routes are drawn.

@@ -6,9 +6,7 @@
 </p>
 
 <p style="margin: 32px 0;">
-  <%= link_to "Accept invitation →", user_invitation_acceptance_url(@invitation.token),
-        style: "display:inline-block;padding:12px 28px;color:#000000;text-decoration:none;" \
-               "border-radius:999px;border:1.5px solid #000000;font-weight:600;font-size:14px;" %>
+  <%= mail_button "Accept invitation →", user_invitation_acceptance_url(@invitation.token) %>
 </p>
 
 <p>If you weren't expecting this invitation, you can safely ignore this email.</p>
