@@ -90,7 +90,7 @@ ActiveRecord::Base.connection.tap do |connection|
   %w[ fusion_agent_engagement_change_proposals fusion_agent_engagement_conclusions
       fusion_agent_engagement_failures fusion_agent_messages fusion_agent_engagements
       ruby_llm_usages ruby_llm_tool_calls ruby_llm_batches ruby_llm_models
-      ruby_llm_mcp_credentials ruby_llm_provider_files
+      ruby_llm_mcp_credentials ruby_llm_provider_files ruby_llm_queued_messages ruby_llm_chat_files
       active_storage_variant_records active_storage_attachments active_storage_blobs
       people users workspaces ].each do |table|
     connection.drop_table(table, if_exists: true, force: :cascade)
