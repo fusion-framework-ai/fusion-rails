@@ -16,12 +16,18 @@ db_namespace = namespace :db do
     # (or SQLite's own file) has nothing to bootstrap.
     db_configs = ActiveRecord::Base.configurations.configs_for(env_name: Rails.env)
 
-    FusionRails::SolidSchemas.by_database(db_configs).each do |db_config, schemas|
+    databases = FusionRails::SolidSchemas.by_database(db_configs)
+
+    databases.each do |db_config, schemas|
       ActiveRecord::Tasks::DatabaseTasks.create(db_config)
       ActiveRecord::Tasks::DatabaseTasks.with_temporary_connection(db_config) do |connection|
         schemas.each { |schema| connection.execute("CREATE SCHEMA IF NOT EXISTS #{schema}") }
       end
     end
+
+    # Creating a database that already exists leaves the connection on Postgres's own
+    # "postgres" database, where a task that follows in the same command finds no tables.
+    ActiveRecord::Base.establish_connection(Rails.env.to_sym) if databases.any?
   end
 end
 

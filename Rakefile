@@ -51,6 +51,9 @@ namespace :test do
     run.("bundle", "install", "--quiet")
     run.("bundle", "exec", "rails", "new", app, "-m", File.join(root, "lib/templates/fusion.rb"),
          "--database=#{database}", "--css=tailwind", "--force", "--no-rc")
+    # A task that follows db:prepare in the same command has to reach the app's own
+    # database, not the "postgres" one db:create_solid_schemas connects to on the way.
+    run.("bin/rails", "db:prepare", "db:fixtures:load", chdir: app) if database == "postgresql"
     run.("bin/rails", "test", chdir: app)
   end
 
