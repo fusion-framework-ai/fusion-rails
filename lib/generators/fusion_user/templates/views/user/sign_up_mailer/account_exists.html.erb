@@ -1,3 +1,7 @@
 <p>Someone tried to create an account with this email address, but you already have one.</p>
-<p><%= link_to "Sign in", new_session_url %></p>
+
+<p style="margin: 32px 0;">
+  <%= mail_button "Sign in →", new_session_url %>
+</p>
+
 <p>If you didn't try to sign up, you can safely ignore this email.</p>
