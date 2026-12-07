@@ -45,4 +45,14 @@ module FusionRails
 
     File.expand_path("../app/assets/images/fusion-logo.png", __dir__)
   end
+
+  # A fingerprint of the code that draws Fusion's pages, for the key of each cached row.
+  # Rails' template digest sees only the templates a view renders by name, not a badge or
+  # a cell a helper draws, so without it a row stays as an older Fusion drew it until its
+  # record changes.
+  def self.views_digest
+    @views_digest ||= Digest::SHA256.hexdigest(
+      Dir[File.expand_path("../app/{views,helpers,models/auto}/**/*.{erb,rb}", __dir__)].sort.map { |path| File.read(path) }.join
+    ).first(12)
+  end
 end
