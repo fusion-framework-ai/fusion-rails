@@ -9,15 +9,15 @@
 
     <div class="bg-base-100 rounded-box shadow-[0_2px_8px_0_rgba(0,0,0,0.04)] p-6 mb-4 space-y-2 text-sm">
       <div class="flex justify-between">
-        <span class="text-base-content/50">Name</span>
+        <span class="text-base-content/60">Name</span>
         <span class="font-medium"><%= @invitation.name %></span>
       </div>
       <div class="flex justify-between">
-        <span class="text-base-content/50">Email</span>
+        <span class="text-base-content/60">Email</span>
         <span class="font-medium"><%= @invitation.email_address %></span>
       </div>
       <div class="flex justify-between">
-        <span class="text-base-content/50">Role</span>
+        <span class="text-base-content/60">Role</span>
         <span class="font-medium"><%= @invitation.role.titleize %></span>
       </div>
     </div>
@@ -33,11 +33,11 @@
         <div class="fieldset">
           <div class="flex justify-between items-baseline mb-1">
             <%= form.label :password, "Password", class: "text-xs font-normal text-base-content/60 uppercase tracking-wide" %>
-            <span class="text-xs text-base-content/40">Minimum 12 characters</span>
+            <span class="text-xs text-base-content/60">Minimum 12 characters</span>
           </div>
           <div class="relative" data-controller="password-visibility">
             <%= form.password_field :password, required: true, autocomplete: "new-password", maxlength: 72, class: "input w-full pr-10", data: { password_visibility_target: "input" } %>
-            <button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/40 hover:text-base-content cursor-pointer" data-action="click->password-visibility#toggle">
+            <button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/60 hover:text-base-content cursor-pointer" data-action="click->password-visibility#toggle">
               <%= heroicon "eye-slash", css_class: "hidden w-4 h-4", data: { password_visibility_target: "hideIcon" } %>
               <%= heroicon "eye", css_class: "w-4 h-4", data: { password_visibility_target: "showIcon" } %>
             </button>
