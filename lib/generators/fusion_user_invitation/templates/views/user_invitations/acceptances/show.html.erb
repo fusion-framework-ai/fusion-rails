@@ -36,7 +36,7 @@
             <span class="text-xs text-base-content/40">Minimum 12 characters</span>
           </div>
           <div class="relative" data-controller="password-visibility">
-            <%= form.password_field :password, required: true, autocomplete: "new-password", maxlength: 72, class: "input input-bordered w-full pr-10", data: { password_visibility_target: "input" } %>
+            <%= form.password_field :password, required: true, autocomplete: "new-password", maxlength: 72, class: "input w-full pr-10", data: { password_visibility_target: "input" } %>
             <button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/40 hover:text-base-content cursor-pointer" data-action="click->password-visibility#toggle">
               <%= heroicon "eye-slash", css_class: "hidden w-4 h-4", data: { password_visibility_target: "hideIcon" } %>
               <%= heroicon "eye", css_class: "w-4 h-4", data: { password_visibility_target: "showIcon" } %>

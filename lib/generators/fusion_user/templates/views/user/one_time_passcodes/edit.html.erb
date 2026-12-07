@@ -33,7 +33,7 @@
                      maxlength="1"
                      data-passcode-target="digit"
                      data-action="input->passcode#onInput keydown->passcode#onKeydown"
-                     class="input input-bordered text-center text-2xl font-bold w-12 py-8">
+                     class="input text-center text-2xl font-bold w-12 py-8">
             <% end %>
             <%= form.hidden_field :user_provided_code, data: { "passcode-target": "code" } %>
           </div>

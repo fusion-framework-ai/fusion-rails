@@ -24,7 +24,7 @@
       <%= form_with model: @user, url: user_url, class: "space-y-4" do |form| %>
         <div class="fieldset">
           <%= form.label :email_address, "Email", class: "block mb-1 text-xs font-normal text-base-content/60 uppercase tracking-wide" %>
-          <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", class: "input input-bordered w-full #{'input-error' if @user.errors[:email_address].any?}" %>
+          <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", class: "input w-full #{'input-error' if @user.errors[:email_address].any?}" %>
         </div>
 
         <%= form.submit "Send me a code", class: "btn btn-primary w-full mt-2 cursor-pointer" %>

@@ -21,11 +21,11 @@
       <% end %>
 
       <%= field label: "Name", for: form.field_id(:name) do %>
-        <%= form.text_field :name, required: true, autofocus: true, placeholder: "What will use it", class: "input input-bordered w-full" %>
+        <%= form.text_field :name, required: true, autofocus: true, placeholder: "What will use it", class: "input w-full" %>
       <% end %>
 
       <%= field label: "Permission", for: form.field_id(:permission) do %>
-        <%= form.select :permission, [ [ "Read", "read" ], [ "Read and write", "write" ] ], {}, class: "select select-bordered w-full" %>
+        <%= form.select :permission, [ [ "Read", "read" ], [ "Read and write", "write" ] ], {}, class: "select w-full" %>
       <% end %>
 
       <div class="flex items-center gap-2 pt-2">

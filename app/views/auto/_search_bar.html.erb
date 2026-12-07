@@ -1,6 +1,6 @@
 <div class="flex flex-col md:flex-row gap-4 items-center justify-between mb-6">
   <div class="w-full md:w-1/4">
-    <label class="input input-bordered input-sm flex items-center gap-2 bg-base-100">
+    <label class="input input-sm flex items-center gap-2 bg-base-100">
       <%= heroicon "magnifying-glass", css_class: "w-4 h-4 opacity-70 shrink-0" %>
       <input type="text" name="q" value="<%= params[:q] %>" class="grow" placeholder="Search <%= display_name_for(model).pluralize.downcase %>..."
              data-action="input->search#input blur->search#blur" />
@@ -10,7 +10,7 @@
   <div class="flex items-center gap-2">
     <% model.defined_enums.each do |enum_name, mapping| %>
       <% current_value = params[enum_name] %>
-      <select name="<%= enum_name %>" class="select select-sm select-bordered shrink-0" style="width: auto;"
+      <select name="<%= enum_name %>" class="select select-sm shrink-0" style="width: auto;"
               data-action="change->search#change">
         <option value="" <%= 'selected' unless current_value.present? %>>All <%= enum_name.humanize.pluralize %></option>
         <% mapping.each_key do |key| %>
