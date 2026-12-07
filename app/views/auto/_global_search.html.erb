@@ -1,6 +1,6 @@
 <% if AutoController.searchable_resources.any? %>
   <div class="relative w-full md:w-[30rem]" data-controller="fusion-global-search" data-fusion-global-search-url-value="<%= fusion_global_search_path %>">
-    <label class="input input-bordered flex items-center gap-2 bg-base-100 w-full">
+    <label class="input flex items-center gap-2 bg-base-100 w-full">
       <%= heroicon "magnifying-glass", css_class: "w-4 h-4 opacity-70 shrink-0" %>
       <input type="text"
              placeholder="Search…"

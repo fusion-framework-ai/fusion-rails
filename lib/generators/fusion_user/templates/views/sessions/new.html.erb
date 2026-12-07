@@ -27,13 +27,13 @@
       <%= form_with url: session_url, namespace: "password", class: "space-y-4" do |form| %>
         <div class="fieldset">
           <%= form.label :email_address, "Email", class: "block mb-1 text-xs font-normal text-base-content/60 uppercase tracking-wide" %>
-          <%= form.email_field :email_address, required: true, autocomplete: "username", value: params[:email_address], class: "input input-bordered w-full" %>
+          <%= form.email_field :email_address, required: true, autocomplete: "username", value: params[:email_address], class: "input w-full" %>
         </div>
 
         <div class="fieldset">
           <%= form.label :password, "Password", class: "block mb-1 text-xs font-normal text-base-content/60 uppercase tracking-wide" %>
           <div class="relative" data-controller="password-visibility">
-            <%= form.password_field :password, required: true, autocomplete: "current-password", maxlength: 72, class: "input input-bordered w-full pr-10", data: { password_visibility_target: "input" } %>
+            <%= form.password_field :password, required: true, autocomplete: "current-password", maxlength: 72, class: "input w-full pr-10", data: { password_visibility_target: "input" } %>
             <button type="button" class="absolute right-3 top-1/2 -translate-y-1/2 text-base-content/60 hover:text-base-content cursor-pointer" data-action="click->password-visibility#toggle">
               <svg data-password-visibility-target="hideIcon" class="hidden w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88" />
@@ -70,7 +70,7 @@
       <%= form_with url: user_one_time_passcodes_url, method: :post, namespace: "passcode", class: "space-y-4" do |form| %>
         <div class="fieldset">
           <%= form.label :email_address, "Email", class: "block mb-1 text-xs font-normal text-base-content/60 uppercase tracking-wide" %>
-          <%= form.email_field :email_address, required: true, autocomplete: "username", class: "input input-bordered w-full" %>
+          <%= form.email_field :email_address, required: true, autocomplete: "username", class: "input w-full" %>
         </div>
 
         <button type="submit" class="btn btn-primary w-full mt-2 cursor-pointer">

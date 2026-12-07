@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* A new application gets daisyUI 5.8.3, where it got 5.5.14. Fusion's views and templates no longer carry `input-bordered`, `select-bordered`, `textarea-bordered` or `file-input-bordered`, which daisyUI 5 does not have: an input has its border without one. Under 5.8.3 an active button, such as the chosen one of the index's Table view and Card view buttons, is a shade lighter. A disabled button at the end of a join, such as Next on the last page, keeps its end border. A badge in a flex row no longer shrinks, and for a user who asks for reduced motion the loading spinner turns slowly, where it turned at full speed.
 * The sign-in, sign-up and invitation pages' faint text and the show-password eye are `base-content` at 60%, where they were at 40% or 50%: the "or" between the sign-in buttons, the password hints, the invitation's Name, Email and Role labels, and the dashboard's "Coming soon". On white, 40% reads 2.85:1 and 50% reads 3.95:1, below the 4.5:1 text needs and, for the eye, the 3:1 an icon needs. At 60% they read 5.74:1, the shade the other hints already use.
 * An upgrade of Fusion redraws the rows an index cached before it. A row's cache key covered its record, its controller, its parent and its viewer, but not the code that draws it: Rails' template digest sees only the templates a view renders by name, not a badge or a cell a helper draws. So after an upgrade changed the badges' corners, rows kept their old badges until their record changed. The key now carries `FusionRails.views_digest`, a fingerprint of Fusion's views, helpers and cell classes.
 * The sign-in page's two outline buttons, Sign in with password and Email a sign in code, are in the text color, and fill with it on hover. They were in the theme's primary on a fixed white. A theme checks its primary against `primary-content`, not against white, so an orange or a pale primary read below 4.5:1, and a dark theme put light text on white. Without a color, an outline button fills on hover with `base-200`, the page's own ground, so the buttons set the fill themselves.
@@ -33,6 +34,15 @@
 
 The templates named below are in the fusion-rails gem, under `$(bundle show fusion-rails)/lib/generators/`. Where the application has changed its own copy of a file, merge the gem's changes into it by hand.
 
+* To take daisyUI 5.8.3, download its two files over the ones in `app/assets/tailwind/vendor/`. They are the files in `auto_controller/templates/tailwind/vendor/`.
+
+  ```bash
+  curl -fsSL -o app/assets/tailwind/vendor/daisyui.js https://github.com/saadeghi/daisyui/releases/download/v5.8.3/daisyui.js
+  curl -fsSL -o app/assets/tailwind/vendor/daisyui-theme.js https://github.com/saadeghi/daisyui/releases/download/v5.8.3/daisyui-theme.js
+  ```
+
+  The themes in `app/assets/tailwind/themes.css` need no change: 5.8.3 reads the same options and tokens.
+* Delete `input-bordered`, `select-bordered`, `textarea-bordered` and `file-input-bordered` from the application's own views, as in the templates under `fusion_user/`, `fusion_user_invitation/` and `fusion_user_access_token/`. They do nothing, so the pages look the same without them.
 * To keep the sign-in page's outline buttons readable in any theme, in `app/views/sessions/new.html.erb` change `btn btn-outline btn-primary [&:not(:hover)]:bg-white` to `btn btn-outline [&:not(:hover)]:bg-base-100 hover:[--btn-bg:var(--color-base-content)] hover:[--btn-fg:var(--color-base-100)]` on the Sign in with password and Email a sign in code buttons, as in `fusion_user/templates/views/sessions/new.html.erb`.
 * To keep the `1rem` corners of buttons, inputs and the sidebar's items, set `--radius-field: 1rem;` in the `light` and `dark` blocks of `app/assets/tailwind/themes.css`, as in `auto_controller/templates/tailwind/themes.css`. Without it they take the theme's `--radius-field`.
 * To let the theme round inputs, selects and textareas, delete the rule under `/* Rounded form controls */` from `app/assets/tailwind/application.css`, as in `auto_controller/templates/tailwind/application.css`. While it stays, they keep `1rem` corners whatever the theme sets.
