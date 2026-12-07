@@ -1622,7 +1622,7 @@ export default class extends Controller {
 
 <% if AutoController.searchable_resources.any? %>
   <div class="relative w-full md:w-[30rem]" data-controller="fusion-global-search" data-fusion-global-search-url-value="<%= fusion_global_search_path %>">
-    <label class="input input-bordered flex items-center gap-2 rounded-full bg-base-100 w-full">
+    <label class="input input-bordered flex items-center gap-2 bg-base-100 w-full">
       <%= heroicon "magnifying-glass", css_class: "w-4 h-4 opacity-70 shrink-0" %>
       <input type="text"
              placeholder="Search…"
@@ -1634,7 +1634,7 @@ export default class extends Controller {
            data-fusion-global-search-target="hint">/</kbd>
     </label>
 
-    <div class="absolute z-50 mt-2 w-full bg-base-100 rounded-lg border border-base-300 shadow-lg max-h-[32rem] overflow-auto hidden"
+    <div class="absolute z-50 mt-2 w-full bg-base-100 rounded-box border border-base-300 shadow-lg max-h-[32rem] overflow-auto hidden"
          data-fusion-global-search-target="dropdown">
       <%= turbo_frame_tag "fusion_global_search_results" %>
     </div>
@@ -1653,7 +1653,7 @@ export default class extends Controller {
 
 <div class="flex flex-col md:flex-row gap-4 items-center justify-between mb-6">
   <div class="w-full md:w-1/4">
-    <label class="input input-bordered input-sm flex items-center gap-2 rounded-full bg-base-100">
+    <label class="input input-bordered input-sm flex items-center gap-2 bg-base-100">
       <%= heroicon "magnifying-glass", css_class: "w-4 h-4 opacity-70 shrink-0" %>
       <input type="text" name="q" value="<%= params[:q] %>" class="grow" placeholder="Search <%= display_name_for(model).pluralize.downcase %>..."
              data-action="input->search#input blur->search#blur" />
@@ -1663,7 +1663,7 @@ export default class extends Controller {
   <div class="flex items-center gap-2">
     <% model.defined_enums.each do |enum_name, mapping| %>
       <% current_value = params[enum_name] %>
-      <select name="<%= enum_name %>" class="select select-sm select-bordered rounded-full shrink-0" style="width: auto;"
+      <select name="<%= enum_name %>" class="select select-sm select-bordered shrink-0" style="width: auto;"
               data-action="change->search#change">
         <option value="" <%= 'selected' unless current_value.present? %>>All <%= enum_name.humanize.pluralize %></option>
         <% mapping.each_key do |key| %>
@@ -1675,7 +1675,7 @@ export default class extends Controller {
     <% end %>
 
     <% if local_assigns.fetch(:toggle, true) %>
-    <div class="join border border-base-300 rounded-lg overflow-hidden flex items-center shrink-0">
+    <div class="join border border-base-300 rounded-field overflow-hidden flex items-center shrink-0">
       <button class="btn btn-ghost btn-sm btn-square join-item btn-active flex items-center justify-center shrink-0"
               title="Table view"
               data-search-target="tableButton"
@@ -1786,13 +1786,13 @@ export default class extends Controller {
 <%# locals: message, type, icon, opts, body %>
 <% opts = (opts || {}).dup %>
 <% extra_class = opts.delete(:class) %>
-<%= tag.div role: "alert", class: class_names("alert", "alert-#{type}", "rounded-2xl", extra_class), **opts do %>
+<%= tag.div role: "alert", class: class_names("alert", "alert-#{type}", extra_class), **opts do %>
   <% if icon %><%= render "auto/icons/#{icon}" %><% end %>
   <%= body || tag.span(message) %>
 <% end %>
 
 <%# locals: text, color, size %>
-<span class="<%= class_names("badge", "badge-#{size}", ("badge-#{color}" if color), "rounded-full") %>"><%= text %></span>
+<span class="<%= class_names("badge", "badge-#{size}", ("badge-#{color}" if color)) %>"><%= text %></span>
 
 <%# locals: crumbs — array of [label, url] (url may be nil for the current page) %>
 <div class="breadcrumbs text-sm">
@@ -1811,7 +1811,7 @@ export default class extends Controller {
 
 <%# locals: label, url, method, variant, size, icon, type, opts, body %>
 <% variants = Array(variant).compact %>
-<% classes = class_names("btn", variants.map { |v| "btn-#{v}" }, ("btn-#{size}" unless size.nil? || size.to_s == "md"), "rounded-2xl") %>
+<% classes = class_names("btn", variants.map { |v| "btn-#{v}" }, ("btn-#{size}" unless size.nil? || size.to_s == "md")) %>
 <% inner = capture do %><% if icon %><%= render "auto/icons/#{icon}" %><% end %><%= body || label %><% end %>
 <% if method %>
   <%= button_to url, method: method, class: classes, **opts do %><%= inner %><% end %>
@@ -1833,7 +1833,7 @@ export default class extends Controller {
 
 <div class="space-y-3">
   <div><%= preview %></div>
-  <pre class="bg-base-200 text-base-content/80 rounded-lg p-5 overflow-x-auto text-xs leading-relaxed"><code><%= code %></code></pre>
+  <pre class="bg-base-200 text-base-content/80 rounded-box p-5 overflow-x-auto text-xs leading-relaxed"><code><%= code %></code></pre>
   <% if options.present? %>
     <p class="text-xs text-base-content/60"><span class="font-semibold text-base-content/80">Options:</span> <%= options %></p>
   <% end %>
@@ -1877,7 +1877,7 @@ export default class extends Controller {
 
 <%# locals: label, url, icon_name, active %>
 <li>
-  <%= link_to url, class: (active ? "menu-active rounded-2xl" : nil) do %>
+  <%= link_to url, class: (active ? "menu-active" : nil) do %>
     <%= icon(icon_name || "document-text", size: :sm) %>
     <%= label %>
   <% end %>
@@ -2069,7 +2069,7 @@ end',
     <%= section "Tabs" do %>
       <%= component_example('tab_button label: "Details"
 tab_button label: "Members", badge: "12"',
-        options: 'label: the tab label. badge: optional count/text shown as a pill.') do %>
+        options: 'label: the tab label. badge: optional count/text shown as a badge.') do %>
         <div data-controller="tabs">
           <div class="border-b border-base-300 mb-4">
             <div class="flex flex-wrap gap-1 -mb-px" role="tablist">
@@ -2140,7 +2140,7 @@ icon "cube", size: :lg',
   <div class="flex items-center justify-between mb-4">
     <%= render "breadcrumbs", crumbs: edit_breadcrumbs %>
     <% if authorized_to_destroy?(resource) %>
-      <%= button_to url_for(action: :destroy, id: resource), method: :delete, class: "btn btn-outline btn-error btn-sm rounded-2xl", data: { turbo_confirm: "Are you sure?" } do %>
+      <%= button_to url_for(action: :destroy, id: resource), method: :delete, class: "btn btn-outline btn-error btn-sm", data: { turbo_confirm: "Are you sure?" } do %>
         <%= render "auto/icons/trash" %>
         Delete
       <% end %>
@@ -2168,7 +2168,7 @@ icon "cube", size: :lg',
 <%# Rendered into the requesting Turbo Frame on denial, so Turbo replaces the
     frame in place rather than erroring on a missing frame after a redirect. %>
 <%= turbo_frame_tag @denial_frame_id do %>
-  <div class="alert alert-error rounded-2xl" role="alert">
+  <div class="alert alert-error" role="alert">
     <span><%= @denial_reason %></span>
   </div>
 <% end %>
@@ -2296,17 +2296,17 @@ icon "cube", size: :lg',
   </header>
 
   <% if @query.blank? %>
-    <div class="rounded-lg border border-base-300 bg-base-100 p-6 text-sm opacity-60">
+    <div class="rounded-box border border-base-300 bg-base-100 p-6 text-sm opacity-60">
       Start typing in the search bar above to find records across the app.
     </div>
   <% elsif @groups.empty? %>
-    <div class="rounded-lg border border-base-300 bg-base-100 p-6 text-sm opacity-60">
+    <div class="rounded-box border border-base-300 bg-base-100 p-6 text-sm opacity-60">
       No results for "<%= @query %>".
     </div>
   <% else %>
     <div class="space-y-6">
       <% @groups.each do |group| %>
-        <section class="rounded-lg border border-base-300 bg-base-100 overflow-hidden">
+        <section class="rounded-box border border-base-300 bg-base-100 overflow-hidden">
           <header class="flex items-center gap-2 px-4 py-3 border-b border-base-300 bg-base-200/50">
             <%= heroicon(group.icon || "document-text", css_class: "w-4 h-4 opacity-70") %>
             <h2 class="font-semibold text-sm">

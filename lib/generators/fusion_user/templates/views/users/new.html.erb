@@ -27,7 +27,7 @@
           <%= form.email_field :email_address, required: true, autofocus: true, autocomplete: "username", class: "input input-bordered w-full #{'input-error' if @user.errors[:email_address].any?}" %>
         </div>
 
-        <%= form.submit "Send me a code", class: "btn btn-primary w-full rounded-2xl mt-2 cursor-pointer" %>
+        <%= form.submit "Send me a code", class: "btn btn-primary w-full mt-2 cursor-pointer" %>
       <% end %>
     </div>
 

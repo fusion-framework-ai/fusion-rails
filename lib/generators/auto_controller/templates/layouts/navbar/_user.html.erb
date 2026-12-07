@@ -3,7 +3,7 @@
     <div tabindex="0" role="button" class="btn btn-ghost btn-circle">
       <%= avatar_for(Current.user) %>
     </div>
-    <div tabindex="0" class="dropdown-content bg-base-100 border border-base-content/12 rounded-xl shadow-lg w-56 mt-2 z-50">
+    <div tabindex="0" class="dropdown-content bg-base-100 border border-base-content/12 rounded-box shadow-lg w-56 mt-2 z-50">
       <div class="px-4 py-3 border-b border-base-content/12">
         <% if Current.user.respond_to?(:name) && Current.user.name != Current.user.email_address %>
           <span class="block text-sm font-semibold truncate"><%= Current.user.name %></span>
@@ -21,5 +21,5 @@
     </div>
   </div>
 <% else %>
-  <%= link_to "Sign in", new_session_path, class: "btn btn-ghost btn-sm rounded-2xl" %>
+  <%= link_to "Sign in", new_session_path, class: "btn btn-ghost btn-sm" %>
 <% end %>

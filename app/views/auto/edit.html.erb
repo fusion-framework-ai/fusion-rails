@@ -2,7 +2,7 @@
   <div class="flex items-center justify-between mb-4">
     <%= render "breadcrumbs", crumbs: edit_breadcrumbs %>
     <% if authorized_to_destroy?(resource) %>
-      <%= button_to url_for(action: :destroy, id: resource), method: :delete, class: "btn btn-outline btn-error btn-sm rounded-2xl", data: { turbo_confirm: "Are you sure?" } do %>
+      <%= button_to url_for(action: :destroy, id: resource), method: :delete, class: "btn btn-outline btn-error btn-sm", data: { turbo_confirm: "Are you sure?" } do %>
         <%= render "auto/icons/trash" %>
         Delete
       <% end %>
