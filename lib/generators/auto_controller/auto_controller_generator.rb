@@ -9,6 +9,7 @@ class AutoControllerGenerator < Rails::Generators::Base
     copy_file "layouts/_navbar.html.erb", "app/views/layouts/_navbar.html.erb"
     copy_file "layouts/navbar/_logo.html.erb", "app/views/layouts/navbar/_logo.html.erb"
     copy_file "layouts/navbar/_user.html.erb", "app/views/layouts/navbar/_user.html.erb"
+    copy_file "layouts/_theme_picker.html.erb", "app/views/layouts/_theme_picker.html.erb"
   end
 
   def copy_tailwind_files
