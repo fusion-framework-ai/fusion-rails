@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* The sign-in page's two outline buttons, Sign in with password and Email a sign in code, are in the text color, and fill with it on hover. They were in the theme's primary on a fixed white. A theme checks its primary against `primary-content`, not against white, so an orange or a pale primary read below 4.5:1, and a dark theme put light text on white. Without a color, an outline button fills on hover with `base-200`, the page's own ground, so the buttons set the fill themselves.
+* The global search's "See all results" link is in the text color, in medium weight, where it was in the theme's primary, which a theme does not check against its surfaces.
 * An index of the app's own can filter by the dropdowns above it with `AutoController.filter_in_scope(model, scope, params)`, as an auto index does. The admin Users page uses it, so choosing a role now keeps only the users who hold it, where it changed nothing. The test it installs checks this, and Fusion has a test of the dropdowns on an index.
 * Fusion's components take their corners from the theme, where each had a fixed `rounded-*` class that no theme could change. A button, an input, a select and the sidebar's active item follow `--radius-field`, a badge follows `--radius-selector`, and an alert, the search dropdown and the search results follow `--radius-box`. A theme that sets `--radius-field: 0rem`, such as `terminal`, now has square buttons. A new application's `light` and `dark` themes set `--radius-field` to `1rem`, so its buttons and inputs look as they did. Its badges, which were pills, follow `--radius-selector` as a checkbox does, and have that token's `0.375rem` corners.
 * The models rule names a subclass in its parent's plural namespace, ending in the parent's name, such as `Requirements::BankAccountRequirement < Requirement` in `app/models/requirements/`, never `Requirement::BankAccount`.
@@ -29,6 +31,7 @@
 
 The templates named below are in the fusion-rails gem, under `$(bundle show fusion-rails)/lib/generators/`. Where the application has changed its own copy of a file, merge the gem's changes into it by hand.
 
+* To keep the sign-in page's outline buttons readable in any theme, in `app/views/sessions/new.html.erb` change `btn btn-outline btn-primary [&:not(:hover)]:bg-white` to `btn btn-outline [&:not(:hover)]:bg-base-100 hover:[--btn-bg:var(--color-base-content)] hover:[--btn-fg:var(--color-base-100)]` on the Sign in with password and Email a sign in code buttons, as in `fusion_user/templates/views/sessions/new.html.erb`.
 * To keep the `1rem` corners of buttons, inputs and the sidebar's items, set `--radius-field: 1rem;` in the `light` and `dark` blocks of `app/assets/tailwind/themes.css`, as in `auto_controller/templates/tailwind/themes.css`. Without it they take the theme's `--radius-field`.
 * To let the theme round inputs, selects and textareas, delete the rule under `/* Rounded form controls */` from `app/assets/tailwind/application.css`, as in `auto_controller/templates/tailwind/application.css`. While it stays, they keep `1rem` corners whatever the theme sets.
 * Copy `auto_controller/templates/tailwind/fusion-auto-controller.html` to `app/views/layouts/fusion-auto-controller.safelist.html`, so Tailwind generates the `rounded-field` the search bar now uses.
