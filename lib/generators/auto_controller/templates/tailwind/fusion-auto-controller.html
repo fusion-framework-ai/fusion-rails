@@ -2271,7 +2271,7 @@ icon "cube", size: :lg',
       <% end %>
       <%= link_to fusion_global_search_path(q: query),
           data: { fusion_global_search_target: "item", turbo_frame: "_top" },
-          class: "block border-t border-base-300 px-3 py-2 text-sm text-primary hover:bg-base-200 aria-selected:bg-base-200",
+          class: "block border-t border-base-300 px-3 py-2 text-sm font-medium hover:bg-base-200 aria-selected:bg-base-200",
           role: "option" do %>
         See all results for "<%= query %>" →
       <% end %>

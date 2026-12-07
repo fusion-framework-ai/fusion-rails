@@ -10,9 +10,11 @@
 
     <h1 class="text-2xl font-bold text-base-content mb-6">Sign in to your account</h1>
 
+    <%# Without a color, an outline button fills with base-200 on hover, which is this
+        page's ground, so the hover fills it with the text color instead. %>
     <button data-login-form-target="passwordBtn"
             data-action="click->login-form#showPassword"
-            class="btn btn-outline btn-primary [&:not(:hover)]:bg-white w-full cursor-pointer <%= 'hidden' if @open_panel == 'password' %>">
+            class="btn btn-outline [&:not(:hover)]:bg-base-100 hover:[--btn-bg:var(--color-base-content)] hover:[--btn-fg:var(--color-base-100)] w-full cursor-pointer <%= 'hidden' if @open_panel == 'password' %>">
       Sign in with password
     </button>
 
@@ -54,9 +56,11 @@
 
     <div class="divider text-sm text-base-content/50 my-4">or</div>
 
+    <%# Without a color, an outline button fills with base-200 on hover, which is this
+        page's ground, so the hover fills it with the text color instead. %>
     <button data-login-form-target="codeBtn"
             data-action="click->login-form#showCode"
-            class="btn btn-outline btn-primary [&:not(:hover)]:bg-white w-full cursor-pointer">
+            class="btn btn-outline [&:not(:hover)]:bg-base-100 hover:[--btn-bg:var(--color-base-content)] hover:[--btn-fg:var(--color-base-100)] w-full cursor-pointer">
       Email a sign in code
     </button>
 
