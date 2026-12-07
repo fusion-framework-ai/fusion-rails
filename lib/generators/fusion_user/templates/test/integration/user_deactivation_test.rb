@@ -91,6 +91,16 @@ class UserDeactivationTest < ActionDispatch::IntegrationTest
     assert_includes response.body, @user.email_address
   end
 
+  test "the Users page keeps only the users of the role chosen above it" do
+    sign_in_as users(:admin)
+
+    get admin_users_path(role: "member")
+    assert_includes response.body, @user.email_address
+
+    get admin_users_path(role: "readonly")
+    assert_not_includes response.body, @user.email_address
+  end
+
   test "a deactivated user is in no list a member or an admin picks from" do
     @user.deactivate
 

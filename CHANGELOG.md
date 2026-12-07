@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* An index of the app's own can filter by the dropdowns above it with `AutoController.filter_in_scope(model, scope, params)`, as an auto index does. The admin Users page uses it, so choosing a role now keeps only the users who hold it, where it changed nothing. The test it installs checks this, and Fusion has a test of the dropdowns on an index.
 * Fusion's components take their corners from the theme, where each had a fixed `rounded-*` class that no theme could change. A button, an input, a select and the sidebar's active item follow `--radius-field`, a badge follows `--radius-selector`, and an alert, the search dropdown and the search results follow `--radius-box`. A theme that sets `--radius-field: 0rem`, such as `terminal`, now has square buttons. A new application's `light` and `dark` themes set `--radius-field` to `1rem`, so its buttons and inputs look as they did. Its badges, which were pills, follow `--radius-selector` as a checkbox does, and have that token's `0.375rem` corners.
 * The models rule names a subclass in its parent's plural namespace, ending in the parent's name, such as `Requirements::BankAccountRequirement < Requirement` in `app/models/requirements/`, never `Requirement::BankAccount`.
 * Each field of an auto form has a `<label for>` naming its input, where the name was a `<legend>`, so a screen reader announces the field and `fill_in "Number"` finds it. The form looks as it did. The `field` helper takes `for:`, the id of the input its label names.
