@@ -206,6 +206,22 @@ module Invoice::Approvable
 end
 ```
 
+## Name a subclass in its parent's plural namespace, ending in the parent's name
+
+A subclass in single table inheritance goes in `app/models/<parents>/`, and its name ends with its parent's name. The parent's own namespace holds its parts, such as its concerns and the records under it, so a subclass placed there reads as one more part. ([Rails Guides: Single Table Inheritance](https://guides.rubyonrails.org/association_basics.html#single-table-inheritance-sti))
+
+```ruby
+# Good
+# app/models/requirements/bank_account_requirement.rb
+class Requirements::BankAccountRequirement < Requirement
+end
+
+# BAD, DO NOT DO THIS
+# app/models/requirement/bank_account.rb
+class Requirement::BankAccount < Requirement
+end
+```
+
 ## Validate in the model
 
 Validate data in the model, not in a controller or only in the database. Back a uniqueness validation with a unique index, which holds when two requests race. ([Rails Guides: Active Record Validations, "Alternate Ways to Validate"](https://guides.rubyonrails.org/active_record_validations.html#alternate-ways-to-validate))
