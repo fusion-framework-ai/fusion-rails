@@ -35,8 +35,10 @@ class Fusion::Agent::Engagement < Fusion::Agent::Record
   # show, so without intervention the waiting spinner never resolves.
   class EmptyReplyError < StandardError; end
 
-  # RubyLLM re-raises the transport's errors unchanged, and its own refusals (a key
-  # not configured, a model the catalogue lacks) are plain StandardErrors.
+  # RubyLLM wraps a failed request to the provider in RubyLLM::ConnectionError, and
+  # its own refusals (a key not configured, a model the catalogue lacks) are plain
+  # StandardErrors. Faraday's errors and the timeouts are kept for requests RubyLLM
+  # doesn't make.
   TURN_ERRORS = [ RubyLLM::Error, Faraday::Error, Timeout::Error, Errno::ETIMEDOUT,
                   RubyLLM::ConfigurationError, RubyLLM::ModelNotFoundError, RubyLLM::ModelRegistryError,
                   RubyLLM::CancelledError, RubyLLM::PendingToolCallsError ].freeze
@@ -81,9 +83,11 @@ class Fusion::Agent::Engagement < Fusion::Agent::Record
   # whatever the engager built on the conclusion stands down until the agent says so again.
   def reply_to_agent!(content, with: [])
     conclusion&.destroy
-    # Not ask_later, which builds the whole RubyLLM chat (provider, key check,
-    # every attachment downloaded) in the request for the job to build again.
-    add_message(role: :user, content: content, attachments: with.presence)
+    # Not add_message or ask_later: since RubyLLM 2.2 both build the whole chat
+    # (provider, key check, every attachment downloaded) in the request, for the
+    # job to build again.
+    message = messages.create!(role: :user, content: content)
+    persist_content(message, with) if with.present?
     request_briefing(content)
     generate_agent_response_later
   end

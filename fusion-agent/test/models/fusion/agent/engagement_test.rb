@@ -187,8 +187,8 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
     end
   end
 
-  # RubyLLM cleans up after the transport's own errors and re-raises them as they
-  # are; an awaited turn's contract is that none of them reach the caller.
+  # RubyLLM wraps the transport's errors in its own ConnectionError; an awaited
+  # turn's contract is that none of them reach the caller.
   test "an awaited turn that times out at the provider is recorded, and never raises into the caller" do
     retries = RubyLLM.config.max_retries
     RubyLLM.config.max_retries = 0
@@ -198,7 +198,7 @@ class Fusion::Agent::EngagementTest < ActiveSupport::TestCase
     end
 
     assert_nil engagement.agent_response
-    assert_match(/Timeout|Faraday/, engagement.failures.sole.error_class)
+    assert_equal "RubyLLM::ConnectionError", engagement.failures.sole.error_class
   ensure
     RubyLLM.config.max_retries = retries
   end
