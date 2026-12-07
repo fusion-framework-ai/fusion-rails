@@ -4,6 +4,7 @@
 
 * Each field of an auto form has a `<label for>` naming its input, where the name was a `<legend>`, so a screen reader announces the field and `fill_in "Number"` finds it. The form looks as it did. The `field` helper takes `for:`, the id of the input its label names.
 * A nested auto controller creates a record once when the record's own callbacks save its parent, such as a line item that updates its invoice's total. Before, it was created twice.
+* A nested auto controller assigns a new record's values once it has joined its parent, so a record that updates its parent through `accepts_nested_attributes_for` updates that parent. Before, Rails assigned the values first, and the nested attributes built a second, empty parent.
 * First public release.
 * A comment names its author by name, as the change log does, where it showed the author's email address.
 * An administrator can resend an invitation, and copy its link, from the invitation's page. Resending sends a new invitation to the same address; the first one keeps working until it expires.
