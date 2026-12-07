@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* An upgrade of Fusion redraws the rows an index cached before it. A row's cache key covered its record, its controller, its parent and its viewer, but not the code that draws it: Rails' template digest sees only the templates a view renders by name, not a badge or a cell a helper draws. So after an upgrade changed the badges' corners, rows kept their old badges until their record changed. The key now carries `FusionRails.views_digest`, a fingerprint of Fusion's views, helpers and cell classes.
 * The sign-in page's two outline buttons, Sign in with password and Email a sign in code, are in the text color, and fill with it on hover. They were in the theme's primary on a fixed white. A theme checks its primary against `primary-content`, not against white, so an orange or a pale primary read below 4.5:1, and a dark theme put light text on white. Without a color, an outline button fills on hover with `base-200`, the page's own ground, so the buttons set the fill themselves.
 * The global search's "See all results" link is in the text color, in medium weight, where it was in the theme's primary, which a theme does not check against its surfaces.
 * An index of the app's own can filter by the dropdowns above it with `AutoController.filter_in_scope(model, scope, params)`, as an auto index does. The admin Users page uses it, so choosing a role now keeps only the users who hold it, where it changed nothing. The test it installs checks this, and Fusion has a test of the dropdowns on an index.
