@@ -15,17 +15,17 @@
   </header>
 
   <% if @query.blank? %>
-    <div class="rounded-lg border border-base-300 bg-base-100 p-6 text-sm opacity-60">
+    <div class="rounded-box border border-base-300 bg-base-100 p-6 text-sm opacity-60">
       Start typing in the search bar above to find records across the app.
     </div>
   <% elsif @groups.empty? %>
-    <div class="rounded-lg border border-base-300 bg-base-100 p-6 text-sm opacity-60">
+    <div class="rounded-box border border-base-300 bg-base-100 p-6 text-sm opacity-60">
       No results for "<%= @query %>".
     </div>
   <% else %>
     <div class="space-y-6">
       <% @groups.each do |group| %>
-        <section class="rounded-lg border border-base-300 bg-base-100 overflow-hidden">
+        <section class="rounded-box border border-base-300 bg-base-100 overflow-hidden">
           <header class="flex items-center gap-2 px-4 py-3 border-b border-base-300 bg-base-200/50">
             <%= heroicon(group.icon || "document-text", css_class: "w-4 h-4 opacity-70") %>
             <h2 class="font-semibold text-sm">

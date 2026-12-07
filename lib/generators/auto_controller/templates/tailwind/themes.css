@@ -39,7 +39,7 @@
   --color-highlight: oklch(.987 .026 102);  /* yellow-50 */
   /* Design tokens */
   --radius-selector: 0.375rem;
-  --radius-field: 0.375rem;
+  --radius-field: 1rem;
   --radius-box: 0.375rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;
@@ -81,7 +81,7 @@
   --color-highlight: oklch(.385 .035 90);  /* warm olive, dark enough for slate-50 to read on */
   /* Design tokens */
   --radius-selector: 0.375rem;
-  --radius-field: 0.375rem;
+  --radius-field: 1rem;
   --radius-box: 0.375rem;
   --size-selector: 0.25rem;
   --size-field: 0.25rem;

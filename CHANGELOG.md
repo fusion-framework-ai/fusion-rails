@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* Fusion's components take their corners from the theme, where each had a fixed `rounded-*` class that no theme could change. A button, an input, a select and the sidebar's active item follow `--radius-field`, a badge follows `--radius-selector`, and an alert, the search dropdown and the search results follow `--radius-box`. A theme that sets `--radius-field: 0rem`, such as `terminal`, now has square buttons. A new application's `light` and `dark` themes set `--radius-field` to `1rem`, so its buttons and inputs look as they did. Its badges, which were pills, follow `--radius-selector` as a checkbox does, and have that token's `0.375rem` corners.
 * The models rule names a subclass in its parent's plural namespace, ending in the parent's name, such as `Requirements::BankAccountRequirement < Requirement` in `app/models/requirements/`, never `Requirement::BankAccount`.
 * Each field of an auto form has a `<label for>` naming its input, where the name was a `<legend>`, so a screen reader announces the field and `fill_in "Number"` finds it. The form looks as it did. The `field` helper takes `for:`, the id of the input its label names.
 * A nested auto controller creates a record once when the record's own callbacks save its parent, such as a line item that updates its invoice's total. Before, it was created twice.
@@ -27,6 +28,10 @@
 
 The templates named below are in the fusion-rails gem, under `$(bundle show fusion-rails)/lib/generators/`. Where the application has changed its own copy of a file, merge the gem's changes into it by hand.
 
+* To keep the `1rem` corners of buttons, inputs and the sidebar's items, set `--radius-field: 1rem;` in the `light` and `dark` blocks of `app/assets/tailwind/themes.css`, as in `auto_controller/templates/tailwind/themes.css`. Without it they take the theme's `--radius-field`.
+* To let the theme round inputs, selects and textareas, delete the rule under `/* Rounded form controls */` from `app/assets/tailwind/application.css`, as in `auto_controller/templates/tailwind/application.css`. While it stays, they keep `1rem` corners whatever the theme sets.
+* Copy `auto_controller/templates/tailwind/fusion-auto-controller.html` to `app/views/layouts/fusion-auto-controller.safelist.html`, so Tailwind generates the `rounded-field` the search bar now uses.
+* To let the theme round the buttons on the sign-in, sign-up, password, invitation, access token and comment pages, delete `rounded-2xl` from each button's `class` in those views, as in their templates under `fusion_user/`, `fusion_user_invitation/`, `fusion_user_access_token/` and `fusion_comment/`. In `app/views/layouts/navbar/_user.html.erb`, delete `rounded-2xl` from the Sign in link and change the menu's `rounded-xl` to `rounded-box`, as in `auto_controller/templates/layouts/navbar/_user.html.erb`.
 * To name a comment's author, change `comment.user&.email_address` to `comment.user&.name` in `app/views/comments/_comment.html.erb`, as in `fusion_comment/templates/views/comments/_comment.html.erb`.
 * Add the name columns:
 

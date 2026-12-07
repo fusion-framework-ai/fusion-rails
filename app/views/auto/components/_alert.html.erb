@@ -1,7 +1,7 @@
 <%# locals: message, type, icon, opts, body %>
 <% opts = (opts || {}).dup %>
 <% extra_class = opts.delete(:class) %>
-<%= tag.div role: "alert", class: class_names("alert", "alert-#{type}", "rounded-2xl", extra_class), **opts do %>
+<%= tag.div role: "alert", class: class_names("alert", "alert-#{type}", extra_class), **opts do %>
   <% if icon %><%= render "auto/icons/#{icon}" %><% end %>
   <%= body || tag.span(message) %>
 <% end %>

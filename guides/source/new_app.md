@@ -209,6 +209,18 @@ To change a color, set its variable in the theme's block:
 }
 ```
 
+A component takes its corners from the theme too. `--radius-field` rounds buttons, inputs, selects and the sidebar's items, `--radius-selector` rounds badges and checkboxes, and `--radius-box` rounds cards, tables, panels and alerts. To square every corner, as the `terminal` theme does, set the three to `0rem`:
+
+```css
+/* app/assets/tailwind/themes.css */
+@plugin "./vendor/daisyui-theme" {
+  name: "light";
+  --radius-selector: 0rem;
+  --radius-field: 0rem;
+  --radius-box: 0rem;
+}
+```
+
 To use your own logo, put your SVG in `app/views/shared/_logo.html.erb`, which every page renders. Keep `size` in the `<svg>` class, because each page passes the size it needs:
 
 ```erb
