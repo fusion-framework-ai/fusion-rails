@@ -29,6 +29,7 @@
 * A column with `code` in its name, such as `postal_code`, shows in the auto views. Before, the `google_sign_in` gem's `:code` log filter matched it, so the pages, the form, the JSON and the search left it out. The filter now matches only the parameter named `code`.
 * The New User invitation form selects the Member role, the role a new user gets. Before, it selected Admin, the first role in the list.
 * The sign-in page gives each form's fields their own ids, `password_email_address` and `password_password` in the password form and `passcode_email_address` in the passcode form, and each label points at its own field. Before, both forms had an `email_address` field with the id `email_address`, so the page was invalid HTML and the passcode form's Email label pointed at the password form's field. The fields' names are unchanged.
+* The navbar and the sign-in pages have a theme picker: System, Light or Dark. The navbar shows it beside the avatar, and the sign-in pages in their top-right corner. System follows the computer's own setting, as every page did before, and the choice is kept in the browser. The theme controller marks the chosen button `aria-pressed`, on the design system page too.
 
 ### Upgrading
 
@@ -108,3 +109,11 @@ The templates named below are in the fusion-rails gem, under `$(bundle show fusi
   * Tell any API client to send the record's attributes under the `work_order` key of the JSON body. A JSON:API document gives its type as `work_orders`.
 
   The controller's instance variable, such as `@project_work_order`, stays as it is.
+
+* To give the application the theme picker, copy `auto_controller/templates/layouts/_theme_picker.html.erb` to `app/views/layouts/_theme_picker.html.erb`. Render it in `app/views/layouts/_navbar.html.erb`, on the line before the user menu: `<%= render "layouts/theme_picker" %>`. In `app/views/layouts/auth.html.erb`, render it first in the `body`, as in `fusion_user/templates/views/layouts/auth.html.erb`:
+
+  ```erb
+  <div class="absolute top-4 right-4">
+    <%= render "layouts/theme_picker" %>
+  </div>
+  ```

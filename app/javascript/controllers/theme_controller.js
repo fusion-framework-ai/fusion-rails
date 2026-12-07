@@ -52,7 +52,9 @@ export default class extends Controller {
     const chosen = this.storedTheme || "system"
 
     this.optionTargets.forEach(option => {
-      option.classList.toggle("btn-active", this.#choiceFor(option) === chosen)
+      const isChosen = this.#choiceFor(option) === chosen
+      option.classList.toggle("btn-active", isChosen)
+      option.setAttribute("aria-pressed", isChosen)
     })
   }
 }

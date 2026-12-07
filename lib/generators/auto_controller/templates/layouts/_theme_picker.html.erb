@@ -1,0 +1,12 @@
+<%# The theme controller marks the chosen button btn-active. A ghost button's own active
+    background barely differs from the navbar's, so the chosen one is washed in the text color. %>
+<div class="flex [&_.btn:not(.btn-active)]:text-base-content/60 [&_.btn-active]:bg-base-content/12"
+     data-controller="theme" role="group" aria-label="Theme">
+  <% { "system" => "computer-desktop", "light" => "sun", "dark" => "moon" }.each do |choice, glyph| %>
+    <%= button variant: [ :ghost, :square ], size: :sm, title: choice.capitalize,
+          aria: { label: "#{choice.capitalize} theme" },
+          data: { action: "theme#switch", theme_choice_param: choice, theme_target: "option" } do %>
+      <%= icon glyph, size: :sm %>
+    <% end %>
+  <% end %>
+</div>
