@@ -21,6 +21,8 @@
     <%# Faded whole, not recoloured: conversation-content colours the text inside, so
         a text-base-content/50 here would dim the border and leave the words untouched. %>
     <% faded = "opacity-60" if unanswered %>
-    <div class="max-w-[85%] rounded-2xl rounded-br-md bg-base-100 border border-base-300 shadow-sm px-4 py-2.5 text-base-content conversation-content <%= faded %>"><%= Fusion::Agent.markdown_renderer.call(self, message.content, message) %></div>
+    <%# Rounded by --radius-field, as daisyUI's chat bubble is. The tail corner takes the
+        smaller of that and rounded-md, so a theme with square fields squares it too. %>
+    <div class="max-w-[85%] rounded-field rounded-br-[min(var(--radius-field),0.375rem)] bg-base-100 border border-base-300 shadow-sm px-4 py-2.5 text-base-content conversation-content <%= faded %>"><%= Fusion::Agent.markdown_renderer.call(self, message.content, message) %></div>
   <% end %>
 <% end %>

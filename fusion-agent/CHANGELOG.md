@@ -8,7 +8,10 @@
 * `BackgroundResearchAgent` is given today's date, and asked to keep its briefing to 200 words.
 * `bin/rails generate fusion_agent:session_chat` puts the session chat's declarations in a concern, `User::AgentAssisted`. It adds the concern to `User`'s include line.
 * `provides_agent_tool_crud_access_to` finds each model as `has_many` would on the engager. `class_name:` grants a model the name doesn't find.
+* A conversation takes its corners from the theme, where each part had a fixed `rounded-2xl` that no theme could change. The reply form and the user's messages follow `--radius-field`, as a textarea and daisyUI's chat bubble do, and a proposed change and a failed turn follow `--radius-box`, as a card and an alert do. The session chat's buttons follow `--radius-field`, as every button does. A theme that sets `--radius-field` and `--radius-box` to `0rem`, such as `terminal`, now squares them, as it squares fusion-rails' components. In fusion-rails' `light` and `dark` themes, which set `--radius-field` to `1rem`, the reply form, the messages and the buttons look as they did, and a proposed change and a failed turn have the `0.375rem` corners of `--radius-box`.
 
 ### Upgrading
 
 * If the application has `app/agents/session_agent.rb`, its prompt still tells the agent to build mention tokens. In that file, replace the first paragraph of the `additionally` rules, and the string that `turn_based_guidance` returns, with the same parts of the gem's template, `lib/generators/fusion_agent/session_chat/templates/agents/session_agent.rb.tt`.
+* Copy the gem's `lib/generators/fusion_agent/install/templates/fusion-agent.html` to `app/views/layouts/fusion-agent.safelist.html`, so Tailwind generates the corner classes the conversation now uses.
+* To let the theme round the session chat's buttons, delete `rounded-2xl` from each button's `class` in `app/views/conversations/_switcher.html.erb` and `app/views/conversations/index.html.erb`, as in their templates under `lib/generators/fusion_agent/session_chat/templates/views/conversations/`.

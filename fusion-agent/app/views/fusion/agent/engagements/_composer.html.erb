@@ -7,7 +7,7 @@
 <% broken = engagement.failed_turn.present? %>
 <%= form_with url: fusion_agent_engagement_messages_path(engagement), method: :post, class: "mt-3 shrink-0",
       data: { conversation_target: "form", action: "turbo:submit-end->conversation#clear" } do |form| %>
-  <div class="rounded-2xl border border-base-300 bg-base-100 p-2 shadow-sm focus-within:border-base-content/30 transition-colors">
+  <div class="rounded-field border border-base-300 bg-base-100 p-2 shadow-sm focus-within:border-base-content/30 transition-colors">
     <%= form.text_area :content, rows: 3, placeholder: "Write a reply…  (Enter to send, Shift+Enter for a new line)",
           autocomplete: "off", disabled: broken,
           data: { conversation_target: "input", action: "keydown.enter->conversation#submitOnEnter" },
