@@ -676,7 +676,7 @@ end
 
 ![The Approvals index, reached from the Approvals entry under Billing in the sidebar: a search bar and a table of approvals with the invoice, the note and the time. There is no New button](../assets/images/auto_views_controller.png)
 
-`authorize!(@invoice, action: :approvable)` checks the invoice's [`approvable_by`](users_and_access_control.md#custom-policy-permissions). `AutoController.search_in_scope` applies the search bar's query, `params[:q]`, as an auto controller does.
+`authorize!(@invoice, action: :approvable)` checks the invoice's [`approvable_by`](users_and_access_control.md#custom-policy-permissions). `AutoController.search_in_scope` applies the search bar's query, `params[:q]`, as an auto controller does. Where the model has an enum, the index also shows a dropdown for it. Pass the scope through `AutoController.filter_in_scope(Approval, scope, params)` as well, or choosing a value changes nothing.
 
 When the auto views do not fit, write a Rails controller with views of its own, built from the [Auto View Components](#auto-view-components).
 

@@ -44,6 +44,15 @@ class AutoController < ApplicationController
     end
   end
 
+  # Above an index, one dropdown for each enum of the model: a value chosen in one
+  # keeps only the records that hold it. An index of the app's own passes its scope
+  # through this as well as search_in_scope, or its dropdowns change nothing.
+  def self.filter_in_scope(model, scope, params)
+    model.defined_enums.each_key.reduce(scope) do |filtered, enum_name|
+      params[enum_name].present? ? filtered.where(enum_name => params[enum_name]) : filtered
+    end
+  end
+
   def self.searchable_columns(model, viewer: nil)
     # array? is PostgreSQL's column asking; another adapter has no arrays to skip.
     secret = Auto::ModelIntrospection.for(model).secret_columns
@@ -101,7 +110,7 @@ class AutoController < ApplicationController
     scope = scope.includes(*includes) if includes.present?
     scope = scope.includes(*reference_associations) if api_request? && reference_associations.any?
     scope = search(scope, params[:q]) if params[:q].present?
-    scope = filter_enums(scope)
+    scope = self.class.filter_in_scope(model, scope, params)
 
     page_size = self.class.per_page
     # to_s first: ?page[]=1 is a client's mistake, not a 500.
@@ -245,14 +254,6 @@ class AutoController < ApplicationController
 
   def pagination
     @pagination
-  end
-
-  def filter_enums(scope)
-    model.defined_enums.each_key do |enum_name|
-      value = params[enum_name]
-      scope = scope.where(enum_name => value) if value.present?
-    end
-    scope
   end
 
   def search(scope, query)
