@@ -12,7 +12,8 @@ class Admin::UsersController < ApplicationController
   before_action :set_user, only: %i[ show destroy ]
 
   def index
-    @users = AutoController.search_in_scope(User, User.order(:email_address), params[:q])
+    users = AutoController.search_in_scope(User, User.order(:email_address), params[:q])
+    @users = AutoController.filter_in_scope(User, users, params)
   end
 
   def show
