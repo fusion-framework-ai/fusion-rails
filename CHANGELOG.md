@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* A nested auto controller is defined under its parent's namespace even when the application has a top-level module of the same name. A folder such as `app/controllers/participation_requests/` makes a top-level `ParticipationRequests`, which Ruby also finds when Fusion looks inside `Review` for `Review::ParticipationRequests`. The controller went into the top-level module, and its pages answered with a missing controller.
 * The change log records only what a record's columns hold. An attribute no column holds, such as a name a form sends back, starts every request empty, so it was logged as changed every time the form was saved.
 * `assert_response_success` requests each frame the page loads after it, such as a tab's rows, and fails on one that does not load, naming the frame and its address. A tab whose rows failed to load passed every test, because the rows load in a request of their own. A workflow test may now fail on such a page, which showed its users an error.
 * A record has no tab for a child whose nested controller only creates it, such as an approval declared `only: %i[ create ]`, and its JSON gives no URL for that child's list. The tab loaded the list from the nested controller's address, which only a POST answers, and showed a routing error. Show such a child through the record's own attributes instead, such as its status or an `approved_by` method. Saving or cancelling its form returns to the record without naming the tab.
