@@ -24,6 +24,25 @@ class HtmlPageAssertionsTest < ActionDispatch::IntegrationTest
     assert_response_success with_title: "Apple Corps"
   end
 
+  test "a record's page loads the rows of its tabs, and keeps the page as the response" do
+    product = sign_in_as_admin_with_a_product
+
+    get product_path(product)
+
+    assert_response_success with_title: "Abbey Road"
+    assert_child_tab "Reviews", count: 0
+  end
+
+  test "a record's page whose tab cannot load its rows fails" do
+    product = sign_in_as_admin_with_a_product
+    get product_path(product)
+    product.destroy!
+
+    failure = assert_raises(Minitest::Assertion) { assert_response_success with_title: "Abbey Road" }
+
+    assert_match %r{frame, from /products/\S+, answered 404}, failure.message
+  end
+
   test "a record's page has its links, its tabs and none of what it does not offer" do
     Person.create!(first_name: "Brian", last_name: "Epstein", organization: @organization)
     get organization_path(@organization)
@@ -58,5 +77,13 @@ class HtmlPageAssertionsTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_entity
     assert_form_error "Organization must exist"
+  end
+
+  private
+
+  def sign_in_as_admin_with_a_product
+    admin = sign_up("george@example.com", role: :admin)
+    post session_path, params: { email_address: admin.email_address, password: "a-long-enough-password" }
+    Product.create!(organization: @organization, name: "Abbey Road", status: :active)
   end
 end
