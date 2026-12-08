@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* `assert_response_success` requests each frame the page loads after it, such as a tab's rows, and fails on one that does not load, naming the frame and its address. A tab whose rows failed to load passed every test, because the rows load in a request of their own. A workflow test may now fail on such a page, which showed its users an error.
 * A boolean reads "Yes" or "No" on a record's page, in the index and on a card. A false value showed a dash, as if nobody had answered, and a true one read "true".
 * A badge leaves a minor word, such as "and" or "of", in lower case after its first word: a role stored as `risk_and_compliance_officer` reads "Risk and Compliance Officer", where it read "Risk And Compliance Officer".
 * The filter of an enum whose name ends in "by" or "to", such as `checked_by`, offers "Checked by anyone" as its first choice, where it offered "All Checked bies".

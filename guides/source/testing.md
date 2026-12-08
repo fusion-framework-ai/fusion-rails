@@ -110,7 +110,7 @@ Every test has these, from `require "fusion_rails/testing"` and `require "fusion
 | `agent_reply text` | A scripted response containing the text. |
 | `agent_tool_call name, **arguments` | A scripted response asking to call one of the agent's tools. |
 | `assert_policy_consistent Model, :visible_to, users:, records:` | The scope `Model.for_user(user)` and the predicate `visible_to?` agree for every user and record. Only `visible_to` has a scope, so any other verb raises `ArgumentError`. See [Testing Policies](#testing-policies). |
-| `assert_response_success with_title:, and_link:, to:` | A successful response headed by the title; an index's heading matches on the title alone, without its count. With `and_link:` and `to:`, the page has that link. |
+| `assert_response_success with_title:, and_link:, to:` | A successful response headed by the title; an index's heading matches on the title alone, without its count. With `and_link:` and `to:`, the page has that link. Each frame that loads after the page, such as a tab's rows, loads too. |
 | `assert_table_row text, with:` | A row of the index whose first cell is the text, with the other cells in `with:`, in order. |
 | `assert_no_table_row text` | No row whose first cell is the text. |
 | `assert_child_tab label, count:` | A tab on a record's page, with the count of records it holds. |
@@ -124,7 +124,7 @@ Every test has these, from `require "fusion_rails/testing"` and `require "fusion
 | `assert_submit_button text, to:` | The button of the form whose action is the path. |
 | `assert_no_submit_button to:` | No form whose action is the path. |
 
-The rows of a tab on a record's page load after the page, in a Turbo frame. To read them, request the nested index with the header `Turbo-Frame: auto-collection-<route key>`, such as `auto-collection-invoices`.
+The rows of a tab on a record's page load after the page, in a Turbo frame. `assert_response_success` requests each frame, and fails on one that does not load, naming it. To read the rows, request the nested index with the header `Turbo-Frame: auto-collection-<route key>`, such as `auto-collection-invoices`.
 
 ## Testing Policies
 
