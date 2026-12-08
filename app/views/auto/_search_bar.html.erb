@@ -12,7 +12,7 @@
       <% current_value = params[enum_name] %>
       <select name="<%= enum_name %>" class="select select-sm shrink-0" style="width: auto;"
               data-action="change->search#change">
-        <option value="" <%= 'selected' unless current_value.present? %>>All <%= enum_name.humanize.pluralize %></option>
+        <option value="" <%= 'selected' unless current_value.present? %>><%= enum_filter_prompt(enum_name) %></option>
         <% mapping.each_key do |key| %>
           <option value="<%= key %>" <%= 'selected' if current_value == key %>>
             <%= key.humanize %>

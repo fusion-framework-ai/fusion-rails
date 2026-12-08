@@ -110,6 +110,22 @@ module AutoHelper
       controller.class.render_as_badge.map(&:to_s).include?(attribute_name.to_s)
   end
 
+  # Words a title leaves in lower case after its first word, so a value such as
+  # "risk_and_compliance_officer" reads "Risk and Compliance Officer".
+  MINOR_WORDS = %w[ a an and as at but by for from in nor of on or the to with ].freeze
+
+  def badge_label(value)
+    first, *rest = value.to_s.titleize.split(" ")
+    [ first, *rest.map { MINOR_WORDS.include?(it.downcase) ? it.downcase : it } ].join(" ")
+  end
+
+  # The first option of an enum's filter. A name that ends in a preposition, such as
+  # "checked_by", has no plural, so it reads "Checked by anyone".
+  def enum_filter_prompt(enum_name)
+    name = enum_name.to_s.humanize
+    name.match?(/ (by|to)\z/) ? "#{name} anyone" : "All #{name.pluralize}"
+  end
+
   def key_info_provided?
     key_attributes.present?
   end
@@ -1713,7 +1729,7 @@ export default class extends Controller {
       <% current_value = params[enum_name] %>
       <select name="<%= enum_name %>" class="select select-sm shrink-0" style="width: auto;"
               data-action="change->search#change">
-        <option value="" <%= 'selected' unless current_value.present? %>>All <%= enum_name.humanize.pluralize %></option>
+        <option value="" <%= 'selected' unless current_value.present? %>><%= enum_filter_prompt(enum_name) %></option>
         <% mapping.each_key do |key| %>
           <option value="<%= key %>" <%= 'selected' if current_value == key %>>
             <%= key.humanize %>
@@ -1841,7 +1857,7 @@ export default class extends Controller {
 <% end %>
 
 <%# locals: text, color, size %>
-<span class="<%= class_names("badge", "badge-#{size}", ("badge-#{color}" if color)) %>"><%= text %></span>
+<span class="<%= class_names("badge", "badge-#{size}", "whitespace-nowrap", ("badge-#{color}" if color)) %>"><%= text %></span>
 
 <%# locals: crumbs — array of [label, url] (url may be nil for the current page) %>
 <div class="breadcrumbs text-sm">

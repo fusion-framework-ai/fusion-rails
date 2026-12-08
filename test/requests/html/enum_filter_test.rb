@@ -19,6 +19,18 @@ class HtmlEnumFilterTest < ActionDispatch::IntegrationTest
     assert_select "select[name=category] option[value=services]"
   end
 
+  test "each dropdown's first option names the enum, made plural" do
+    get products_path
+    assert_select "select[name=status] option[value='']", "All Statuses"
+  end
+
+  # daisyUI gives a badge a fixed height, so a value of two words that wrapped in a
+  # narrow column spilled out of its badge.
+  test "a badge keeps its value on one line" do
+    get products_path
+    assert_select "td span.badge.whitespace-nowrap", "Active"
+  end
+
   test "a value chosen in a dropdown keeps only the records that hold it" do
     get products_path(status: "active")
     assert_match "Abbey Road", response.body

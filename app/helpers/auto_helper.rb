@@ -17,6 +17,22 @@ module AutoHelper
       controller.class.render_as_badge.map(&:to_s).include?(attribute_name.to_s)
   end
 
+  # Words a title leaves in lower case after its first word, so a value such as
+  # "risk_and_compliance_officer" reads "Risk and Compliance Officer".
+  MINOR_WORDS = %w[ a an and as at but by for from in nor of on or the to with ].freeze
+
+  def badge_label(value)
+    first, *rest = value.to_s.titleize.split(" ")
+    [ first, *rest.map { MINOR_WORDS.include?(it.downcase) ? it.downcase : it } ].join(" ")
+  end
+
+  # The first option of an enum's filter. A name that ends in a preposition, such as
+  # "checked_by", has no plural, so it reads "Checked by anyone".
+  def enum_filter_prompt(enum_name)
+    name = enum_name.to_s.humanize
+    name.match?(/ (by|to)\z/) ? "#{name} anyone" : "All #{name.pluralize}"
+  end
+
   def key_info_provided?
     key_attributes.present?
   end

@@ -52,6 +52,7 @@ class AutoCardCellTest < Minitest::Test
 
     def initialize(filename) = @filename = filename
     def signed_copy = Attached.new(@filename)
+    def countersigned = false
   end
 
   def test_an_attached_file_shows_as_a_link_to_it_by_name
@@ -68,5 +69,9 @@ class AutoCardCellTest < Minitest::Test
 
     assert_equal "—", rendered
     assert_empty view.links
+  end
+
+  def test_false_reads_no
+    assert_equal "No", Auto::CardCell.new(RecordingView.new, Contract.new(nil), :countersigned).render
   end
 end

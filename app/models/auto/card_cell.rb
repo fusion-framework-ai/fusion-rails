@@ -2,7 +2,7 @@ module Auto
   class CardCell
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :status_color, :render_as_badge?, :url_for, :restricted?, :record_or_restricted, to: :view
+    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :badge_label, :status_color, :render_as_badge?, :url_for, :restricted?, :record_or_restricted, to: :view
 
     def initialize(view, record, attribute_name)
       @view = view
@@ -35,7 +35,9 @@ module Auto
       elsif restricted?(value)
         restricted_span(value)
       elsif value.present? && render_as_badge?(record.class, attribute_name)
-        badge(value.to_s.titleize, color: status_color(record.class, value))
+        badge(badge_label(value), color: status_color(record.class, value))
+      elsif [ true, false ].include?(value)
+        value ? "Yes" : "No"
       elsif value.present?
         truncate(value.to_s, length: 100)
       else
