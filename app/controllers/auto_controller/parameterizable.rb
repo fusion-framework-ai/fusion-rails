@@ -139,7 +139,7 @@ class AutoController
       when :index
         url_for(action: :index)
       when :parent
-        polymorphic_path(parent_record, tab: collection_name_on(parent_record.class))
+        polymorphic_path(parent_record, tab: parent_tab)
       when Proc
         polymorphic_path(instance_exec(resource, &destination))
       else
@@ -151,7 +151,7 @@ class AutoController
       if resource.persisted?
         url_for(action: :show, id: resource)
       elsif parent_record
-        polymorphic_path(parent_record, tab: collection_name_on(parent_record.class))
+        polymorphic_path(parent_record, tab: parent_tab)
       elsif self.class.offered_actions.include?(:index)
         url_for(action: :index)
       else
@@ -159,6 +159,11 @@ class AutoController
         # return to, so a cancelled form goes back where the user came from.
         request.referer.presence || "/"
       end
+    end
+
+    # A child that its controller only creates has no tab on the parent's page.
+    def parent_tab
+      collection_name_on(parent_record.class) if self.class.offered_actions.include?(:index)
     end
 
     # A type is choosable at birth and immutable after: new and create offer the

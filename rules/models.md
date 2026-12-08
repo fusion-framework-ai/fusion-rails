@@ -96,7 +96,7 @@ end
 
 ## A state change is a record under its parent
 
-Record a state change, such as an approval or a closure, as a record, with a nested auto controller that only creates it. Never add a boolean and a custom action. The record's own callbacks carry the effects, such as an email, so creating it from the page and calling the model's method, such as `invoice.close`, behave alike. (`auto_controller.md › Declaring a Nested Auto Controller`, `› Restricting a Nested Controller by Its Parent's State`)
+Record a state change, such as an approval or a closure, as a record, with a nested auto controller that only creates it. Never add a boolean and a custom action. The record's own callbacks carry the effects, such as an email, so creating it from the page and calling the model's method, such as `invoice.close`, behave alike. The parent's page has no tab for it: show the state through the parent's own attributes, such as its status, and put the button that creates it in the parent's `_additional_action_buttons.html.erb`. (`auto_controller.md › Declaring a Nested Auto Controller`, `› Restricting a Nested Controller by Its Parent's State`, `› Adding Buttons to the Show Page`)
 
 ```ruby
 # Good

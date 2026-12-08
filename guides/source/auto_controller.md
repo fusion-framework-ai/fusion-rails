@@ -46,6 +46,8 @@ Fusion defines `Invoices::LineItemsController`, with its routes at `/invoices/:i
 
 A line item means nothing outside its invoice, so it can be defined inside it, as `Invoice::LineItem`, with its table named `invoice_line_items`. Fusion names it relative to the invoice, so the nesting doesn't name the invoice twice. The routes are at `/invoices/:invoice_id/line_items`, the route helpers are `invoice_line_items_path` and `invoice_line_item_path`, and the form posts `params[:line_item]`. The partials are in `app/views/invoice/line_items/`.
 
+If a nested controller's `only:` leaves out `index`, its child has no tab on the parent's page, because there is no list to show. An approval or a closure is such a child. The parent's own attributes show it, such as the parent's status or an `approved_by` method, and a button on the parent's page creates it, as [Adding Buttons to the Show Page](#adding-buttons-to-the-show-page) shows.
+
 `has_nested_auto_controller` takes every option of `has_auto_controller`, and two of its own. [Restricting a Nested Controller by Its Parent's State](#restricting-a-nested-controller-by-its-parents-state) describes them.
 
 #### Declaring Nested Auto Controllers Under Several Parents
@@ -453,7 +455,7 @@ To replace a whole page, add a view named after the action, such as `app/views/i
   <%= render "invoices/line_items", invoice: @invoice %>
   <%= render "invoices/payment_details", invoice: @invoice %>
 </article>
-<%= render "tabs", only: %i[change_log remittances approvals reissuances] %>
+<%= render "tabs", only: %i[change_log approvals reissuances] %>
 ```
 
 ![Side by side. Left, labeled Auto controller default: the auto controller's show page, with the number, status and price after tax as key attributes, its tabs, and its details in the groups Invoice, Amounts and Dates. Right, labeled Custom show.html.erb: the same invoice laid out as an invoice, with YourCo's address, the number and an Issued badge, Bill to Acme Widgets, the issue and due dates, the amount due, the line items, the totals before and after tax, the payment details, and four tabs underneath](../assets/images/progressive_extension_show.png)
@@ -609,7 +611,7 @@ end
 
 `authorized_by_parent:` names a verb of the invoice's policy. A user the verb refuses gets the Not authorized page, both on the form and on submitting it.
 
-After the form is saved, the user is back on the invoice's Remittances tab, and the invoice is remitted.
+After the form is saved, the user is back on the invoice, and the invoice is remitted. A remittance has no tab on the invoice, so a Record payment button on the invoice's page opens the form.
 
 ## Making a Regular Controller Auto Viewable
 

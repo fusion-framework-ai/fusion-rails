@@ -77,7 +77,15 @@ module Auto
     def self.collections_on(model, ignoring: [])
       model.reflect_on_all_associations
         .select(&:collection?)
-        .reject { |a| ignoring.include?(a.name) }
+        .reject { |a| ignoring.include?(a.name) || created_only_under?(model, a) }
+    end
+
+    # A child whose nested controller only creates it, such as an approval, shows through
+    # its parent's own attributes, so it is no collection of the parent's: it has no tab
+    # and no list's URL. No GET answers the address its create route shares with a list.
+    def self.created_only_under?(model, association)
+      route = AutoController.nested_routes[model.model_name.route_key.to_sym].find { it[:owner] == association.klass.name }
+      route.present? && route[:only].present? && route[:only].map(&:to_sym).exclude?(:index)
     end
 
     # The association a foreign key column stands for, or nil when the column is just
