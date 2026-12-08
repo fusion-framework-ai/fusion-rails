@@ -7,6 +7,8 @@ require "dummy_helper"
 class AutoDeclarationTest < ActiveSupport::TestCase
   class Ledger < ApplicationRecord; end
   class Entry < ApplicationRecord; end
+  class Journal < ApplicationRecord; end
+  class Line < ApplicationRecord; end
 
   setup do
     @root_routes = AutoController.root_routes.map(&:dup)
@@ -20,6 +22,9 @@ class AutoDeclarationTest < ActiveSupport::TestCase
     Object.send(:remove_const, :LedgerBooksController) if Object.const_defined?(:LedgerBooksController, false)
     Object.send(:remove_const, :IgnoredNotesController) if Object.const_defined?(:IgnoredNotesController, false)
     Organizations.send(:remove_const, :NotesController) if Organizations.const_defined?(:NotesController, false)
+    AutoDeclarationTest.send(:remove_const, :JournalsController) if AutoDeclarationTest.const_defined?(:JournalsController, false)
+    AutoDeclarationTest.send(:remove_const, :Journals) if AutoDeclarationTest.const_defined?(:Journals, false)
+    Object.send(:remove_const, :Journals) if Object.const_defined?(:Journals, false)
   end
 
   test "ignore_belongs_to: on a polymorphic association leaves out its type column too" do
@@ -63,5 +68,14 @@ class AutoDeclarationTest < ActiveSupport::TestCase
     assert_match(/AutoDeclarationTest::LedgersController/, error.message)
     assert_match(/LedgerBooksController/, error.message)
     assert_not AutoController.root_routes.any? { |route| route[:name] == :auto_declaration_test_ledgers }
+  end
+
+  test "a nested controller is defined under its parent even when a top-level module shares the namespace's name" do
+    Object.const_set(:Journals, Module.new)
+    Journal.has_auto_controller sidebar: false
+    Line.has_nested_auto_controller Journal
+
+    assert AutoDeclarationTest::Journals.const_defined?(:LinesController, false)
+    assert_not ::Journals.const_defined?(:LinesController, false)
   end
 end

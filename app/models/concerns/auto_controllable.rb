@@ -76,8 +76,10 @@ module AutoControllable
       controller_class.sidebar = sidebar
 
       parts = controller_name.split("::")
+      # Only inside each module: from a class, Ruby would also find a top-level constant of
+      # the same name, and the controller would land where routing never looks.
       namespace = parts[0..-2].reduce(Object) do |mod, name|
-        mod.const_defined?(name) ? mod.const_get(name) : mod.const_set(name, Module.new)
+        mod.const_defined?(name, false) ? mod.const_get(name, false) : mod.const_set(name, Module.new)
       end
       namespace.const_set(parts.last, controller_class)
 
