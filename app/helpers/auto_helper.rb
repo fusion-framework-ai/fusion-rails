@@ -310,7 +310,7 @@ def search_form_url(model, parent: nil)
   end
 
   def nested_index_path_for(resource, association)
-    polymorphic_path([resource, association.klass], request.query_parameters)
+    polymorphic_path([resource, association.klass], request.query_parameters) if nested_index_drawn?(association)
   rescue ActionController::UrlGenerationError, NoMethodError
     nil
   end
@@ -334,7 +334,7 @@ def search_form_url(model, parent: nil)
   # A collection's URL only where a nested controller draws it; a link to nowhere is
   # worse than none, so the caller leaves the key out on nil.
   def nested_index_url_for(resource, association)
-    polymorphic_url([resource, association.klass])
+    polymorphic_url([resource, association.klass]) if nested_index_drawn?(association)
   rescue ActionController::UrlGenerationError, NoMethodError
     nil
   end
@@ -373,6 +373,13 @@ def search_form_url(model, parent: nil)
     crumbs = [["Home", auto_home_path]]
     crumbs << [breadcrumb_label(parent_record), polymorphic_path(parent_record)] if parent_record
     crumbs
+  end
+
+  # A nested controller that creates but draws no list shares the list's URL, so its
+  # route helper exists for a GET that has no route.
+  def nested_index_drawn?(association)
+    child = resolve_child_controller(association)
+    child.nil? || child.offered_actions.include?(:index)
   end
 
   def resolve_child_controller(association)

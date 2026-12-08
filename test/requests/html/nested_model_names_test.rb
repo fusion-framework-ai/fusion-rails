@@ -27,6 +27,15 @@ class NestedModelNamesTest < ActionDispatch::IntegrationTest
     assert_select "#tab-reviews a[href$='#{new_product_review_path(@product)}']", text: /New review/
   end
 
+  test "the Reviews tab lists the reviews itself, since the nested controller draws no list" do
+    @product.reviews.create!(name: "Five stars")
+
+    get product_path(@product)
+
+    assert_select "#tab-reviews turbo-frame[src]", 0
+    assert_select "#tab-reviews", text: /Five stars/
+  end
+
   test "a review is created under its product" do
     assert_difference -> { @product.reviews.count }, 1 do
       post product_reviews_path(@product), params: { review: { name: "Five stars" } }
