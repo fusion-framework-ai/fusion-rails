@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-* A record's tab for a child whose nested controller creates but draws no list, such as one declared `only: %i[ create ]`, lists the children itself, as it does for a child with no nested controller. It loaded the list from the nested controller's address, which only a POST answers, and showed a routing error. A record's JSON no longer gives that address as the list's URL either.
+* A record has no tab for a child whose nested controller only creates it, such as an approval declared `only: %i[ create ]`, and its JSON gives no URL for that child's list. The tab loaded the list from the nested controller's address, which only a POST answers, and showed a routing error. Show such a child through the record's own attributes instead, such as its status or an `approved_by` method.
 * A boolean reads "Yes" or "No" on a record's page, in the index and on a card. A false value showed a dash, as if nobody had answered, and a true one read "true".
 * A badge leaves a minor word, such as "and" or "of", in lower case after its first word: a role stored as `risk_and_compliance_officer` reads "Risk and Compliance Officer", where it read "Risk And Compliance Officer".
 * The filter of an enum whose name ends in "by" or "to", such as `checked_by`, offers "Checked by anyone" as its first choice, where it offered "All Checked bies".
