@@ -22,6 +22,14 @@ class HtmlCreateOnlyChildTest < ActionDispatch::IntegrationTest
     assert_select "#tab-people"
   end
 
+  test "creating the child returns to the parent without naming a tab" do
+    post session_path, params: { email_address: @user.email_address, password: "a-long-enough-password" }
+
+    post organization_approvals_path(@organization)
+
+    assert_redirected_to organization_path(@organization)
+  end
+
   test "the parent's JSON gives no URL for the child's list" do
     get organization_path(@organization), headers: bearer(@user), as: :json
 
