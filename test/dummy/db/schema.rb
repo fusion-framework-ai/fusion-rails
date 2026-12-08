@@ -94,4 +94,9 @@ ActiveRecord::Schema[8.1].define do
     t.string :name, null: false
     t.timestamps
   end
+
+  create_table :organization_approvals, force: true do |t|
+    t.references :organization, null: false
+    t.timestamps
+  end
 end

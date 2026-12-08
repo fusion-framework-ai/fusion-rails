@@ -27,7 +27,7 @@ resources :invoices
 
 ## A child's pages sit under its parent
 
-`has_nested_auto_controller`, naming the parent, gives the child a tab on the parent's page and routes under it, and saving returns to the parent. (`auto_controller.md › Declaring a Nested Auto Controller`)
+`has_nested_auto_controller`, naming the parent, gives the child a tab on the parent's page and routes under it, and saving returns to the parent. If `only:` leaves out `index`, the child has no tab. (`auto_controller.md › Declaring a Nested Auto Controller`)
 
 ```ruby
 # Good
