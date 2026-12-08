@@ -13,12 +13,25 @@ class ChangeTest < ActiveSupport::TestCase
     end
   end
 
+  # A passcode that takes a value no column holds, as a form field can.
+  class NotedPasscode < User::OneTimePasscode
+    attribute :note, :string
+  end
+
   setup do
     Current.user = users(:admin)
     @passcode = GuardedPasscode.create!(user: users(:one))
     @passcode.update!(code: "999999", attempts: 3)
     Current.user = nil
     @update = @passcode.change_log.find_by!(action: "updated")
+  end
+
+  test "an attribute no column holds is not logged, though the form sends it back" do
+    passcode = NotedPasscode.create!(user: users(:one), note: "Sent by text")
+    NotedPasscode.find(passcode.id).update!(note: "Sent by text", attempts: 2)
+
+    assert_not passcode.change_log.find_by!(action: "created").record_changes.key?("note")
+    assert_equal %w[ attempts ], passcode.change_log.find_by!(action: "updated").record_changes.keys
   end
 
   test "every user may view the change log, so a record's page has its Changes tab" do

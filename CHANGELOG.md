@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* The change log records only what a record's columns hold. An attribute no column holds, such as a name a form sends back, starts every request empty, so it was logged as changed every time the form was saved.
 * `assert_response_success` requests each frame the page loads after it, such as a tab's rows, and fails on one that does not load, naming the frame and its address. A tab whose rows failed to load passed every test, because the rows load in a request of their own. A workflow test may now fail on such a page, which showed its users an error.
 * A record has no tab for a child whose nested controller only creates it, such as an approval declared `only: %i[ create ]`, and its JSON gives no URL for that child's list. The tab loaded the list from the nested controller's address, which only a POST answers, and showed a routing error. Show such a child through the record's own attributes instead, such as its status or an `approved_by` method. Saving or cancelling its form returns to the record without naming the tab.
 * A boolean reads "Yes" or "No" on a record's page, in the index and on a card. A false value showed a dash, as if nobody had answered, and a true one read "true".
@@ -60,6 +61,7 @@ The templates named below are in the fusion-rails gem, under `$(bundle show fusi
 * A child whose nested controller's `only:` leaves out `index`, such as `only: %i[ new create ]`, loses its tab, and with it the tab's New button. If users reached its form from that button, add a button to the parent's `_additional_action_buttons.html.erb`, as `auto_controller.md › Adding Buttons to the Show Page` shows. A tab picked with `render "tabs", only:` is left out too.
 * To let the theme round the buttons on the sign-in, sign-up, password, invitation, access token and comment pages, delete `rounded-2xl` from each button's `class` in those views, as in their templates under `fusion_user/`, `fusion_user_invitation/`, `fusion_user_access_token/` and `fusion_comment/`. In `app/views/layouts/navbar/_user.html.erb`, delete `rounded-2xl` from the Sign in link and change the menu's `rounded-xl` to `rounded-box`, as in `auto_controller/templates/layouts/navbar/_user.html.erb`.
 * To name a comment's author, change `comment.user&.email_address` to `comment.user&.name` in `app/views/comments/_comment.html.erb`, as in `fusion_comment/templates/views/comments/_comment.html.erb`.
+* To keep attributes no column holds out of the change log, in `app/models/concerns/change_trackable.rb` add `.slice(*self.class.column_names)` after `saved_changes` in `record_update_change` and after `attributes` in `tracked_attributes`, as in `fusion_change/templates/models/concerns/change_trackable.rb`.
 * Add the name columns:
 
   ```bash

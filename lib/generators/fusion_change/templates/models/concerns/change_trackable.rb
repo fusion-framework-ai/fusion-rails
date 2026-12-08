@@ -33,8 +33,10 @@ module ChangeTrackable
     change_log.create!(user: Current.user, action: "created", record_changes: tracked_attributes)
   end
 
+  # Columns only: an attribute no column holds, such as a name the form sends back,
+  # starts every request empty, so saving the form would log it as changed.
   def record_update_change
-    changes = saved_changes.except("updated_at").reject { |_, (old_val, new_val)| old_val.to_s == new_val.to_s }
+    changes = saved_changes.slice(*self.class.column_names).except("updated_at").reject { |_, (old_val, new_val)| old_val.to_s == new_val.to_s }
     return if changes.empty?
 
     change_log.create!(user: Current.user, action: "updated", record_changes: tracked(with_currencies(changes)))
@@ -49,7 +51,7 @@ module ChangeTrackable
   # else goes in as it is, so the log stays queryable. Change#value_for decrypts for a
   # viewer the field policy allows.
   def tracked_attributes
-    logged = attributes.to_h { |name, value| [ name, filtered(name, value) ] }
+    logged = attributes.slice(*self.class.column_names).to_h { |name, value| [ name, filtered(name, value) ] }
     logged.merge(encrypted_attribute_names.to_h { |name| [ name, ciphertext_for(name) ] })
   end
 
