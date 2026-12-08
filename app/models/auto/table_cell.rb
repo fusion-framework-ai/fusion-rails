@@ -2,7 +2,7 @@ module Auto
   class TableCell
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :status_color, :render_as_badge?, :url_for, :restricted?, :record_or_restricted, to: :view
+    delegate :content_tag, :link_to, :truncate, :auto_record_path, :badge, :badge_label, :status_color, :render_as_badge?, :url_for, :restricted?, :record_or_restricted, to: :view
 
     def initialize(view, record, attribute_name, first_column: false)
       @view = view
@@ -25,7 +25,9 @@ module Auto
       elsif (polymorphic = introspection.polymorphic_for(attribute_name))
         polymorphic_cell(polymorphic)
       elsif value.present? && render_as_badge?(record.class, attribute_name)
-        cell(badge(value.to_s.titleize, color: status_color(record.class, value)))
+        cell(badge(badge_label(value), color: status_color(record.class, value)))
+      elsif [ true, false ].include?(value)
+        cell(value ? "Yes" : "No")
       elsif value.present?
         cell(first_column? ? value : truncate(value.to_s, length: 100))
       else

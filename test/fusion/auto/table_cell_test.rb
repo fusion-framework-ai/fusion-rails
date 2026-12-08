@@ -48,7 +48,7 @@ class AutoTableCellTest < Minitest::Test
   end
 
   class Approval
-    def self.defined_enums = { "decision" => { "approved" => "approved" } }
+    def self.defined_enums = { "decision" => { "approved" => "approved" }, "checked_by" => { "risk_and_compliance_officer" => "risk_and_compliance_officer" } }
     def self.columns_hash = {}
     def self.reflect_on_all_associations(_macro = nil) = [ Reflection.new(:organization, "organization_id", Organization) ]
     def self.human_attribute_name(name) = name.to_s.humanize
@@ -57,6 +57,9 @@ class AutoTableCellTest < Minitest::Test
     def organization_id = "01a0"
     def organization = Organization.new("Apple Corps")
     def decision = "approved"
+    def checked_by = "risk_and_compliance_officer"
+    def countersigned = true
+    def urgent = false
   end
 
   def test_a_foreign_key_in_the_first_column_names_the_record
@@ -78,5 +81,20 @@ class AutoTableCellTest < Minitest::Test
     Auto::TableCell.new(view, Approval.new, :decision, first_column: true).render
 
     assert_equal [ [ :th, "badge(Approved)", { class: "font-medium" } ] ], view.tags
+  end
+
+  def test_a_badge_leaves_a_minor_word_in_lower_case
+    view = RecordingView.new
+    Auto::TableCell.new(view, Approval.new, :checked_by).render
+
+    assert_equal [ [ :td, "badge(Risk and Compliance Officer)", { class: nil } ] ], view.tags
+  end
+
+  def test_a_boolean_reads_yes_or_no
+    view = RecordingView.new
+    Auto::TableCell.new(view, Approval.new, :countersigned).render
+    Auto::TableCell.new(view, Approval.new, :urgent).render
+
+    assert_equal [ [ :td, "Yes", { class: nil } ], [ :td, "No", { class: nil } ] ], view.tags
   end
 end
