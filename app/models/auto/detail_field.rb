@@ -2,7 +2,7 @@ module Auto
   class DetailField
     attr_reader :view, :record, :attribute_name, :introspection
 
-    delegate :content_tag, :link_to, :badge, :status_color, :render_as_badge?, :url_for, :auto_record_path, :restricted?, :record_or_restricted, to: :view
+    delegate :content_tag, :link_to, :badge, :badge_label, :status_color, :render_as_badge?, :url_for, :auto_record_path, :restricted?, :record_or_restricted, to: :view
 
     def initialize(view, record, attribute_name)
       @view = view
@@ -68,7 +68,9 @@ module Auto
       if restricted?(raw_value)
         restricted_value(raw_value)
       elsif raw_value.present? && render_as_badge?(record.class, attribute_name)
-        content_tag(:p, badge(raw_value.to_s.titleize, color: status_color(record.class, raw_value)), class: "mt-1")
+        content_tag(:p, badge(badge_label(raw_value), color: status_color(record.class, raw_value)), class: "mt-1")
+      elsif [ true, false ].include?(raw_value)
+        content_tag(:p, raw_value ? "Yes" : "No", class: "mt-1 text-sm font-semibold")
       elsif raw_value.present? && column&.type == :text
         content_tag(:div, raw_value, class: "mt-1 text-sm whitespace-pre-wrap")
       elsif raw_value.present?
