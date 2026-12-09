@@ -107,8 +107,7 @@ jobs:
 
   # Every version of the guides, deployed to guides.fusionrails.org on every commit to
   # main and every release tag: edge at /edge/, each minor release at /vMAJOR.MINOR/,
-  # and the latest release at the root (see rake guides:site). The Pages project holds
-  # the basic auth credentials as its own secrets, GUIDES_USER and GUIDES_PASSWORD.
+  # and the latest release at the root (see rake guides:site).
   deploy-guides:
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     needs: guides
@@ -122,7 +121,6 @@ jobs:
         with:
           bundler-cache: true
       - run: bundle exec rake guides:site
-      - run: cp guides/_worker.js guides/site/_worker.js
       - uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
