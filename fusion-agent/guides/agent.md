@@ -224,6 +224,8 @@ For `invoices`, the grant gives the agent:
 * `find_invoices` and `show_invoice`, to search and read invoices. The agent sees only the fields the user may read.
 * `new_invoice` and `edit_invoice`, to draft an invoice. The draft has the attributes the invoice's [auto controller](../../guides/source/auto_controller.md#setting-permitted-attributes) permits.
 
+When `permit:` names the attributes of one child record, such as `billing_contact_attributes: [ :name, :email_address ]`, the agent fills those fields too. `edit_invoice` fills them only when the model declares the child with `accepts_nested_attributes_for :billing_contact, update_only: true`. The agent does not fill a list of children, such as `line_items_attributes`.
+
 To grant several tools in one line, list them with `uses_auto_tools`:
 
 ```ruby
@@ -414,6 +416,8 @@ Render the engagement partial on the record's page. It shows the conversation an
 ```
 
 The conversation takes its corners from the theme, as Fusion's other components do. The reply form and the user's messages follow `--radius-field`, and a proposed change and a failed turn follow `--radius-box`; see [Styling the Application](../../guides/source/new_app.md#styling-the-application).
+
+On a wide screen the conversation is as tall as the window. A proposed form takes at most 70% of that height and scrolls when it is longer, so the conversation and the reply form stay in view.
 
 Whoever the record's policy lets see it may read its conversation, and whoever the policy lets edit it may reply. To decide otherwise, define `conversation_visible_to?(viewer)` and `conversation_editable_by?(viewer)` on the model.
 

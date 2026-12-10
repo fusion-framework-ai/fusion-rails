@@ -73,6 +73,64 @@ class Fusion::Agent::RecordToolsTest < ActiveSupport::TestCase
     end
   end
 
+  # A form that writes a child through accepts_nested_attributes_for, as a request's
+  # form writes the contact it names.
+  class Membership < ApplicationRecord
+    self.table_name = "people"
+    belongs_to :user, optional: true
+    belongs_to :owner, class_name: "User", foreign_key: :user_id, optional: true
+    accepts_nested_attributes_for :user
+    accepts_nested_attributes_for :owner, update_only: true
+  end
+
+  class Team < ApplicationRecord
+    self.table_name = "users"
+    has_many :members, class_name: "Person", foreign_key: :user_id
+    accepts_nested_attributes_for :members
+  end
+
+  test "a proposal tool offers the fields of a single nested child under flat names" do
+    fields = Fusion::Agent::Conversational.nested_form_fields(Membership,
+      [ { user_attributes: [ :id, :email_address, :workspace_id, :_destroy ] } ])
+
+    assert_equal %i[ user_email_address user_workspace_id ], fields.map(&:param)
+    assert_equal [ :user_attributes ], fields.map(&:nested_key).uniq
+    assert_equal User, fields.first.association.klass
+  end
+
+  test "a list of children is not offered, since flat params cannot hold one" do
+    assert_empty Fusion::Agent::Conversational.nested_form_fields(Team, [ { members_attributes: [ :name ] } ])
+  end
+
+  test "a change offers only a child its parent updates in place" do
+    permits = [ { user_attributes: [ :email_address ] }, { owner_attributes: [ :email_address ] } ]
+
+    assert_equal %i[ owner_email_address ],
+      Fusion::Agent::Conversational.nested_form_fields(Membership, permits, changing: true).map(&:param)
+    assert_equal %i[ user_email_address owner_email_address ],
+      Fusion::Agent::Conversational.nested_form_fields(Membership, permits).map(&:param)
+  end
+
+  test "the nested fields join the tool's params, and reach the form under the child's key" do
+    with_auto_controller permitting: [ :name ], nested: [ { user_attributes: [ :email_address ] } ] do
+      specs = Fusion::Agent::Conversational.form_param_specs_for(Membership, "memberships")
+      params = Fusion::Agent::Conversational.form_params_for(Membership,
+        { name: "Ringo Starr", user_email_address: "ringo@example.com" })
+
+      assert_equal %i[ name user_email_address ], specs.keys
+      assert_equal "The membership's user email address", specs[:user_email_address][:desc]
+      assert_equal({ name: "Ringo Starr", user_attributes: { email_address: "ringo@example.com" } }, params)
+    end
+  end
+
+  test "an attribute of the resource's own keeps a name it shares with a nested field" do
+    with_auto_controller permitting: [ :user_email_address ], nested: [ { user_attributes: [ :email_address ] } ] do
+      params = Fusion::Agent::Conversational.form_params_for(Membership, { user_email_address: "ringo@example.com" })
+
+      assert_equal({ user_email_address: "ringo@example.com" }, params)
+    end
+  end
+
   # A model defined inside the engager, as Invoice::LineItem is inside Invoice.
   class Roster < ApplicationRecord
     self.table_name = "workspaces"
@@ -114,4 +172,18 @@ class Fusion::Agent::RecordToolsTest < ActiveSupport::TestCase
     end
     assert_match(/class_name: names one model/, error.message)
   end
+
+  private
+    # The harness has no auto controllers, so one stands in for the model's own:
+    # all the proposal tools read of it is what its form permits.
+    def with_auto_controller(permitting:, nested:)
+      lookup = AutoController.method(:controller_for_model)
+      controller = Struct.new(:permitted_attributes, :nested_attributes).new(permitting, nested)
+      AutoController.singleton_class.silence_redefinition_of_method(:controller_for_model)
+      AutoController.define_singleton_method(:controller_for_model) { |_model| controller }
+      yield
+    ensure
+      AutoController.singleton_class.silence_redefinition_of_method(:controller_for_model)
+      AutoController.define_singleton_method(:controller_for_model, lookup)
+    end
 end

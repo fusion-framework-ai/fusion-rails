@@ -38,29 +38,81 @@ module Fusion::Agent::Conversational
     end
   end
 
+  # A field of the one child record a form writes through accepts_nested_attributes_for,
+  # such as an invoice's billing contact. A tool's params hold no objects, so the tool
+  # offers the field under a flat name and the form receives it under the child's key.
+  NestedField = Data.define(:association, :attribute) do
+    def param = :"#{association.name}_#{attribute}"
+    def nested_key = :"#{association.name}_attributes"
+  end
+
   # Those attributes as params the model can fill in without guessing: an enum names
   # the values it accepts, a column's type stops every field claiming to be text, and
   # a foreign key says it wants an id and where ids come from. All read off the model,
   # so a resource that gains a column or a status describes itself with no edit here.
+  # An attribute of the resource's own keeps a name it shares with a nested field.
   def self.form_param_specs_for(model, plural, proposed: false, findable: [])
     subject = proposed ? "The proposed new" : "The #{plural.singularize.humanize.downcase}'s"
 
-    form_attributes_for(model).index_with do |attribute|
-      spec = { required: false, desc: form_param_description(model, attribute, subject, findable) }
-      if (values = model.defined_enums[attribute.to_s])
-        spec[:enum] = values.keys
-      elsif (type = form_param_type(model, attribute))
-        spec[:type] = type
-      end
-      spec
+    own = form_attributes_for(model).index_with do |attribute|
+      form_param_spec(model, attribute, "#{subject} #{attribute.to_s.humanize.downcase}", findable)
     end
+    nested = nested_form_fields_for(model, changing: proposed).to_h do |field|
+      [ field.param, form_param_spec(field.association.klass, field.attribute, "#{subject} #{field.param.to_s.humanize.downcase}", findable) ]
+    end
+    own.merge(nested) { |_param, own_spec, _nested_spec| own_spec }
+  end
+
+  # The tool's flat params as the form takes them: each nested field goes under its
+  # child's key.
+  def self.form_params_for(model, attributes, changing: false)
+    nested = nested_form_fields_for(model, changing: changing).index_by(&:param).except(*form_attributes_for(model))
+
+    attributes.each_with_object({}) do |(name, value), params|
+      if (field = nested[name])
+        (params[field.nested_key] ||= {})[field.attribute] = value
+      else
+        params[name] = value
+      end
+    end
+  end
+
+  def self.nested_form_fields_for(model, changing: false)
+    controller = AutoController.controller_for_model(model)
+    nested_form_fields(model, controller ? controller.nested_attributes : [], changing: changing)
+  end
+
+  # Only a single child: flat params cannot hold a list of children. In a change, only
+  # a child its parent updates in place: Rails replaces any other when the edit form
+  # loads, before the user has agreed to anything.
+  def self.nested_form_fields(model, nested_permits, changing: false)
+    nested_permits.flat_map(&:to_a).flat_map do |key, attributes|
+      association = model.reflect_on_association(key.to_s.delete_suffix("_attributes"))
+      offered = association && !association.collection? && !association.polymorphic? &&
+        (!changing || model.nested_attributes_options.dig(association.name, :update_only))
+
+      if offered
+        (Array(attributes).grep(Symbol) - %i[ id _destroy ]).map { |attribute| NestedField.new(association, attribute) }
+      else
+        []
+      end
+    end
+  end
+
+  def self.form_param_spec(model, attribute, described, findable)
+    spec = { required: false, desc: form_param_description(model, attribute, described, findable) }
+    if (values = model.defined_enums[attribute.to_s])
+      spec[:enum] = values.keys
+    elsif (type = form_param_type(model, attribute))
+      spec[:type] = type
+    end
+    spec
   end
 
   # A foreign key is the one attribute the model cannot reason its way to, so it says
   # it holds an id — and names the tool that hands them out, but only where the engager
   # granted that find: pointing at a tool the agent hasn't got invites a made-up call.
-  def self.form_param_description(model, attribute, subject, findable)
-    described = "#{subject} #{attribute.to_s.humanize.downcase}"
+  def self.form_param_description(model, attribute, described, findable)
     association = belongs_to_behind(model, attribute)
     return described unless association
 
@@ -103,7 +155,7 @@ module Fusion::Agent::Conversational
           propose_agent_form(
             Rails.application.routes.url_helpers.public_send(
               "new_#{singular}_path", **agent_tool_url_options, inline: 1,
-              model.model_name.param_key => attributes.compact),
+              model.model_name.param_key => Fusion::Agent::Conversational.form_params_for(model, attributes.compact)),
             description: "the new #{singular.humanize.downcase}",
             proposing: :creation, subject_type: model.name)
           { proposed: "the new #{singular.humanize.downcase} form, pre-filled " \
@@ -125,7 +177,8 @@ module Fusion::Agent::Conversational
           propose_agent_form(
             Rails.application.routes.url_helpers.public_send(
               "edit_#{singular}_path", record, **agent_tool_url_options, inline: 1,
-              record.model_name.param_key => attributes.compact),
+              record.model_name.param_key => Fusion::Agent::Conversational.form_params_for(
+                self.class.agent_tool_model(plural), attributes.compact, changing: true)),
             description: "the change to", proposing: :change, subject: record)
           { proposed: "the edit form for #{agent_tool_record_display(record)}, " \
             "pre-filled with the change for the user to review and submit",

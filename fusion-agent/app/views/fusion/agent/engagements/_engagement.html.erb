@@ -13,7 +13,9 @@
 <div class="max-w-3xl mx-auto">
   <div class="flex flex-col lg:h-[calc(100vh-10rem)] min-h-0" data-controller="conversation">
     <%= render(**engagement.engager.conversation_partial(engagement)) %>
-    <%= tag.div id: dom_id(engagement, :change_proposals), class: "shrink-0 space-y-3" do %>
+    <%# A form taller than the pane scrolls in its share of it. Left to its full height
+        it takes the conversation's room and pushes the reply form off the page. %>
+    <%= tag.div id: dom_id(engagement, :change_proposals), class: "shrink-0 max-h-[70%] overflow-y-auto space-y-3" do %>
       <%# A form still awaiting the user re-renders on a fresh load; new ones arrive by broadcast. %>
       <%= render engagement.change_proposals.order(:created_at).select(&:live?) %>
     <% end %>
