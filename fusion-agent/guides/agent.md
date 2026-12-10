@@ -227,7 +227,7 @@ For `invoices`, the grant gives the agent:
 The agent also fills the fields of one child record, such as an invoice's billing contact, when both of these are true:
 
 * `permit:` names the child's fields, such as `billing_contact_attributes: [ :name, :email_address ]`.
-* The invoice's form is [your own](../../guides/source/auto_controller.md#replacing-a-partial). Fusion's form does not render the fields of a child, so the agent is not offered them.
+* The invoice has a `_form` partial of [your own](../../guides/source/auto_controller.md#replacing-a-partial) that renders those fields. Fusion's form does not render the fields of a child, so the agent is not offered them.
 
 `edit_invoice` fills the child's fields only when the model declares the child with `accepts_nested_attributes_for :billing_contact, update_only: true`. When the agent passes `billing_contact_id` as well, the form shows the contact with that id and ignores the child's fields. The agent does not fill a list of children, such as `line_items_attributes`.
 

@@ -43,9 +43,14 @@ export default class extends Controller {
     if (event.target !== this.frameTarget) return
 
     const marker = this.frameTarget.querySelector("[data-created-display], [data-updated-display]")
-    // The form has loaded, or come back with its errors. The card was one line tall
-    // when it connected, so only now can the region show the form itself.
-    if (!marker) return this.#scrollIntoRegion()
+    // The form has loaded. The card was one line tall when it connected, so only now
+    // can the region show the form itself. Only the newest form moves the region: on a
+    // page with several waiting, their forms load in any order, and an older one that
+    // loaded last would take the region back to itself.
+    if (!marker) {
+      if (this.element === this.element.parentElement.lastElementChild) this.#scrollIntoRegion()
+      return
+    }
 
     this.#resolve("applied", marker.dataset.createdId ?? "")
   }

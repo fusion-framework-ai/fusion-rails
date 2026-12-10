@@ -133,6 +133,12 @@ class Fusion::Agent::RecordToolsTest < ActiveSupport::TestCase
     assert_equal %i[ user_email_address ], Fusion::Agent::Conversational.nested_form_fields(Membership, permits).map(&:param)
   end
 
+  test "a nested field that permit: names twice is offered once" do
+    permits = [ { user_attributes: [ :email_address ] }, { user_attributes: [ :email_address ] } ]
+
+    assert_equal %i[ user_email_address ], Fusion::Agent::Conversational.nested_form_fields(Membership, permits).map(&:param)
+  end
+
   test "the nested fields join the tool's params, and reach the form under the child's key" do
     form = form_contract(permitting: [ :name ], nested: [ { user_attributes: [ :email_address ] } ])
     specs = Fusion::Agent::Conversational.form_param_specs_for(Membership, "memberships", controller: form)

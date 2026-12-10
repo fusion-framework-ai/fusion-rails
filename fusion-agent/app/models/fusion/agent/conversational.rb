@@ -115,7 +115,7 @@ module Fusion::Agent::Conversational
       end
     end
 
-    fields.group_by(&:param).values.select(&:one?).flatten
+    fields.uniq.group_by(&:param).values.select(&:one?).flatten
   end
 
   def self.form_param_spec(model, attribute, described, findable)
