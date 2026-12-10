@@ -101,6 +101,20 @@ class AutoController
         permit.to_a.grep(Hash)
       end
 
+      # Whether the form is the application's own: a _form or _form_panel partial, or an
+      # inline_new or inline_edit page, in its views. Fusion's form renders the
+      # attributes and no child's fields, so only the application's form can show the
+      # nested attributes that permit: names.
+      def form_replaced?
+        lookup = ActionView::LookupContext.new(view_paths)
+        prefixes = new.send(:_prefixes)
+
+        { "form" => true, "form_panel" => true, "inline_new" => false, "inline_edit" => false }.any? do |name, partial|
+          template = lookup.find_all(name, prefixes, partial).first
+          template && !template.identifier.start_with?(FusionRails::Railtie::APP_PATH)
+        end
+      end
+
       # The columns the index table shows — the resource's own display curation.
       def table_attributes
         key_attributes.present? ? key_attributes : permitted_attributes
