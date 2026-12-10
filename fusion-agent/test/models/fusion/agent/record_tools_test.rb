@@ -79,8 +79,10 @@ class Fusion::Agent::RecordToolsTest < ActiveSupport::TestCase
     self.table_name = "people"
     belongs_to :user, optional: true
     belongs_to :owner, class_name: "User", foreign_key: :user_id, optional: true
+    belongs_to :user_workspace, class_name: "Workspace", foreign_key: :user_id, optional: true
     accepts_nested_attributes_for :user
     accepts_nested_attributes_for :owner, update_only: true
+    accepts_nested_attributes_for :user_workspace
   end
 
   class Team < ApplicationRecord
@@ -123,6 +125,12 @@ class Fusion::Agent::RecordToolsTest < ActiveSupport::TestCase
 
     assert_empty Fusion::Agent::Conversational.nested_form_fields(Membership, permits),
       "user is an association, but only user_attributes writes it, and nothing accepts nested attributes for a workspace"
+  end
+
+  test "two nested fields with one flat name are both left out" do
+    permits = [ { user_attributes: [ :workspace_name, :email_address ] }, { user_workspace_attributes: [ :name ] } ]
+
+    assert_equal %i[ user_email_address ], Fusion::Agent::Conversational.nested_form_fields(Membership, permits).map(&:param)
   end
 
   test "the nested fields join the tool's params, and reach the form under the child's key" do
@@ -210,7 +218,7 @@ class Fusion::Agent::RecordToolsTest < ActiveSupport::TestCase
     # The harness has no auto controllers, so this stands in for the model's own:
     # all the proposal tools read of it is what its form permits and whose form it is.
     FormContract = Struct.new(:permitted_attributes, :nested_attributes, :form_replaced) do
-      def form_replaced? = form_replaced
+      def form_replaced?(_action) = form_replaced
     end
 
     def form_contract(permitting:, nested:, form_replaced: true)

@@ -89,7 +89,7 @@ module Fusion::Agent::Conversational
   # fields, so a value the agent filled would be lost on saving after the agent said
   # it was filled.
   def self.nested_form_fields_for(model, controller, changing: false)
-    return [] unless controller&.form_replaced?
+    return [] unless controller&.form_replaced?(changing ? :edit : :new)
 
     nested_form_fields(model, controller.nested_attributes, changing: changing)
   end
@@ -98,8 +98,10 @@ module Fusion::Agent::Conversational
   # permits the keys of a JSON column. Only a single child: flat params cannot hold a
   # list of children. In a change, only a child its parent updates in place: Rails
   # replaces any other when the edit form loads, before the user has agreed to anything.
+  # Two fields whose flat names are the same are both left out, since one param cannot
+  # fill both: billing's contact_name and billing_contact's name.
   def self.nested_form_fields(model, nested_permits, changing: false)
-    nested_permits.flat_map(&:to_a).flat_map do |key, attributes|
+    fields = nested_permits.flat_map(&:to_a).flat_map do |key, attributes|
       association = model.reflect_on_association(key.to_s.delete_suffix("_attributes")) if key.to_s.end_with?("_attributes")
       accepted = association && model.nested_attributes_options[association.name]
       offered = accepted && !association.collection? && !association.polymorphic? &&
@@ -112,6 +114,8 @@ module Fusion::Agent::Conversational
         []
       end
     end
+
+    fields.group_by(&:param).values.select(&:one?).flatten
   end
 
   def self.form_param_spec(model, attribute, described, findable)

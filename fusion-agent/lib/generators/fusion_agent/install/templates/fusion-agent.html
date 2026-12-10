@@ -88,7 +88,9 @@ export default class extends Controller {
     if (event.target !== this.frameTarget) return
 
     const marker = this.frameTarget.querySelector("[data-created-display], [data-updated-display]")
-    if (!marker) return
+    // The form has loaded, or come back with its errors. The card was one line tall
+    // when it connected, so only now can the region show the form itself.
+    if (!marker) return this.#scrollIntoRegion()
 
     this.#resolve("applied", marker.dataset.createdId ?? "")
   }
