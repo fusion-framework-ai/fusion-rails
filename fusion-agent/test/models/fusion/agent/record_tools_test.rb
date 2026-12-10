@@ -73,6 +73,111 @@ class Fusion::Agent::RecordToolsTest < ActiveSupport::TestCase
     end
   end
 
+  # A form that writes a child through accepts_nested_attributes_for, as a request's
+  # form writes the contact it names.
+  class Membership < ApplicationRecord
+    self.table_name = "people"
+    belongs_to :user, optional: true
+    belongs_to :owner, class_name: "User", foreign_key: :user_id, optional: true
+    belongs_to :user_workspace, class_name: "Workspace", foreign_key: :user_id, optional: true
+    accepts_nested_attributes_for :user
+    accepts_nested_attributes_for :owner, update_only: true
+    accepts_nested_attributes_for :user_workspace
+  end
+
+  class Team < ApplicationRecord
+    self.table_name = "users"
+    has_many :members, class_name: "Person", foreign_key: :user_id
+    accepts_nested_attributes_for :members
+  end
+
+  test "a proposal tool offers the fields of a single nested child under flat names" do
+    fields = Fusion::Agent::Conversational.nested_form_fields(Membership,
+      [ { user_attributes: [ :id, :email_address, :workspace_id, :_destroy ] } ])
+
+    assert_equal %i[ user_email_address user_workspace_id ], fields.map(&:param)
+    assert_equal [ :user_attributes ], fields.map(&:nested_key).uniq
+    assert_equal User, fields.first.association.klass
+  end
+
+  test "a list of children is not offered, since flat params cannot hold one" do
+    assert_empty Fusion::Agent::Conversational.nested_form_fields(Team, [ { members_attributes: [ :name ] } ])
+  end
+
+  test "a change offers only a child its parent updates in place" do
+    permits = [ { user_attributes: [ :email_address ] }, { owner_attributes: [ :email_address ] } ]
+
+    assert_equal %i[ owner_email_address ],
+      Fusion::Agent::Conversational.nested_form_fields(Membership, permits, changing: true).map(&:param)
+    assert_equal %i[ user_email_address owner_email_address ],
+      Fusion::Agent::Conversational.nested_form_fields(Membership, permits).map(&:param)
+  end
+
+  test "nested attributes named as strings are offered as those named as symbols are" do
+    fields = Fusion::Agent::Conversational.nested_form_fields(Membership, [ { user_attributes: %w[ email_address ] } ])
+
+    assert_equal %i[ user_email_address ], fields.map(&:param)
+    assert_equal :email_address, fields.sole.attribute
+  end
+
+  test "a hash in permit: that names no nested child is not offered" do
+    permits = [ { user: [ :email_address ] }, { workspace_attributes: [ :name ] } ]
+
+    assert_empty Fusion::Agent::Conversational.nested_form_fields(Membership, permits),
+      "user is an association, but only user_attributes writes it, and nothing accepts nested attributes for a workspace"
+  end
+
+  test "two nested fields with one flat name are both left out" do
+    permits = [ { user_attributes: [ :workspace_name, :email_address ] }, { user_workspace_attributes: [ :name ] } ]
+
+    assert_equal %i[ user_email_address ], Fusion::Agent::Conversational.nested_form_fields(Membership, permits).map(&:param)
+  end
+
+  test "a nested field that permit: names twice is offered once" do
+    permits = [ { user_attributes: [ :email_address ] }, { user_attributes: [ :email_address ] } ]
+
+    assert_equal %i[ user_email_address ], Fusion::Agent::Conversational.nested_form_fields(Membership, permits).map(&:param)
+  end
+
+  test "the nested fields join the tool's params, and reach the form under the child's key" do
+    form = form_contract(permitting: [ :name ], nested: [ { user_attributes: [ :email_address ] } ])
+    specs = Fusion::Agent::Conversational.form_param_specs_for(Membership, "memberships", controller: form)
+    params = Fusion::Agent::Conversational.form_params_for(Membership,
+      { name: "Ringo Starr", user_email_address: "ringo@example.com" }, controller: form)
+
+    assert_equal %i[ name user_email_address ], specs.keys
+    assert_equal "The membership's user email address", specs[:user_email_address][:desc]
+    assert_equal({ name: "Ringo Starr", user_attributes: { email_address: "ringo@example.com" } }, params)
+  end
+
+  test "Fusion's own form renders no nested fields, so none are offered for it" do
+    form = form_contract(permitting: [ :name ], nested: [ { user_attributes: [ :email_address ] } ], form_replaced: false)
+    params = Fusion::Agent::Conversational.form_params_for(Membership, { name: "Ringo Starr" }, controller: form)
+
+    assert_equal %i[ name ], Fusion::Agent::Conversational.form_param_specs_for(Membership, "memberships", controller: form).keys
+    assert_equal({ name: "Ringo Starr" }, params)
+  end
+
+  test "an attribute of the resource's own keeps a name it shares with a nested field" do
+    form = form_contract(permitting: [ :user_email_address ], nested: [ { user_attributes: [ :email_address ] } ])
+    params = Fusion::Agent::Conversational.form_params_for(Membership, { user_email_address: "ringo@example.com" }, controller: form)
+
+    assert_equal({ user_email_address: "ringo@example.com" }, params)
+  end
+
+  test "a child chosen by its id takes no nested fields" do
+    form = form_contract(permitting: [ :name, :user_id ], nested: [ { user_attributes: [ :email_address ] } ])
+    specs = Fusion::Agent::Conversational.form_param_specs_for(Membership, "memberships", controller: form)
+    chosen = Fusion::Agent::Conversational.form_params_for(Membership,
+      { user_id: 7, user_email_address: "ringo@example.com" }, controller: form)
+    described = Fusion::Agent::Conversational.form_params_for(Membership,
+      { user_email_address: "ringo@example.com" }, controller: form)
+
+    assert_equal "The membership's user email address. Ignored when user_id is passed", specs[:user_email_address][:desc]
+    assert_equal({ user_id: 7 }, chosen)
+    assert_equal({ user_attributes: { email_address: "ringo@example.com" } }, described)
+  end
+
   # A model defined inside the engager, as Invoice::LineItem is inside Invoice.
   class Roster < ApplicationRecord
     self.table_name = "workspaces"
@@ -114,4 +219,15 @@ class Fusion::Agent::RecordToolsTest < ActiveSupport::TestCase
     end
     assert_match(/class_name: names one model/, error.message)
   end
+
+  private
+    # The harness has no auto controllers, so this stands in for the model's own:
+    # all the proposal tools read of it is what its form permits and whose form it is.
+    FormContract = Struct.new(:permitted_attributes, :nested_attributes, :form_replaced) do
+      def form_replaced?(_action) = form_replaced
+    end
+
+    def form_contract(permitting:, nested:, form_replaced: true)
+      FormContract.new(permitting, nested, form_replaced)
+    end
 end

@@ -33,6 +33,15 @@ class AutoDeclarationTest < ActiveSupport::TestCase
     assert_equal [], IgnoredNotesController.permitted_attributes & [ :notable_id, :notable_type ]
   end
 
+  test "form_replaced? is true where the application has a form partial of its own" do
+    Note.has_auto_controller controller_name: "IgnoredNotesController", sidebar: false
+    Note.has_auto_controller controller_name: "LedgerBooksController", sidebar: false
+
+    assert_not IgnoredNotesController.form_replaced?(:new), "Fusion's own form is not the application's"
+    assert LedgerBooksController.form_replaced?(:new), "test/dummy/app/views/ledger_books/_form.html.erb is the application's"
+    assert LedgerBooksController.form_replaced?(:edit)
+  end
+
   test "a nested controller under a polymorphic parent leaves out the type column too" do
     Note.has_nested_auto_controller Organization
 

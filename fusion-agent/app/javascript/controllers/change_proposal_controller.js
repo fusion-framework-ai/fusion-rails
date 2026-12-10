@@ -22,6 +22,15 @@ export default class extends Controller {
   connect() {
     this.element.addEventListener("turbo:frame-load", this.#confirmationLoaded)
     this.element.addEventListener("click", this.#cancelClicked)
+    this.#scrollIntoRegion()
+  }
+
+  // The proposals region scrolls once its forms outgrow it, and a form is appended
+  // after the others, so one that arrives under a tall form is out of sight. Only the
+  // region moves: scrollIntoView would also move the page under the reader.
+  #scrollIntoRegion() {
+    const region = this.element.parentElement
+    region.scrollTop += this.element.getBoundingClientRect().top - region.getBoundingClientRect().top
   }
 
   // Only our own frame finishing counts. A proposed form contains forms of its own — a
@@ -34,7 +43,14 @@ export default class extends Controller {
     if (event.target !== this.frameTarget) return
 
     const marker = this.frameTarget.querySelector("[data-created-display], [data-updated-display]")
-    if (!marker) return
+    // The form has loaded. The card was one line tall when it connected, so only now
+    // can the region show the form itself. Only the newest form moves the region: on a
+    // page with several waiting, their forms load in any order, and an older one that
+    // loaded last would take the region back to itself.
+    if (!marker) {
+      if (this.element === this.element.parentElement.lastElementChild) this.#scrollIntoRegion()
+      return
+    }
 
     this.#resolve("applied", marker.dataset.createdId ?? "")
   }
