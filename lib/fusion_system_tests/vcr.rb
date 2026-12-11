@@ -31,6 +31,10 @@ VCR.configure do |config|
   config.filter_sensitive_data("<GEMINI_API_KEY>") do |interaction|
     interaction.request.headers["X-Goog-Api-Key"]&.first
   end
+  config.filter_sensitive_data("<ELEVENLABS_API_KEY>") { ENV["ELEVENLABS_API_KEY"] }
+  config.filter_sensitive_data("<ELEVENLABS_API_KEY>") do |interaction|
+    interaction.request.headers["Xi-Api-Key"]&.first
+  end
 
   # A provider's response names the account that made the request: its organization,
   # a cookie for its session and an id its support can trace. None is needed to replay.

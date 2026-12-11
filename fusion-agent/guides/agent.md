@@ -460,6 +460,40 @@ While the agent is working, hide any button that acts on what it is writing, suc
 <% end %>
 ```
 
+### Dictating a Reply
+
+A person can speak a reply instead of typing it. Dictation is off until the application names a transcription model, because each dictation is a request the application pays for. Name the model in `config/initializers/fusion_agent.rb`, and set its provider's key in `config/initializers/ruby_llm.rb`:
+
+```ruby
+# config/initializers/fusion_agent.rb
+Fusion::Agent.dictation_model = "scribe_v2"
+```
+
+```ruby
+# config/initializers/ruby_llm.rb
+config.elevenlabs_api_key = ENV.fetch("ELEVENLABS_API_KEY", nil)
+```
+
+`scribe_v2` is ElevenLabs' model. Any transcription model in RubyLLM's catalogue works, with its own provider's key.
+
+The reply form then has a microphone button. The person holds the button, or holds the Space bar, and speaks. When they let go, the recording is transcribed and the text is put in the reply form at the caret. Nothing is sent: the person reads the text, corrects it and sends it as they would a typed reply.
+
+The Space bar keeps its other uses:
+
+* In the reply form, a tap types a space. Only holding the key starts a recording.
+* In any other field, and on a button or a link, the Space bar does what it did before.
+* Anywhere else on the page, pressing the Space bar starts a recording at once.
+
+The browser asks for the microphone the first time. A page must be served over HTTPS, or from `localhost`, for the browser to allow it; where the browser cannot record, the reply form shows no microphone. The recording is not kept, and a recording larger than 10 MB is refused.
+
+Whoever may reply to the conversation may dictate into it. A dictation stores one usage row, with the seconds of audio and their price, owned by the conversation's cost center. It belongs to no engagement, so `Fusion::Agent::Engagement.spend_for` leaves it out. Read it from RubyLLM's usage rows:
+
+```ruby
+RubyLLM::ActiveRecord::Usage.where(owner: workspace, operation: "transcription").sum(:total_cost)
+```
+
+To test a page that dictates, see [Scripting a Dictation](../../guides/source/testing.md#scripting-a-dictation).
+
 ### Concluding a Conversation
 
 A conversation ends when a party concludes it. `conclude!(summary: nil)` records a `Fusion::Agent::Engagement::Conclusion`, and `concluded?` is then true. An agent that declares `expects_turns` is concluded two replies after that number: `expects_turns 5` concludes after reply 7. A concluded conversation shows no reply form. `reply_to_agent!` removes the conclusion, and the conversation goes on.

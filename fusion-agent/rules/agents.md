@@ -85,6 +85,18 @@ Expose a method of the engager with `uses_auto_tool`, a description and its para
 
 Give a record a conversation with `include Fusion::Agent::Conversational` and `converses_with`. For the signed-in user's assistant, run `bin/rails generate fusion_agent:session_chat`. Do not build a chat. (`agent.md › Adding a General Conversation`, `› Attaching a Conversation to a Record`)
 
+## Dictation is a setting
+
+To let a person speak a reply, set `Fusion::Agent.dictation_model` and the provider's key. The reply form then records, transcribes and fills itself. Do not build a recorder, and do not call a transcription provider yourself. (`agent.md › Dictating a Reply`)
+
+```ruby
+# Good: config/initializers/fusion_agent.rb
+Fusion::Agent.dictation_model = "scribe_v2"
+
+# BAD, DO NOT DO THIS
+text = RubyLLM.transcribe(params[:audio]).text
+```
+
 ## Spend is already kept
 
 Every provider request stores its tokens and price. Read them with `Fusion::Agent::Engagement.spend_for`. Do not count tokens yourself. (`agent.md › Spend`)

@@ -27,6 +27,19 @@ module Fusion::Agent::EngagementsHelper
     when :polishing   then "Polishing the English…"
     end
   end
+
+  def reply_placeholder(dictation:)
+    keys = [ "Enter to send", "Shift+Enter for a new line", ("hold Space to dictate" if dictation) ]
+    "Write a reply…  (#{keys.compact.join(", ")})"
+  end
+
+  # Space is held anywhere on the page, and a key let go in another window never
+  # reaches this one, so the window losing focus ends the recording too.
+  def dictation_data
+    { controller: "dictation",
+      action: "keydown.space@document->dictation#holdSpace keyup.space@document->dictation#stop " \
+              "blur@window->dictation#stop" }
+  end
 end
 
 module Fusion::Agent::MessagesHelper
@@ -210,6 +223,172 @@ export default class extends Controller {
   }
 }
 
+import { Controller } from "@hotwired/stimulus"
+
+const FOCUSABLE = "input, textarea, select, button, a[href], summary"
+
+// Dictates into the reply form while Space or the microphone button is held. The
+// server's text arrives as an appended element, so it is read as a target connecting.
+export default class extends Controller {
+  static targets = ["input", "microphone", "form", "audio", "status", "spinner", "transcript", "failure"]
+
+  // Shown only where it works: a browser cannot record on a page not served over
+  // HTTPS, and nothing answers a press before this has loaded.
+  connect() {
+    this.microphoneTarget.classList.toggle("invisible", !this.canRecord)
+  }
+
+  // Ending the tracks stops the recorder, which then finds the form gone and uploads nothing.
+  disconnect() {
+    this.held = false
+    this.stream?.getTracks().forEach(track => track.stop())
+  }
+
+  // In the reply form a tap of Space is a space, so only a held key dictates: the
+  // browser repeats a held key, and the first repeat starts the recording.
+  holdSpace(event) {
+    if (!this.ready || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return
+
+    if (event.target === this.inputTarget) {
+      if (event.repeat) {
+        event.preventDefault()
+        // Once for each press: a refused microphone must not start again on every repeat.
+        if (!this.spaceHeld) {
+          this.spaceHeld = true
+          this.removeTypedSpace()
+          this.start()
+        }
+      }
+    } else if (!event.target.isContentEditable && !event.target.matches(FOCUSABLE)) {
+      event.preventDefault()
+      if (!event.repeat) this.start()
+    }
+  }
+
+  // The other mouse buttons open a menu, and the button is then never let go.
+  press(event) {
+    if (event.button === 0) this.start()
+  }
+
+  async start() {
+    if (this.held || !this.ready) return
+
+    this.held = true
+    this.show("")
+    try {
+      this.stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    } catch {
+      this.held = false
+      this.show("Allow the microphone to dictate.", { failed: true })
+      return
+    }
+
+    // Let go while the browser was still asking for the microphone.
+    if (this.held) {
+      this.record()
+    } else {
+      this.release()
+    }
+  }
+
+  stop() {
+    this.spaceHeld = false
+    if (!this.held) return
+
+    this.held = false
+    if (this.recorder) this.recorder.stop()
+  }
+
+  submitted(event) {
+    this.uploading = false
+    this.formTarget.reset()
+    if (!event.detail.success) this.show("That could not be transcribed. Try again.", { failed: true })
+  }
+
+  transcriptTargetConnected(element) {
+    this.show("")
+    this.insert(element.textContent.trim())
+    element.remove()
+  }
+
+  failureTargetConnected(element) {
+    this.show(element.textContent, { failed: true })
+    element.remove()
+  }
+
+  // The tap that began the hold typed one space before the key repeated.
+  removeTypedSpace() {
+    const input = this.inputTarget
+    const caret = input.selectionStart
+    if (input.value[caret - 1] === " ") input.setRangeText("", caret - 1, caret, "end")
+  }
+
+  record() {
+    const recorder = this.recorder = new MediaRecorder(this.stream)
+    const chunks = []
+    recorder.addEventListener("dataavailable", event => chunks.push(event.data))
+    // The person speaks when this shows, so it waits for the recorder to be running.
+    recorder.addEventListener("start", () => {
+      this.show("Listening…")
+      this.microphoneTarget.classList.add("working-pulse", "text-primary")
+    })
+    recorder.addEventListener("stop", () => {
+      this.release()
+      if (this.element.isConnected) this.upload(new Blob(chunks, { type: recorder.mimeType }))
+    })
+    recorder.start()
+  }
+
+  release() {
+    this.stream?.getTracks().forEach(track => track.stop())
+    this.stream = this.recorder = null
+    if (this.hasMicrophoneTarget) this.microphoneTarget.classList.remove("working-pulse", "text-primary")
+  }
+
+  upload(recording) {
+    if (recording.size === 0) {
+      this.show("")
+      return
+    }
+
+    // "audio/webm;codecs=opus" in Chrome and "audio/mp4" in Safari.
+    const type = recording.type.split(";")[0]
+    const files = new DataTransfer()
+    files.items.add(new File([recording], `dictation.${type.split("/")[1]}`, { type }))
+    this.audioTarget.files = files.files
+    this.uploading = true
+    this.show("Transcribing…", { working: true })
+    this.formTarget.requestSubmit()
+  }
+
+  insert(text) {
+    const input = this.inputTarget
+    if (text) {
+      const before = input.value.slice(0, input.selectionStart)
+      const gap = before && !/\s$/.test(before) ? " " : ""
+      input.setRangeText(gap + text, input.selectionStart, input.selectionEnd, "end")
+    }
+    input.focus()
+  }
+
+  get canRecord() {
+    return Boolean(navigator.mediaDevices?.getUserMedia && window.MediaRecorder)
+  }
+
+  // Not while the reply form is closed or hidden, and not while a recording is on
+  // its way: submitting the next one would cancel the answer to the first.
+  get ready() {
+    const input = this.inputTarget
+    return this.canRecord && !this.uploading && !input.disabled && input.offsetParent !== null
+  }
+
+  show(message, { working = false, failed = false } = {}) {
+    this.statusTarget.textContent = message
+    this.statusTarget.classList.toggle("text-error", failed)
+    this.spinnerTarget.classList.toggle("hidden", !working)
+  }
+}
+
 <%# A proposed record: the resource's own new/edit form, pre-filled through its permit
     filter, loaded into the chat. Live, the user reviews, adjusts, and decides with
     the form's own buttons — the change-proposal controller gives them their
@@ -244,25 +423,57 @@ export default class extends Controller {
     one only buries the first, so the way past a failure is Try again, not typing more —
     this is the fresh-load half of that, the controller the broadcast half. %>
 <% broken = engagement.failed_turn.present? %>
-<%= form_with url: fusion_agent_engagement_messages_path(engagement), method: :post, class: "mt-3 shrink-0",
-      data: { conversation_target: "form", action: "turbo:submit-end->conversation#clear" } do |form| %>
-  <div class="rounded-field border border-base-300 bg-base-100 p-2 shadow-sm focus-within:border-base-content/30 transition-colors">
-    <%= form.text_area :content, rows: 3, placeholder: "Write a reply…  (Enter to send, Shift+Enter for a new line)",
-          autocomplete: "off", disabled: broken,
-          data: { conversation_target: "input", action: "keydown.enter->conversation#submitOnEnter" },
-          class: "textarea w-full resize-none border-0 bg-transparent focus:outline-none min-h-0 p-1 disabled:bg-transparent" %>
-    <div class="flex items-center justify-between gap-2 px-1 pt-1">
-      <%# Which model is answering, said and not asked. It was a picker over the whole
-          registry, which is every model the provider lists rather than every model this
-          app can run — hundreds of them, most unusable, and choosing one of those broke
-          the conversation it was chosen in. Nobody was asking to switch model mid-conversation. %>
-      <span class="text-xs text-base-content/50 px-1">
-        <%= engagement.model&.name || engagement.model_id || Fusion::Agent.default_model %>
-      </span>
-      <%= button "Send", variant: :primary, size: :sm, type: "submit", disabled: broken,
-            data: { conversation_target: "send" } %>
+<% dictation = Fusion::Agent.dictation_model.present? %>
+<%= tag.div class: "shrink-0", data: (dictation_data if dictation) do %>
+  <%= form_with url: fusion_agent_engagement_messages_path(engagement), method: :post, class: "mt-3",
+        data: { conversation_target: "form", action: "turbo:submit-end->conversation#clear" } do |form| %>
+    <div class="group rounded-field border border-base-300 bg-base-100 p-2 shadow-sm focus-within:border-base-content/30 transition-colors">
+      <%= form.text_area :content, rows: 3, placeholder: reply_placeholder(dictation: dictation),
+            autocomplete: "off", disabled: broken,
+            data: { conversation_target: "input", dictation_target: ("input" if dictation),
+                    action: "keydown.enter->conversation#submitOnEnter" },
+            class: "textarea w-full resize-none border-0 bg-transparent focus:outline-none min-h-0 p-1 disabled:bg-transparent" %>
+      <div class="flex items-center justify-between gap-2 px-1 pt-1">
+        <%# Which model is answering, said and not asked. It was a picker over the whole
+            registry, which is every model the provider lists rather than every model this
+            app can run — hundreds of them, most unusable, and choosing one of those broke
+            the conversation it was chosen in. Nobody was asking to switch model mid-conversation. %>
+        <span class="text-xs text-base-content/50 px-1">
+          <%= engagement.model&.name || engagement.model_id || Fusion::Agent.default_model %>
+        </span>
+        <div class="flex items-center gap-2">
+          <% if dictation %>
+            <span class="flex items-center gap-1 text-xs text-base-content/60" role="status">
+              <span class="loading loading-spinner loading-xs working-overlay hidden" data-dictation-target="spinner"></span>
+              <span data-dictation-target="status"></span>
+            </span>
+            <%# Hidden until the dictation controller finds that this browser can record.
+                Dimmed by the reply's own closed state, which the conversation controller
+                sets and lifts without a reload. %>
+            <span class="invisible inline-flex group-has-[textarea:disabled]:pointer-events-none group-has-[textarea:disabled]:opacity-40"
+                  data-dictation-target="microphone">
+              <%= button variant: :ghost, size: :sm, title: "Hold to dictate, or hold Space",
+                    aria: { label: "Dictate" },
+                    data: { action: "pointerdown->dictation#press pointerup->dictation#stop " \
+                                    "pointerleave->dictation#stop pointercancel->dictation#stop" } do %>
+                <%= icon "microphone", size: :sm %>
+              <% end %>
+            </span>
+          <% end %>
+          <%= button "Send", variant: :primary, size: :sm, type: "submit", disabled: broken,
+                data: { conversation_target: "send" } %>
+        </div>
+      </div>
     </div>
-  </div>
+  <% end %>
+  <% if dictation %>
+    <%# A form cannot hold a form, so the recording has its own beside the reply's. %>
+    <%= form_with url: fusion_agent_engagement_dictations_path(engagement), multipart: true, html: { hidden: true },
+          data: { dictation_target: "form", action: "turbo:submit-end->dictation#submitted" } do |form| %>
+      <%= form.file_field :audio, data: { dictation_target: "audio" } %>
+    <% end %>
+    <%= tag.div id: dom_id(engagement, :dictations), hidden: true %>
+  <% end %>
 <% end %>
 
 <%# locals: (engagement:) %>
