@@ -48,6 +48,7 @@ RubyLLM.configure do |config|
   config.anthropic_api_key = ENV.fetch("ANTHROPIC_API_KEY", "test")
   config.openai_api_key = ENV.fetch("OPENAI_API_KEY", "test")
   config.gemini_api_key = ENV.fetch("GEMINI_API_KEY", "test")
+  config.elevenlabs_api_key = ENV.fetch("ELEVENLABS_API_KEY", "test")
 end
 
 Rails.application.initialize!

@@ -8,6 +8,7 @@ class AuthorizableContractTest < ActiveSupport::TestCase
   test "every agent controller brings its own asking" do
     [ Fusion::Agent::EngagementsController,
       Fusion::Agent::Engagement::MessagesController,
+      Fusion::Agent::Engagement::DictationsController,
       Fusion::Agent::Engagement::FailureRetriesController ].each do |controller|
       assert_includes controller.ancestors, FusionPolicy::Authorizable, controller.name
       assert controller.method_defined?(:authorize!, true), controller.name

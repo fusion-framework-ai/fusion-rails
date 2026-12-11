@@ -16,4 +16,17 @@ module Fusion::Agent::EngagementsHelper
     when :polishing   then "Polishing the English…"
     end
   end
+
+  def reply_placeholder(dictation:)
+    keys = [ "Enter to send", "Shift+Enter for a new line", ("hold Space to dictate" if dictation) ]
+    "Write a reply…  (#{keys.compact.join(", ")})"
+  end
+
+  # Space is held anywhere on the page, and a key let go in another window never
+  # reaches this one, so the window losing focus ends the recording too.
+  def dictation_data
+    { controller: "dictation",
+      action: "keydown.space@document->dictation#holdSpace keyup.space@document->dictation#stop " \
+              "blur@window->dictation#stop" }
+  end
 end

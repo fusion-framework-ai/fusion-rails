@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* A cassette recorded with `fusion_system_tests/vcr` keeps an ElevenLabs key out, as it keeps the other providers' keys out. The key travels in the `Xi-Api-Key` header, which no filter covered.
 * A nested auto controller is defined under its parent's namespace even when the application has a top-level module of the same name. A folder such as `app/controllers/participation_requests/` makes a top-level `ParticipationRequests`, which Ruby also finds when Fusion looks inside `Review` for `Review::ParticipationRequests`. The controller went into the top-level module, and its pages answered with a missing controller.
 * The change log records only what a record's columns hold. An attribute no column holds, such as a name a form sends back, starts every request empty, so it was logged as changed every time the form was saved.
 * `assert_response_success` requests each frame the page loads after it, such as a tab's rows, and fails on one that does not load, naming the frame and its address. A tab whose rows failed to load passed every test, because the rows load in a request of their own. A workflow test may now fail on such a page, which showed its users an error.
