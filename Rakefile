@@ -7,9 +7,10 @@ Rake::TestTask.new(:test) do |t|
   t.libs << "test"
   t.libs << "lib"
   # test/tmp holds generator output, which includes the test files the generators
-  # install. Those belong to the app being generated, not to this suite. test/dummy
-  # and test/requests are the Rails half, run below.
-  t.test_files = FileList["test/**/*_test.rb"].exclude("test/tmp/**/*", "test/dummy/**/*", "test/requests/**/*")
+  # install. Those belong to the app being generated, not to this suite, and so do
+  # the tests in test/app/overlay. test/dummy and test/requests are the Rails half,
+  # run below.
+  t.test_files = FileList["test/**/*_test.rb"].exclude("test/tmp/**/*", "test/dummy/**/*", "test/requests/**/*", "test/app/**/*")
 end
 
 # Its own process: these boot the dummy Rails application, whose User the
