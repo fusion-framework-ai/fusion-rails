@@ -1,0 +1,3 @@
+<p><%= @author %> mentioned you in a comment on <strong><%= breadcrumb_label(@mention.commentable) %></strong>:</p>
+<blockquote><%= @comment.plain_text_body.truncate(300) %></blockquote>
+<p><%= link_to "Read the comment", commented_record_url(@comment) %></p>

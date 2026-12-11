@@ -43,6 +43,41 @@ class CommentTest < ActiveSupport::TestCase
     assert_not Comment.new(user: users(:one), commentable: users(:two), body: " ").valid?
   end
 
+  test "Markdown, as an agent or an API client writes it, is stored as HTML" do
+    comment = Comment.create!(user: users(:one), commentable: users(:two), body: "**Agreed.** Send it.")
+
+    assert_includes comment.body.to_s, "<strong>Agreed.</strong>"
+    assert_equal "Agreed. Send it.", comment.plain_text_body
+  end
+
+  test "HTML, as the editor writes it, is stored as it is" do
+    comment = Comment.create!(user: users(:one), commentable: users(:two), body: "<p>Sent *today*.</p>")
+
+    assert_equal "Sent *today*.", comment.plain_text_body
+  end
+
+  test "the text-only copy follows an edit" do
+    @comment.update!(body: "<p>Changed my mind.</p>")
+
+    assert_equal "Changed my mind.", @comment.reload.plain_text_body
+    assert_equal [ @comment ], Comment.where("plain_text_body LIKE ?", "%my mind%")
+  end
+
+  test "a comment carries a file, up to the size limit" do
+    file = ActiveStorage::Blob.create_and_upload!(io: StringIO.new("Total,100\n"), filename: "totals.csv", content_type: "text/csv")
+    body = "<p>The totals.</p>#{ActionText::Attachment.from_attachable(file).to_html}"
+
+    comment = Comment.create!(user: users(:one), commentable: users(:two), body: body)
+    assert_equal [ file ], comment.files
+    assert_includes ApplicationController.render(comment), "totals.csv"
+
+    limit = Rails.configuration.fusion_comment.max_attachment_size
+    Rails.configuration.fusion_comment.max_attachment_size = 5
+    assert_not Comment.new(user: users(:one), commentable: users(:two), body: body).valid?
+  ensure
+    Rails.configuration.fusion_comment.max_attachment_size = limit if limit
+  end
+
   test "only the author edits a comment, and the author or an admin deletes it" do
     assert @comment.editable_by?(users(:one))
     assert_not @comment.editable_by?(users(:two))

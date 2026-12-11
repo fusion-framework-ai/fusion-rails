@@ -20,6 +20,10 @@ module FusionRails
     config.fusion_user.enable_google_sign_in = true
     config.fusion_user.allowed_sign_up_email_domains = []
 
+    # The largest file a comment may carry (the fusion_comment generator).
+    config.fusion_comment = ActiveSupport::OrderedOptions.new
+    config.fusion_comment.max_attachment_size = 25 * 1024 * 1024
+
     initializer "fusion_rails.deprecator" do |app|
       app.deprecators[:fusion_rails] = FusionRails.deprecator
     end

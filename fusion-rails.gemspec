@@ -59,4 +59,6 @@ Gem::Specification.new do |spec|
   spec.add_development_dependency "sqlite3"
   spec.add_development_dependency "bcrypt"
   spec.add_development_dependency "turbo-rails"
+  # The comment editor. The fusion_comment generator adds it to an application.
+  spec.add_development_dependency "lexxy", "~> 1.0"
 end

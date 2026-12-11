@@ -1,0 +1,6 @@
+<%# locals: (record:) %>
+<%# Filtered on the server: only the users who can see the record are offered, and
+    the browser is never sent every user. %>
+<%= content_tag "lexxy-prompt", "", trigger: "@", name: "mention",
+      src: mentions_users_path(on: record.to_sgid(for: "mentions", expires_in: nil).to_s),
+      "remote-filtering": true, "supports-space-in-searches": true, "empty-results": "Nobody by that name can see this" %>

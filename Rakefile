@@ -7,9 +7,10 @@ Rake::TestTask.new(:test) do |t|
   t.libs << "test"
   t.libs << "lib"
   # test/tmp holds generator output, which includes the test files the generators
-  # install. Those belong to the app being generated, not to this suite. test/dummy
-  # and test/requests are the Rails half, run below.
-  t.test_files = FileList["test/**/*_test.rb"].exclude("test/tmp/**/*", "test/dummy/**/*", "test/requests/**/*")
+  # install. Those belong to the app being generated, not to this suite, and so do
+  # the tests in test/app/overlay. test/dummy and test/requests are the Rails half,
+  # run below.
+  t.test_files = FileList["test/**/*_test.rb"].exclude("test/tmp/**/*", "test/dummy/**/*", "test/requests/**/*", "test/app/**/*")
 end
 
 # Its own process: these boot the dummy Rails application, whose User the
@@ -51,10 +52,18 @@ namespace :test do
     run.("bundle", "install", "--quiet")
     run.("bundle", "exec", "rails", "new", app, "-m", File.join(root, "lib/templates/fusion.rb"),
          "--database=#{database}", "--css=tailwind", "--force", "--no-rc")
+    # The app has no model of its own, and comments need a record to be on. test/app/overlay
+    # gives it one, with the system tests of the editor, which HTTP tests cannot reach.
+    run.("bin/rails", "generate", "model", "Invoice", "number:string", "--no-fixture", "--no-test-framework", chdir: app)
+    cp_r File.join(root, "test/app/overlay/."), app
+    comment = File.join(app, "app/models/comment.rb")
+    File.write(comment, File.read(comment).sub(/  # (has_nested_auto_controllers for_parents: )\[.*?\],\n  # /, "  \\1[ Invoice ],\n  "))
+    run.("bin/rails", "db:migrate", chdir: app)
     # A task that follows db:prepare in the same command has to reach the app's own
     # database, not the "postgres" one db:create_solid_schemas connects to on the way.
     run.("bin/rails", "db:prepare", "db:fixtures:load", chdir: app) if database == "postgresql"
     run.("bin/rails", "test", chdir: app)
+    run.("bin/rails", "test:system", chdir: app)
   end
 
   # fusion-agent's own suite, on its own Gemfile in its own directory: the gem's

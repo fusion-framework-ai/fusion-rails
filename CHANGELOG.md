@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+* A comment is written in a rich text editor, [Lexxy](https://github.com/basecamp/lexxy), and its body is Action Text. In the editor, typing `@` offers the active users who can see the record the comment is on, and choosing one mentions them. A mentioned user sees the mention under a bell in the navbar, which counts the unread ones, and gets an email. The bell's See all link opens `/mentions`, the index of the user's mentions, read and unread, newest first. It is an auto controller's index, so it has paging and a search, which finds a mention by the text of its comment or by who made it, and `app/views/mentions/_mention.html.erb` draws each one, with its author and its record as chips where the user can open their pages. The generator runs `fusion_mention` for the chips in an application that has none. A file dropped on the editor is attached to the comment: an image shows in the comment and any other file as a link, up to `config.fusion_comment.max_attachment_size`, which is 25 MB. A body written as Markdown, as an agent or an API client writes it, is stored as the HTML it makes. The comments table keeps a text-only copy of the body in `plain_text_body`, which search and the change log read. `bin/rails generate fusion_comment` adds the `lexxy` gem and the Active Storage and Action Text tables to an application.
+* The JSON of a record gives a rich text attribute as its HTML, where it gave Action Text's own record.
+* `bin/rails fusion_esbuild:install` imports Lexxy from its package in an application that has comments.
 * A cassette recorded with `fusion_system_tests/vcr` keeps an ElevenLabs key out, as it keeps the other providers' keys out. The key travels in the `Xi-Api-Key` header, which no filter covered.
 * A nested auto controller is defined under its parent's namespace even when the application has a top-level module of the same name. A folder such as `app/controllers/participation_requests/` makes a top-level `ParticipationRequests`, which Ruby also finds when Fusion looks inside `Review` for `Review::ParticipationRequests`. The controller went into the top-level module, and its pages answered with a missing controller.
 * The change log records only what a record's columns hold. An attribute no column holds, such as a name a form sends back, starts every request empty, so it was logged as changed every time the form was saved.
@@ -48,6 +51,7 @@
 
 The templates named below are in the fusion-rails gem, under `$(bundle show fusion-rails)/lib/generators/`. Where the application has changed its own copy of a file, merge the gem's changes into it by hand.
 
+* To give an application that has comments the rich text editor, mentions and files, run `bin/rails generate fusion_comment`, then `bin/rails db:migrate`. The generator asks before it replaces a file the application has changed. In `app/models/comment.rb`, take the new file and put the application's `has_nested_auto_controllers` line back. The migration renames the `body` column of `comments` to `plain_text_body` and gives each comment its body as rich text, so in the application's own code a query on `comments.body` reads `comments.plain_text_body`, and `comment.body` is rich text. If `app/views/layouts/_navbar.html.erb` has no `<%= render "layouts/theme_picker" %>` line, add `<%= render "mentions/bell" if authenticated? %>` to it where the bell belongs.
 * To take daisyUI 5.8.3, download its two files over the ones in `app/assets/tailwind/vendor/`. They are the files in `auto_controller/templates/tailwind/vendor/`.
 
   ```bash

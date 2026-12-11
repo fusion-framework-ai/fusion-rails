@@ -40,6 +40,12 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
+      # The generated app's system tests run in Chromium, which the app's own
+      # generator downloads. These are the system libraries it needs.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes playwright install-deps chromium
       - run: bundle exec rake test:app
 
   test-app-postgres:
@@ -62,6 +68,12 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           bundler-cache: true
+      # The generated app's system tests run in Chromium, which the app's own
+      # generator downloads. These are the system libraries it needs.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npx --yes playwright install-deps chromium
       - run: bundle exec rake test:app
 
   test-agent:

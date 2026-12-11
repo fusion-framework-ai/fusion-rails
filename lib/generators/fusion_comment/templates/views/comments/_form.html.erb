@@ -1,7 +1,8 @@
 <%= form_with model: Comment.new, url: polymorphic_path([ parent, Comment ]), id: dom_id(parent, :new_comment),
       class: "mt-4" do |form| %>
-  <%= form.text_area :body, rows: 3, required: true, placeholder: "Write a comment…", aria: { label: "Comment" },
-        class: "textarea w-full" %>
+  <%= form.rich_text_area :body, required: true, placeholder: "Write a comment…", aria: { label: "Comment" } do %>
+    <%= render "comments/mention_prompt", record: parent %>
+  <% end %>
   <div class="flex justify-end mt-2">
     <%= form.submit "Comment", class: "btn btn-primary btn-sm" %>
   </div>
