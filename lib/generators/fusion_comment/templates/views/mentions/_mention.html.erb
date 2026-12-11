@@ -1,5 +1,6 @@
 <li>
-  <%= button_to mention_reading_path(mention), class: "flex items-start gap-3 text-left w-full" do %>
+  <%= button_to mention_reading_path(mention), form_class: "w-full",
+        class: "flex items-start gap-3 text-left w-full p-2 rounded-field cursor-pointer hover:bg-base-200" do %>
     <% if mention.mentioner %>
       <%= avatar_for(mention.mentioner, size: 32) %>
     <% end %>

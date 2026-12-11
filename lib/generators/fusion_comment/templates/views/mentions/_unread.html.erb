@@ -20,7 +20,9 @@
       <% end %>
     </div>
     <% if shown.any? %>
-      <ul class="menu menu-sm p-2 w-full"><%= render partial: "mentions/mention", collection: shown %></ul>
+      <%# Not a daisyUI menu: its items are as wide as their text, so a long comment
+          would run out of the box and never be cut short. %>
+      <ul class="p-2"><%= render partial: "mentions/mention", collection: shown %></ul>
     <% else %>
       <p class="py-6 text-center text-sm text-base-content/50 italic">No unread mentions.</p>
     <% end %>
