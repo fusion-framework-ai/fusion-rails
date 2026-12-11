@@ -5,3 +5,4 @@
 RubyLLM.config.anthropic_api_key ||= "test"
 RubyLLM.config.openai_api_key ||= "test"
 RubyLLM.config.gemini_api_key ||= "test"
+RubyLLM.config.elevenlabs_api_key ||= "test"

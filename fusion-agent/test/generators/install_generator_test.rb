@@ -75,7 +75,9 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     run_generator
 
     assert_file "config/initializers/fusion_agent.rb", /Fusion::Agent/
+    assert_file "config/initializers/fusion_agent.rb", /^  # Fusion::Agent\.dictation_model = "scribe_v2"$/
     assert_file "config/initializers/ruby_llm.rb", /RubyLLM\.configure/
+    assert_file "config/initializers/ruby_llm.rb", /config\.elevenlabs_api_key = ENV\.fetch\("ELEVENLABS_API_KEY", nil\)/
   end
 
   test "draws the routes, and only once" do
@@ -104,10 +106,12 @@ class InstallGeneratorTest < Rails::Generators::TestCase
     assert_file "test/test_helper.rb" do |helper|
       assert_match(/require "rails\/test_help"/, helper)
       assert_match(/RubyLLM\.config\.anthropic_api_key/, helper)
+      assert_match(/RubyLLM\.config\.elevenlabs_api_key/, helper)
     end
     assert_file ".env.example" do |env|
       assert_match(/SECRET_KEY_BASE=/, env)
       assert_match(/ANTHROPIC_API_KEY/, env)
+      assert_match(/ELEVENLABS_API_KEY/, env)
     end
     assert_file "app/assets/tailwind/application.css" do |css|
       assert_match(/@import "tailwindcss";/, css)

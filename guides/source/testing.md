@@ -161,6 +161,19 @@ The test fails when the agent asks the model more times than the script has resp
 
 Script the model by default. Record a real exchange with VCR only when the test is about the model's own behavior, such as which tool it chooses, or what it writes in reply to your prompt.
 
+### Scripting a Dictation
+
+To test a page where a person [dictates a reply](../../fusion-agent/guides/agent.md#dictating-a-reply), script the text with `script_dictation`. Whatever is recorded inside the block is transcribed as that text. The upload, the policy check and the reply form run as in production, and the test needs no provider key:
+
+```ruby
+script_dictation("Which invoices has Acme Widgets been issued?") do
+  post fusion_agent_engagement_dictations_path(conversation), params: { audio: file_fixture_upload("question.webm", "audio/webm") }
+end
+assert_includes response.body, "Which invoices has Acme Widgets been issued?"
+```
+
+The test fails when nothing is dictated inside the block.
+
 ## Record HTTP Interactions with VCR
 
 VCR records a real HTTP exchange, such as a model's reply to your prompt, and replays it in later runs. A new application has VCR set up, from `fusion_system_tests/vcr` in `test/test_helper.rb`. Wrap a test that calls a language model provider in `VCR.use_cassette` and name the cassette, as the [system test](#use-system-tests-for-complex-interactions) does.

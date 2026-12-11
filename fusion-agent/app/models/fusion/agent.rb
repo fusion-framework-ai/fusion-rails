@@ -75,6 +75,10 @@ module Fusion::Agent
 
   def self.offered_models = Array(models).presence || [ default_model ]
 
+  # The transcription model a person dictates a reply through, such as "scribe_v2".
+  # Nil offers no dictation: each one is a request the application pays for.
+  mattr_accessor :dictation_model, default: nil
+
   # RubyLLM writes its whole catalogue into the registry table the first time it
   # finds the table empty. Seeding the offered models first prevents that.
   def self.seed_model_registry
@@ -126,6 +130,7 @@ module Fusion::Agent
           # The generic conversation page: any engagement, gated on viewing its engager.
           resources :engagements, only: :show do
             resources :messages, controller: "engagement/messages", only: :create
+            resources :dictations, controller: "engagement/dictations", only: :create
             # Named for what it retries rather than what it produces
             resource :failure_retry, controller: "engagement/failure_retries", only: :create
           end
