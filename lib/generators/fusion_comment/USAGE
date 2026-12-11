@@ -1,15 +1,25 @@
 Description:
-  Installs a Comment model, Commentable concern, view partial, and migration
-  for polymorphic commenting on any model.
+  Installs comments for any model: a Comment written in a rich text editor, where
+  the author can mention a user with @ and attach files. A mentioned user sees the
+  mention in the navbar and gets an email.
 
 What gets created/modified:
-  - app/models/comment.rb                          (Comment ActiveRecord model)
+  - Gemfile                                        (adds lexxy, enables image_processing)
+  - db/migrate                                     (Active Storage and Action Text tables, if missing;
+                                                    comments, mentions, and the move of earlier comments to rich text)
+  - config/importmap.rb, app/javascript/application.js   (loads the Lexxy editor)
+  - app/views/layouts/application.html.erb, auto.html.erb (link Lexxy's stylesheet)
+  - app/assets/stylesheets/lexxy_theme.css         (Lexxy's colors, from the daisyUI theme)
+  - app/models/comment.rb, comment/mentions.rb     (Comment, and who it mentions)
   - app/models/concerns/commentable.rb             (Commentable concern)
-  - app/models/user.rb                             (injects `has_many :comments, dependent: :nullify`)
-  - app/views/comments/_comment.html.erb           (comment partial)
-  - test/models/comment_test.rb                    (model and partial tests)
-  - test/integration/comments_test.rb              (comments page test)
-  - db/migrate/TIMESTAMP_create_comments.rb        (creates comments table)
+  - app/models/mention.rb, user/mentionable.rb     (Mention, and User as something to mention)
+  - app/models/user.rb                             (includes Mentionable, adds `has_many :comments`)
+  - app/controllers/mentions/                      (the users the editor offers, and marking mentions read)
+  - app/mailers/mention_mailer.rb                  (the email a mentioned user gets)
+  - app/views/comments/, mentions/, users/_mention.html.erb
+  - app/views/layouts/_navbar.html.erb             (adds the mentions bell)
+  - config/routes.rb                               (the mention routes)
+  - test/                                          (model, integration and mailer tests)
 
 To add comments to a model, include the concern:
 

@@ -1,0 +1,31 @@
+# For an application whose comments were made before the body became rich text:
+# the text column stays as the text-only copy, and each comment gets its body in
+# Action Text's table. A new application's comments table is already in that shape.
+class MoveCommentBodiesToRichText < ActiveRecord::Migration[<%= ActiveRecord::Migration.current_version %>]
+  class Comment < ActiveRecord::Base
+    self.table_name = "comments"
+  end
+
+  class RichText < ActiveRecord::Base
+    self.table_name = "action_text_rich_texts"
+  end
+
+  def up
+    return unless column_exists?(:comments, :body)
+
+    rename_column :comments, :body, :plain_text_body
+    Comment.reset_column_information
+
+    Comment.where.not(plain_text_body: [ nil, "" ]).find_each do |comment|
+      paragraphs = ERB::Util.html_escape(comment.plain_text_body).split(/\n{2,}/)
+      html = paragraphs.map { |paragraph| "<p>#{paragraph.gsub("\n", "<br>")}</p>" }.join
+      RichText.create!(record_type: "Comment", record_id: comment.id, name: "body", body: html,
+        created_at: comment.created_at, updated_at: comment.updated_at)
+    end
+  end
+
+  def down
+    RichText.where(record_type: "Comment", name: "body").delete_all
+    rename_column :comments, :plain_text_body, :body
+  end
+end

@@ -1,0 +1,16 @@
+<li>
+  <%= button_to mention_reading_path(mention), class: "flex items-start gap-3 text-left w-full" do %>
+    <% if mention.mentioner %>
+      <%= avatar_for(mention.mentioner, size: 32) %>
+    <% end %>
+    <span class="flex-1 min-w-0">
+      <span class="block text-sm">
+        <span class="font-semibold"><%= mention.mentioner&.name || "Deleted user" %></span>
+        mentioned you on
+        <span class="font-semibold"><%= breadcrumb_label(mention.commentable) %></span>
+      </span>
+      <span class="block text-xs text-base-content/60 truncate"><%= mention.source.plain_text_body.truncate(80) %></span>
+      <span class="block text-xs text-base-content/50"><%= relative_time(mention.created_at) %></span>
+    </span>
+  <% end %>
+</li>

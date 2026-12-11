@@ -25,7 +25,7 @@ module Auto
     # reads as a withheld field does, so the record's class is all it gives away.
     def attributes
       table_attributes.index_with do |attribute|
-        withheld_parent_keys.include?(attribute) ? FusionPolicy::ForbiddenField.new : record.public_send(attribute)
+        withheld_parent_keys.include?(attribute) ? FusionPolicy::ForbiddenField.new : plain(record.public_send(attribute))
       end
     end
 
@@ -57,6 +57,12 @@ module Auto
     end
 
     private
+
+    # A rich text attribute reads as the HTML it stores, which is what a client
+    # writes back, and not as Action Text's own record.
+    def plain(value)
+      defined?(ActionText::RichText) && value.is_a?(ActionText::RichText) ? value.body&.to_html.to_s : value
+    end
 
     # The columns of each shown parent the viewer's policy hides from them: its
     # key, and its type for a polymorphic one.

@@ -1,0 +1,5 @@
+<%= @author %> mentioned you in a comment on <%= breadcrumb_label(@mention.commentable) %>:
+
+<%= @comment.plain_text_body.truncate(300) %>
+
+Read the comment: <%= commented_record_url(@comment) %>

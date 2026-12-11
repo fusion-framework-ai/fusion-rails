@@ -1,0 +1,3 @@
+<%# locals: (user: Current.user) %>
+<%= turbo_stream_from user, :mentions %>
+<%= render "mentions/unread", user: user %>

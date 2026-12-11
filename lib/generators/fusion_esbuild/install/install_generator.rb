@@ -53,6 +53,14 @@ module FusionEsbuild
       run "yarn add @hotwired/turbo-rails @hotwired/stimulus"
     end
 
+    # The import map pinned Lexxy from its gem; the bundle takes it from its package.
+    def import_lexxy_from_its_package
+      return unless File.read(File.join(destination_root, "app/javascript/application.js")).include?(%(import "lexxy"))
+
+      gsub_file "app/javascript/application.js", %(import "lexxy"), %(import "@37signals/lexxy")
+      run "yarn add @37signals/lexxy @rails/activestorage"
+    end
+
     # Before Rails' installer, whose first build would otherwise find Fusion's
     # controllers neither written nor able to resolve Stimulus from the gems' folders.
     def install_esbuild

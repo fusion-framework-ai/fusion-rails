@@ -1,7 +1,7 @@
 <%# One comment. Within a record's Comments tab (parent given), its author can edit
     or delete it in place, and an admin can delete it. %>
 <% parent = local_assigns[:parent] %>
-<%= turbo_frame_tag dom_id(comment), class: "flex gap-3 py-3" do %>
+<%= turbo_frame_tag dom_id(comment), class: "flex items-start gap-3 py-3" do %>
   <% if comment.user %>
     <%= avatar_for(comment.user, size: 40) %>
   <% else %>
@@ -34,6 +34,6 @@
         </div>
       <% end %>
     </div>
-    <p class="mt-2 text-sm whitespace-pre-wrap bg-base-100 border border-base-300 inline-block py-2 px-3 rounded-xl rounded-tl-none"><%= comment.body %></p>
+    <div class="mt-2 text-sm bg-base-100 border border-base-300 inline-block max-w-full py-2 px-3 rounded-xl rounded-tl-none"><%= comment.body %></div>
   </div>
 <% end %>

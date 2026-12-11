@@ -1,0 +1,6 @@
+<% @users.each do |user| %>
+  <lexxy-prompt-item search="<%= user.name %>" sgid="<%= user.attachable_sgid %>">
+    <template type="menu"><%= avatar_for(user, size: 24) %> <%= user.name %></template>
+    <template type="editor"><%= render "users/mention", user: user %></template>
+  </lexxy-prompt-item>
+<% end %>

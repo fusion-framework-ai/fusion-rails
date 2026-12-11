@@ -85,6 +85,14 @@ class FusionEsbuildGeneratorTest < Rails::Generators::TestCase
       %(// Entry point for the build script in your package.json\nimport "@hotwired/turbo-rails"\nimport "./controllers"\nimport "./fusion/controllers"\n)
   end
 
+  test "an application with comments takes Lexxy from its package, where the import map pinned its gem" do
+    File.write(File.join(destination_root, "app/javascript/application.js"), %(import "controllers"\nimport "lexxy"\n))
+    run_generator
+
+    assert_includes RecordingGenerator.recorded, "yarn add @37signals/lexxy @rails/activestorage"
+    assert_file "app/javascript/application.js", /^import "@37signals\/lexxy"$/
+  end
+
   test "every build writes Fusion's controllers before esbuild runs" do
     run_generator
 
