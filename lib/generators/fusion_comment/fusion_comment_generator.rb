@@ -23,7 +23,9 @@ class FusionCommentGenerator < Rails::Generators::Base
     gemfile = File.read(File.join(destination_root, "Gemfile"))
     gem "lexxy", "~> 1.0" unless gemfile.include?(%(gem "lexxy"))
     uncomment_lines "Gemfile", /gem "image_processing"/
-    run "bundle install --quiet"
+    # The generator runs inside the bundle as it was, which has no lexxy, and a
+    # command it starts would load that bundle first and stop there.
+    Bundler.with_unbundled_env { run "bundle install --quiet" }
   end
 
   # Not action_text:install, which also adds Trix.
