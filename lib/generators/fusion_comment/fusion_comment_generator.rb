@@ -106,6 +106,12 @@ class FusionCommentGenerator < Rails::Generators::Base
     end
   end
 
+  # The chip a mention shows its author and its record as. An application with an
+  # agent has it already.
+  def install_record_chips
+    rails_command "generate fusion_mention" unless File.exist?(File.join(destination_root, "app/helpers/mentions_helper.rb"))
+  end
+
   def copy_helper
     copy_file "helpers/comments_helper.rb", "app/helpers/comments_helper.rb"
   end
@@ -128,7 +134,7 @@ class FusionCommentGenerator < Rails::Generators::Base
 
   def copy_mention_views
     copy_file "views/users/_mention.html.erb", "app/views/users/_mention.html.erb"
-    %w[ _bell.html.erb _unread.html.erb _mention.html.erb users/index.html.erb ].each do |view|
+    %w[ _bell.html.erb _unread.html.erb _mention.html.erb _summary.html.erb users/index.html.erb ].each do |view|
       copy_file "views/mentions/#{view}", "app/views/mentions/#{view}"
     end
   end

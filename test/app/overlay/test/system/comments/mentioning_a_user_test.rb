@@ -48,4 +48,25 @@ class MentioningAUserTest < ApplicationSystemTestCase
     assert_selector "##{dom_id(@invoice, :comment_list)}", text: "@Jane Doe"
     assert_no_selector "#unread_mentions .badge"
   end
+
+  test "the bell leads to every mention, read ones too, where a search finds one by its comment" do
+    Comment.create!(user: users(:one), commentable: @invoice,
+      body: "<p>The insurance has lapsed, #{ActionText::Attachment.from_attachable(users(:two)).to_html}</p>")
+    Comment.create!(user: users(:one), commentable: @invoice,
+      body: "<p>Paid in full, #{ActionText::Attachment.from_attachable(users(:two)).to_html}</p>")
+    users(:two).mentions.each(&:read)
+    sign_in_as :two
+    visit invoice_url(@invoice)
+
+    find("[aria-label='Mentions']").click
+    click_on "See all"
+    assert_text "Paid in full"
+
+    fill_in "Search mentions...", with: "insurance"
+    assert_no_text "Paid in full"
+    click_on "The insurance has lapsed"
+
+    assert_current_path invoice_path(@invoice), ignore_query: true
+    assert_selector "##{dom_id(@invoice, :comment_list)}", text: "The insurance has lapsed"
+  end
 end

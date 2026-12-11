@@ -46,8 +46,8 @@ class FusionCommentGeneratorTest < Rails::Generators::TestCase
     run_generator
 
     assert_file 'Gemfile', /^gem "lexxy", "~> 1.0"$/, /^gem "image_processing", "~> 1.2"$/
-    assert_equal [ 'bundle install --quiet', 'bin/rails active_storage:install', 'bin/rails action_text:install:migrations' ],
-      RecordingGenerator.recorded
+    assert_equal [ 'bundle install --quiet', 'bin/rails active_storage:install', 'bin/rails action_text:install:migrations',
+      'bin/rails generate fusion_mention' ], RecordingGenerator.recorded
   end
 
   test 'leaves the tables of an application that already has them' do
@@ -55,7 +55,14 @@ class FusionCommentGeneratorTest < Rails::Generators::TestCase
     write 'db/schema.rb', %(create_table "action_text_rich_texts"\n)
     run_generator
 
-    assert_equal [ 'bundle install --quiet' ], RecordingGenerator.recorded
+    assert_equal [ 'bundle install --quiet', 'bin/rails generate fusion_mention' ], RecordingGenerator.recorded
+  end
+
+  test 'leaves the record chips of an application that already has them' do
+    write 'app/helpers/mentions_helper.rb', "module MentionsHelper\nend\n"
+    run_generator
+
+    assert_not_includes RecordingGenerator.recorded, 'bin/rails generate fusion_mention'
   end
 
   test 'an import map application pins Lexxy and imports it' do
@@ -101,7 +108,7 @@ class FusionCommentGeneratorTest < Rails::Generators::TestCase
     %w[ users readings bulk_readings ].each { |name| assert_file "app/controllers/mentions/#{name}_controller.rb" }
     assert_file 'app/mailers/mention_mailer.rb'
     assert_file 'app/helpers/comments_helper.rb'
-    %w[ _bell _unread _mention users/index ].each { |view| assert_file "app/views/mentions/#{view}.html.erb" }
+    %w[ _bell _unread _mention _summary users/index ].each { |view| assert_file "app/views/mentions/#{view}.html.erb" }
     assert_file 'app/views/layouts/_navbar.html.erb',
       /<%= render "mentions\/bell" if authenticated\? %>\n    <%= render "layouts\/theme_picker" %>/
     assert_migration 'db/migrate/create_mentions.rb', /create_table :mentions/

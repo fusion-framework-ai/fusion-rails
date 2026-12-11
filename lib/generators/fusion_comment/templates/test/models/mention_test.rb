@@ -12,7 +12,7 @@ class MentionTest < ActiveSupport::TestCase
       comment = comment_mentioning(@mentioned)
 
       mention = @mentioned.mentions.sole
-      assert_equal comment, mention.source
+      assert_equal comment, mention.comment
       assert_equal @author, mention.mentioner
       assert_not mention.read?
     end

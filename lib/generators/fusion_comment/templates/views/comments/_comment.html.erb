@@ -1,14 +1,17 @@
 <%# One comment. Within a record's Comments tab (parent given), its author can edit
     or delete it in place, and an admin can delete it. %>
 <% parent = local_assigns[:parent] %>
-<%= turbo_frame_tag dom_id(comment), class: "flex items-start gap-3 py-3" do %>
+<%# The reader's own comments are on the right, as in a chat, and everyone else's on
+    the left. Signed out, as when the partial renders outside a request, all are left. %>
+<% own = Current.user.present? && comment.user == Current.user %>
+<%= turbo_frame_tag dom_id(comment), class: class_names("flex items-start gap-3 py-3", "flex-row-reverse": own) do %>
   <% if comment.user %>
     <%= avatar_for(comment.user, size: 40) %>
   <% else %>
     <div class="avatar avatar-placeholder"><div class="bg-neutral text-neutral-content w-8 h-8 rounded-full"><span class="text-xs">?</span></div></div>
   <% end %>
-  <div class="flex-1 min-w-0">
-    <div class="flex items-center gap-2">
+  <div class="<%= class_names("flex-1 min-w-0 flex flex-col", own ? "items-end" : "items-start") %>">
+    <div class="<%= class_names("flex items-center gap-2 w-full", "flex-row-reverse": own) %>">
       <span class="text-sm font-semibold"><%= comment.user&.name || "Deleted user" %></span>
       <% if comment.user.try(:deactivated?) %>
         <span class="text-xs text-base-content/50">(former user)</span>
@@ -21,7 +24,9 @@
       <% editable = parent && Current.user && comment.editable_by?(Current.user) %>
       <% destroyable = parent && Current.user && comment.destroyable_by?(Current.user) %>
       <% if editable || destroyable %>
-        <div class="dropdown dropdown-end ml-auto">
+        <%# The button is taller than the name beside it. The negative margin keeps this
+            row, and so the comment, the height of one whose reader has no menu. %>
+        <div class="<%= class_names("dropdown dropdown-end -my-1", "ml-auto": !own) %>">
           <button type="button" class="btn btn-ghost btn-xs" aria-label="Comment actions"><%= icon "ellipsis-horizontal", size: :xs %></button>
           <ul class="dropdown-content menu bg-base-100 rounded-box shadow z-10 w-32 p-1">
             <% if editable %>
@@ -34,6 +39,6 @@
         </div>
       <% end %>
     </div>
-    <div class="mt-2 text-sm bg-base-100 border border-base-300 inline-block max-w-full py-2 px-3 rounded-xl rounded-tl-none"><%= comment.body %></div>
+    <div class="mt-2 text-sm bg-base-100 border border-base-300 max-w-full py-2 px-3 rounded-xl <%= own ? "rounded-tr-none" : "rounded-tl-none" %>"><%= comment.body %></div>
   </div>
 <% end %>

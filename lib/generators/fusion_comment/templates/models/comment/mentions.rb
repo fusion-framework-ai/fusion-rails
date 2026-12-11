@@ -4,7 +4,7 @@ module Comment::Mentions
   extend ActiveSupport::Concern
 
   included do
-    has_many :mentions, as: :source, dependent: :destroy
+    has_many :mentions, dependent: :destroy
 
     after_save :create_mentions
   end

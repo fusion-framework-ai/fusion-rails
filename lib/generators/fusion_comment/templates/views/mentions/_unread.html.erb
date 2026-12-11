@@ -1,7 +1,7 @@
 <%# Rendered in a broadcast too, outside any request, so the user is passed in as a
     local. No locals: line, because the broadcast adds one of its own, the mention. %>
 <% unread = user.mentions.unread %>
-<% shown = unread.newest_first.includes(:mentioner, source: :commentable).limit(10)
+<% shown = unread.newest_first.includes(:mentioner, comment: [ :commentable, :rich_text_body ]).limit(10)
      .select { |mention| AutoController::Authorizable.viewable?(mention.commentable, user) } %>
 <div id="unread_mentions" class="dropdown dropdown-end">
   <div tabindex="0" role="button" class="btn btn-ghost btn-circle" aria-label="Mentions">
@@ -15,14 +15,21 @@
   <div tabindex="0" class="dropdown-content bg-base-100 border border-base-content/12 rounded-box shadow-lg w-80 mt-2 z-50">
     <div class="flex items-center justify-between px-4 py-3 border-b border-base-content/12">
       <span class="text-sm font-semibold">Mentions</span>
-      <% if unread.any? %>
-        <%= button_to "Mark all read", mentions_bulk_reading_path, class: "link link-hover text-xs" %>
-      <% end %>
+      <span class="flex items-center gap-3">
+        <% if unread.any? %>
+          <%= button_to "Mark all read", mentions_bulk_reading_path, class: "link link-hover text-xs" %>
+        <% end %>
+        <%= link_to "See all", mentions_path, class: "link link-hover text-xs" %>
+      </span>
     </div>
     <% if shown.any? %>
       <%# Not a daisyUI menu: its items are as wide as their text, so a long comment
           would run out of the box and never be cut short. %>
-      <ul class="p-2"><%= render partial: "mentions/mention", collection: shown %></ul>
+      <ul class="p-2">
+        <% shown.each do |mention| %>
+          <li><%= render "mentions/summary", mention: mention %></li>
+        <% end %>
+      </ul>
     <% else %>
       <p class="py-6 text-center text-sm text-base-content/50 italic">No unread mentions.</p>
     <% end %>

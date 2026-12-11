@@ -1,17 +1,18 @@
-<li>
-  <%= button_to mention_reading_path(mention), form_class: "w-full",
-        class: "flex items-start gap-3 text-left w-full p-2 rounded-field cursor-pointer hover:bg-base-200" do %>
-    <% if mention.mentioner %>
-      <%= avatar_for(mention.mentioner, size: 32) %>
+<%# The index of mentions renders this once for each mention. It is cached, so it
+    gives the date: "5 minutes ago" would stay as it was first drawn. %>
+<div class="col-span-full max-w-3xl bg-base-100 border border-base-content/12 rounded-box p-4">
+  <div class="flex flex-wrap items-center gap-2 text-sm">
+    <%= record_chip_or_name(mention.mentioner, missing: "Deleted user") %>
+    <span>mentioned you on</span>
+    <%= record_chip_or_name(mention.commentable) %>
+    <% unless mention.read? %>
+      <span class="badge badge-primary badge-xs ml-auto">Unread</span>
     <% end %>
-    <span class="flex-1 min-w-0">
-      <span class="block text-sm">
-        <span class="font-semibold"><%= mention.mentioner&.name || "Deleted user" %></span>
-        mentioned you on
-        <span class="font-semibold"><%= breadcrumb_label(mention.commentable) %></span>
-      </span>
-      <span class="block text-xs text-base-content/60 truncate"><%= mention.source.plain_text_body.truncate(80) %></span>
-      <span class="block text-xs text-base-content/50"><%= relative_time(mention.created_at) %></span>
-    </span>
+  </div>
+  <%# The index draws its records in a Turbo Frame, and the comment's page is not in it. %>
+  <%= button_to mention_reading_path(mention), form_class: "mt-2", form: { data: { turbo_frame: "_top" } },
+        class: "block w-full text-left p-2 rounded-field cursor-pointer hover:bg-base-200" do %>
+    <span class="block text-sm"><%= mention_excerpt(mention.comment, length: 200) %></span>
+    <span class="block text-xs text-base-content/50 mt-1"><%= l(mention.created_at, format: :short) %></span>
   <% end %>
-</li>
+</div>

@@ -45,7 +45,7 @@ class MentionsTest < ActionDispatch::IntegrationTest
 
     get comments_url
     assert_includes response.body, "mentioned you on"
-    assert_includes response.body, "Over to @#{@mentioned.name}"
+    assert_match %r{Over to <span class="font-semibold text-primary">@#{Regexp.escape(@mentioned.name)}</span>}, response.body
 
     post mention_reading_path(mention)
     assert_redirected_to comment_url(record, tab: :comments, anchor: "comment_#{comment.id}")
@@ -61,6 +61,26 @@ class MentionsTest < ActionDispatch::IntegrationTest
 
     post mention_reading_path(@mentioned.mentions.sole)
     assert_response :not_found
+  end
+
+  test "the mentions page lists a user's mentions newest first, read ones too, and nobody else's" do
+    record = Comment.create!(user: @author, commentable: @record, body: "The first word.")
+    first = Comment.create!(user: @author, commentable: record, body: "<p>Earlier, #{mention_of(@mentioned)}</p>")
+    Comment.create!(user: @author, commentable: record, body: "<p>Later, #{mention_of(@mentioned)}</p>")
+    Comment.create!(user: @author, commentable: record, body: "<p>Not yours, #{mention_of(users(:two))}</p>")
+    earlier = @mentioned.mentions.find_by!(comment: first)
+    earlier.read
+    earlier.update_columns(created_at: 1.day.ago)
+    sign_in_as @mentioned
+
+    get mentions_path
+    assert_response :success
+    assert_operator response.body.index("Later, <span"), :<, response.body.index("Earlier, <span")
+    assert_not_includes response.body, "Not yours"
+
+    get mentions_path(q: "later")
+    assert_includes response.body, "Later, <span"
+    assert_not_includes response.body, "Earlier, <span"
   end
 
   test "mark all read clears every unread mention" do

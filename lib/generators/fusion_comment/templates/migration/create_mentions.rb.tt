@@ -3,14 +3,14 @@ class CreateMentions < ActiveRecord::Migration[<%= ActiveRecord::Migration.curre
     primary_key_type, foreign_key_type = primary_and_foreign_key_types
 
     create_table :mentions, id: primary_key_type do |t|
-      t.references :source, polymorphic: true, null: false, type: foreign_key_type, index: false
+      t.references :comment, null: false, foreign_key: true, type: foreign_key_type, index: false
       t.references :mentioner, foreign_key: { to_table: :users, on_delete: :nullify }, type: foreign_key_type
       t.references :mentionee, null: false, foreign_key: { to_table: :users }, type: foreign_key_type
       t.datetime :read_at
 
       t.timestamps
 
-      t.index [ :source_type, :source_id, :mentionee_id ], unique: true
+      t.index [ :comment_id, :mentionee_id ], unique: true
     end
   end
 

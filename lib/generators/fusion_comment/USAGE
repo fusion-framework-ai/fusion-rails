@@ -16,6 +16,8 @@ What gets created/modified:
   - app/models/user.rb                             (includes Mentionable, adds `has_many :comments`)
   - app/controllers/mentions/                      (the users the editor offers, and marking mentions read)
   - app/mailers/mention_mailer.rb                  (the email a mentioned user gets)
+  - app/helpers/mentions_helper.rb, app/views/mentions/_chip.html.erb
+                                                   (record chips, from `fusion_mention`, unless the application has them)
   - app/views/comments/, mentions/, users/_mention.html.erb
   - app/views/layouts/_navbar.html.erb             (adds the mentions bell)
   - config/routes.rb                               (the mention routes)
