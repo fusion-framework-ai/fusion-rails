@@ -111,6 +111,7 @@ ActiveRecord::Schema.define do
 
   create_table :users, id: :uuid do |t|
     t.string :email_address, null: false
+    t.string :role, null: false, default: "staff"
     t.references :workspace, type: :uuid
     t.timestamps
   end
@@ -172,6 +173,8 @@ end
 class ChatAgent < Fusion::Agent::Base
   has_role "You are the harness's chat agent"
   has_job "answer briefly"
+  uses_auto_tools :find_people, :show_person, :new_person, :edit_person
+  uses_auto_tool :conclude_conversation, "End the conversation once the user has what they came for."
 end
 
 class User < ApplicationRecord
@@ -182,8 +185,10 @@ class User < ApplicationRecord
   belongs_to :workspace, optional: true
   has_many :access_tokens
 
-  def conversation_visible_to?(viewer) = viewer == self
-  def conversation_editable_by?(viewer) = viewer == self
+  # Only staff have the session chat, as in a host whose customers sign in too.
+  def conversation_visible_to?(viewer) = viewer == self && staff?
+  def conversation_editable_by?(viewer) = viewer == self && staff?
+  def staff? = role == "staff"
   def user = self
   def cost_center = workspace
 end

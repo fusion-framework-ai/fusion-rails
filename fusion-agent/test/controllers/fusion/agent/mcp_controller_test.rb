@@ -1,25 +1,15 @@
 require "test_helper"
 
 class Fusion::Agent::McpControllerTest < ActionDispatch::IntegrationTest
-  class PeopleAgent < Fusion::Agent::Base
-    has_role "You are the harness's assistant"
-    uses_auto_tools :find_people, :show_person, :new_person, :edit_person
-    uses_auto_tool :conclude_conversation, "End the conversation."
-  end
-
+  # The setting is the application's, set in its initializer, and off by default.
   setup do
     Fusion::Agent.offer_tools_over_mcp = true
-    User.converses_with PeopleAgent
-    @user = User.create!(email_address: "george@example.com")
-    @token = @user.access_tokens.create!(name: "Claude").token
-    @ringo = Person.create!(name: "Ringo Starr", user: @user)
-    @stranger = Person.create!(name: "Ringo Deathstarr", user: User.create!(email_address: "other@example.com"))
+    @user = users(:barret)
+    @token = user_access_tokens(:barrets_claude).token
+    @ringo = people(:ringo)
   end
 
-  teardown do
-    Fusion::Agent.offer_tools_over_mcp = false
-    User.converses_with ChatAgent
-  end
+  teardown { Fusion::Agent.offer_tools_over_mcp = false }
 
   test "nothing is offered until the application says so" do
     Fusion::Agent.offer_tools_over_mcp = false
@@ -47,15 +37,10 @@ class Fusion::Agent::McpControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "a user who may not talk to the assistant may not use its tools" do
-    allowed = User.instance_method(:conversation_editable_by?)
-    User.define_method(:conversation_editable_by?) { |_viewer| false }
-
-    call "tools/list"
+    call "tools/list", token: user_access_tokens(:sams_claude).token
 
     assert_response :forbidden
     assert_equal "application/json", response.media_type
-  ensure
-    User.define_method(:conversation_editable_by?, allowed)
   end
 
   test "a client is told what the server is when it connects" do
@@ -97,9 +82,8 @@ class Fusion::Agent::McpControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "a find reaches only what the token's user may see" do
-    found = tool_result "find_people", query: "ringo"
-
-    assert_equal [ @ringo.id ], found.pluck("id")
+    assert_equal [ @ringo.id ], tool_result("find_people", query: "ringo").pluck("id")
+    assert_empty tool_result("find_people", query: people(:alice).name)
   end
 
   test "a found record carries a link to its page, which a conversation's does not" do
@@ -127,7 +111,7 @@ class Fusion::Agent::McpControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "a record the user may not see is an error the client can read" do
-    result = call("tools/call", name: "show_person", arguments: { id: @stranger.id })["result"]
+    result = call("tools/call", name: "show_person", arguments: { id: people(:alice).id })["result"]
 
     assert result["isError"]
     assert_match(/No record with that id is visible/, result.dig("content", 0, "text"))
