@@ -83,7 +83,7 @@ Expose a method of the engager with `uses_auto_tool`, a description and its para
 
 ## An MCP client gets the record tools from a setting
 
-To let a user connect Claude, or another MCP client, to the application's records, set `Fusion::Agent.offer_tools_over_mcp`. The client signs in with the user's access token and gets the record tools of the user's general conversation, as that user. Do not write an MCP server or a tool endpoint of your own, and never give a client a tool that saves a record. (`agent.md › Offering the Record Tools over MCP`)
+To let a user connect Claude, or another MCP client, to the application's records, run `bin/rails fusion_agent:oauth` and set `Fusion::Agent.offer_tools_over_mcp`. The user signs the client in with OAuth, on a page of the application, and the client gets the record tools of the user's general conversation, as that user. Do not write an MCP server, a tool endpoint or a Doorkeeper initializer of your own, and never give a client a tool that saves a record. (`agent.md › Offering the Record Tools over MCP`)
 
 ```ruby
 # Good: config/initializers/fusion_agent.rb

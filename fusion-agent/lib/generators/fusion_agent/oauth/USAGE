@@ -1,0 +1,13 @@
+Description:
+    Adds the migration for the tables an MCP client's OAuth sign-in is kept in:
+    the clients users have signed in, and the tokens issued to them. The sign-in
+    pages, their routes and Doorkeeper's configuration stay in the gem.
+
+    Front door: bin/rails fusion_agent:oauth
+
+Example:
+    bin/rails fusion_agent:oauth
+    bin/rails db:migrate
+
+    Then set Fusion::Agent.offer_tools_over_mcp = true in
+    config/initializers/fusion_agent.rb.

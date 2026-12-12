@@ -47,6 +47,9 @@ Gem::Specification.new do |spec|
   # The official SDK speaks the protocol when a host offers its record tools to an
   # MCP client (Fusion::Agent::McpServer).
   spec.add_dependency "mcp", "~> 1.13"
+  # The authorization server an MCP client signs in through. 6.0 is the first with the
+  # client ID metadata documents and resource indicators that MCP asks for.
+  spec.add_dependency "doorkeeper", ">= 6.0.0.rc4", "< 7"
 
   spec.add_development_dependency "rake"
 end
