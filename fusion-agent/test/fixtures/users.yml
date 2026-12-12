@@ -5,3 +5,8 @@ craig:
 barret:
   email_address: barret@example.com
   workspace: fusion
+
+# sam signs in but is not staff, so has no session chat.
+sam:
+  email_address: sam@acme.example
+  role: customer

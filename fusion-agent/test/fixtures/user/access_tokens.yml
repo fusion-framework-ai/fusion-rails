@@ -1,0 +1,11 @@
+barrets_claude:
+  user: barret
+  name: Claude
+  permission: read
+  token: barrets_claude_token
+
+sams_claude:
+  user: sam
+  name: Claude
+  permission: read
+  token: sams_claude_token
