@@ -10,7 +10,9 @@ class Fusion::Agent::Engagement::ComposerPartialTest < ActiveSupport::TestCase
     html = composer
 
     assert_includes html, %(data-conversation-target="input")
-    assert_not_includes html, "dictation"
+    assert_not_includes html, %(data-controller="dictation")
+    assert_not_includes html, "data-dictation"
+    assert_not_includes html, "Dictate"
     assert_includes html, "(Enter to send, Shift+Enter for a new line)"
   end
 
@@ -20,11 +22,28 @@ class Fusion::Agent::Engagement::ComposerPartialTest < ActiveSupport::TestCase
     html = composer
 
     assert_includes html, %(data-controller="dictation")
+    assert_includes html, %(data-dictation-live-value="false")
+    assert_match %r{data-dictation-worklet-value="/assets/worklets/dictation_capture-\w+\.js"}, html
     assert_includes html, %(data-dictation-target="input")
     assert_includes html, %(aria-label="Dictate")
+    assert_includes html, "Listening"
     assert_includes html, %(action="/agent/engagements/#{@engagement.id}/dictations")
+    assert_not_includes html, "live_dictation"
     assert_includes html, %(id="dictations_fusion_agent_engagement_#{@engagement.id}")
     assert_includes html, "hold Space to dictate"
+  end
+
+  test "with a realtime model the reply form asks for a socket, and uploads nothing" do
+    Fusion::Agent.dictation_model = "scribe_v2_realtime"
+
+    html = composer
+
+    assert_includes html, %(data-dictation-live-value="true")
+    assert_includes html, %(data-dictation-target="opening")
+    assert_includes html, %(data-dictation-target="closing")
+    assert_includes html, %(action="/agent/engagements/#{@engagement.id}/live_dictation")
+    assert_not_includes html, %(action="/agent/engagements/#{@engagement.id}/dictations")
+    assert_includes html, %(id="dictations_fusion_agent_engagement_#{@engagement.id}")
   end
 
   private
