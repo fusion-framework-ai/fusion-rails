@@ -6,7 +6,7 @@
   <% end %>
   <span class="flex-1 min-w-0">
     <span class="block text-sm">
-      <span class="font-semibold"><%= mention.mentioner&.name || "Deleted user" %></span>
+      <span class="font-semibold"><%= mention.mentioner_name || "Deleted user" %></span>
       mentioned you on
       <span class="font-semibold"><%= breadcrumb_label(mention.commentable) %></span>
     </span>

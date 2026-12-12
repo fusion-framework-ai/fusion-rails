@@ -11,6 +11,8 @@ class Mention < ApplicationRecord
   after_create_commit :notify_mentionee, unless: :self_mention?
 
   delegate :commentable, to: :comment
+  delegate :name, to: :mentioner, prefix: true, allow_nil: true
+  delegate :email_address, to: :mentionee, prefix: true
 
   # A user sees the mentions of them, and nobody else's.
   policy do
