@@ -26,7 +26,9 @@ module Fusion::Agent::EngagementsHelper
   # reaches this one, so the window losing focus ends the recording too.
   def dictation_data
     { controller: "dictation",
-      action: "keydown.space@document->dictation#holdSpace keyup.space@document->dictation#stop " \
-              "blur@window->dictation#stop" }
+      dictation_live_value: Fusion::Agent.live_dictation?,
+      dictation_worklet_value: asset_path("worklets/dictation_capture.js"),
+      action: "keydown.space@document->dictation#holdSpace keydown@document->dictation#typing " \
+              "keyup.space@document->dictation#release blur@window->dictation#release" }
   end
 end

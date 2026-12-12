@@ -75,9 +75,13 @@ module Fusion::Agent
 
   def self.offered_models = Array(models).presence || [ default_model ]
 
-  # The transcription model a person dictates a reply through, such as "scribe_v2".
-  # Nil offers no dictation: each one is a request the application pays for.
+  # The transcription model a person dictates a reply through, such as
+  # "scribe_v2_realtime". Nil offers no dictation: each one is paid for.
   mattr_accessor :dictation_model, default: nil
+
+  # A realtime model writes the words as they are spoken, over a socket the browser
+  # opens to the provider. Any other model transcribes the recording once it ends.
+  def self.live_dictation? = dictation_model.to_s.end_with?("_realtime")
 
   # RubyLLM writes its whole catalogue into the registry table the first time it
   # finds the table empty. Seeding the offered models first prevents that.
@@ -131,6 +135,7 @@ module Fusion::Agent
           resources :engagements, only: :show do
             resources :messages, controller: "engagement/messages", only: :create
             resources :dictations, controller: "engagement/dictations", only: :create
+            resource :live_dictation, controller: "engagement/live_dictations", only: %i[ create update ]
             # Named for what it retries rather than what it produces
             resource :failure_retry, controller: "engagement/failure_retries", only: :create
           end

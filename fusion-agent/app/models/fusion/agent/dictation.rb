@@ -1,5 +1,5 @@
-# What a person said, as text for the reply form. The provider is asked while the
-# person waits, and the recording is not kept.
+# What a person said, as text for the reply form, from a finished recording, which is
+# not kept. A realtime model is a Fusion::Agent::LiveDictation instead.
 class Fusion::Agent::Dictation
   MAXIMUM_SIZE = 10.megabytes
 
@@ -28,8 +28,6 @@ class Fusion::Agent::Dictation
         provider_options: provider_options)
     end
 
-    # The browser says the recording is audio. From its .webm name alone, RubyLLM
-    # would send it as video.
     def attachment
       RubyLLM::Attachment.new(@audio, filename: @audio.original_filename, mime_type: @audio.content_type)
     end

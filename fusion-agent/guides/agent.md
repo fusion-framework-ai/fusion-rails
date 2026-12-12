@@ -462,11 +462,11 @@ While the agent is working, hide any button that acts on what it is writing, suc
 
 ### Dictating a Reply
 
-A person can speak a reply instead of typing it. Dictation is off until the application names a transcription model, because each dictation is a request the application pays for. Name the model in `config/initializers/fusion_agent.rb`, and set its provider's key in `config/initializers/ruby_llm.rb`:
+A person can speak a reply instead of typing it. Dictation is off until the application names a transcription model, because each dictation is paid for. Name the model in `config/initializers/fusion_agent.rb`, and set its provider's key in `config/initializers/ruby_llm.rb`:
 
 ```ruby
 # config/initializers/fusion_agent.rb
-Fusion::Agent.dictation_model = "scribe_v2"
+Fusion::Agent.dictation_model = "scribe_v2_realtime"
 ```
 
 ```ruby
@@ -474,19 +474,32 @@ Fusion::Agent.dictation_model = "scribe_v2"
 config.elevenlabs_api_key = ENV.fetch("ELEVENLABS_API_KEY", nil)
 ```
 
-`scribe_v2` is ElevenLabs' model. Any transcription model in RubyLLM's catalogue works, with its own provider's key.
+The reply form then has a microphone button. The person holds the button, or holds the Space bar, and speaks. While the microphone is open, the reply form is marked "Listening", the bars beside the mark move with the microphone's level, and a short tone sounds as it opens and as it closes. The text is put in the reply form at the caret. Nothing is sent: the person reads the text, corrects it and sends it as they would a typed reply.
 
-The reply form then has a microphone button. The person holds the button, or holds the Space bar, and speaks. When they let go, the recording is transcribed and the text is put in the reply form at the caret. Nothing is sent: the person reads the text, corrects it and sends it as they would a typed reply.
+The model decides when the text arrives:
+
+* A realtime model, whose name ends in `_realtime`, writes the words as they are spoken. The browser streams the microphone to the provider itself, over a socket. The provider's key stays on the server: the browser is given an address that works once. A realtime model must be ElevenLabs', such as `scribe_v2_realtime`.
+* Any other transcription model in RubyLLM's catalogue, such as ElevenLabs' `scribe_v2`, writes the text when the person lets go. The recording goes to the provider through the application, with the model's own provider's key.
+
+A realtime model needs the application's content security policy to allow the socket. A new application's policy lets the browser connect over HTTPS, which does not cover a socket. Name the provider's address in `config/initializers/content_security_policy.rb`:
+
+```ruby
+policy.connect_src :self, :https, "wss://api.elevenlabs.io"
+```
+
+Without that line the browser refuses the socket, and the reply form says the dictation could not be transcribed.
 
 The Space bar keeps its other uses:
 
-* In the reply form, a tap types a space. Only holding the key starts a recording.
+* In the reply form, a tap types a space. Holding the key for a quarter of a second starts the dictation, and takes back the space the key typed.
 * In any other field, and on a button or a link, the Space bar does what it did before.
-* Anywhere else on the page, pressing the Space bar starts a recording at once.
+* Anywhere else on the page, holding the Space bar starts the dictation the same way.
 
-The browser asks for the microphone the first time. A page must be served over HTTPS, or from `localhost`, for the browser to allow it; where the browser cannot record, the reply form shows no microphone. The recording is not kept, and a recording larger than 10 MB is refused.
+A tap never opens the microphone. The microphone button opens it at once.
 
-Whoever may reply to the conversation may dictate into it. A dictation stores one usage row, with the seconds of audio and their price, owned by the conversation's cost center. It belongs to no engagement, so `Fusion::Agent::Engagement.spend_for` leaves it out. Read it from RubyLLM's usage rows:
+The browser asks for the microphone the first time. A page must be served over HTTPS, or from `localhost`, for the browser to allow it; where the browser cannot record, the reply form shows no microphone. The recording is not kept. A recording larger than 10 MB is refused, and the provider ends a realtime dictation after five minutes.
+
+Whoever may reply to the conversation may dictate into it. A dictation stores one usage row, with the seconds of audio and their price, owned by the conversation's cost center. A realtime provider tells the application nothing of what a dictation used, so the seconds of a realtime dictation are the ones the browser reports having sent. The row belongs to no engagement, so `Fusion::Agent::Engagement.spend_for` leaves it out. Read it from RubyLLM's usage rows:
 
 ```ruby
 RubyLLM::ActiveRecord::Usage.where(owner: workspace, operation: "transcription").sum(:total_cost)

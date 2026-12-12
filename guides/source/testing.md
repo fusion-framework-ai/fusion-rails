@@ -163,14 +163,30 @@ Script the model by default. Record a real exchange with VCR only when the test 
 
 ### Scripting a Dictation
 
-To test a page where a person [dictates a reply](../../fusion-agent/guides/agent.md#dictating-a-reply), script the text with `script_dictation`. Whatever is recorded inside the block is transcribed as that text. The upload, the policy check and the reply form run as in production, and the test needs no provider key:
+To test a page where a person [dictates a reply](../../fusion-agent/guides/agent.md#dictating-a-reply), script the text with `script_dictation`. Whatever is dictated inside the block comes out as that text. The policy check and the reply form run as in production, and the test needs no provider key:
 
 ```ruby
 script_dictation("Which invoices has Acme Widgets been issued?") do
-  post fusion_agent_engagement_dictations_path(conversation), params: { audio: file_fixture_upload("question.webm", "audio/webm") }
+  post fusion_agent_engagement_dictations_path(conversation), params: { audio: file_fixture_upload("question.wav", "audio/wav") }
 end
 assert_includes response.body, "Which invoices has Acme Widgets been issued?"
 ```
+
+With a realtime model the browser opens a socket, so the test is a system test. Inside the block the socket is the test server's own, and it answers as the provider does: with the first half of the words once it hears the microphone, and with all of them when the person lets go.
+
+```ruby
+script_dictation("Which invoices has Acme Widgets been issued?") do
+  visit session_path
+  find_button("Dictate").hover
+  page.driver.with_playwright_page { |browser_page| browser_page.mouse.down }
+  assert_field "content", with: "Which invoices has"
+
+  page.driver.with_playwright_page { |browser_page| browser_page.mouse.up }
+  assert_field "content", with: "Which invoices has Acme Widgets been issued?"
+end
+```
+
+The browser of that test needs a microphone it gives without asking. Start Chrome with `--use-fake-ui-for-media-stream` and `--use-fake-device-for-media-stream`.
 
 The test fails when nothing is dictated inside the block.
 

@@ -91,7 +91,7 @@ To let a person speak a reply, set `Fusion::Agent.dictation_model` and the provi
 
 ```ruby
 # Good: config/initializers/fusion_agent.rb
-Fusion::Agent.dictation_model = "scribe_v2"
+Fusion::Agent.dictation_model = "scribe_v2_realtime"
 
 # BAD, DO NOT DO THIS
 text = RubyLLM.transcribe(params[:audio]).text

@@ -17,8 +17,9 @@ Rails.application.config.to_prepare do
   # Fusion::Agent.models = %w[claude-opus-5-5 claude-sonnet-5-5]
 
   # The transcription model people dictate a reply through. Nil offers no dictation.
-  # scribe_v2 is ElevenLabs', and needs ELEVENLABS_API_KEY.
-  # Fusion::Agent.dictation_model = "scribe_v2"
+  # scribe_v2_realtime is ElevenLabs', needs ELEVENLABS_API_KEY, and writes the words as
+  # they are spoken; the content security policy must allow its socket (see the guide).
+  # Fusion::Agent.dictation_model = "scribe_v2_realtime"
 
   # Extra URL options every generated proposal path needs (e.g. a tenant slug).
   # Fusion::Agent.default_tool_url_options = ->(engager) { {} }
