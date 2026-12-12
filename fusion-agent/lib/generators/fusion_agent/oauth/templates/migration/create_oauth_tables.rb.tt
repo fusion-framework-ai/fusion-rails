@@ -22,7 +22,7 @@ class CreateOauthTables < ActiveRecord::Migration[<%= ActiveRecord::Migration.cu
 
     # The code a client exchanges for its first token.
     create_table :oauth_access_grants, id: primary_key_type do |t|
-      t.references :resource_owner, null: false, foreign_key: { to_table: :users }, type: foreign_key_type
+      t.references :resource_owner, null: false, foreign_key: { to_table: :users, on_delete: :cascade }, type: foreign_key_type
       t.references :application, null: false, foreign_key: { to_table: :oauth_applications }, type: foreign_key_type
       t.string :token, null: false
       t.integer :expires_in, null: false
@@ -40,7 +40,7 @@ class CreateOauthTables < ActiveRecord::Migration[<%= ActiveRecord::Migration.cu
     end
 
     create_table :oauth_access_tokens, id: primary_key_type do |t|
-      t.references :resource_owner, foreign_key: { to_table: :users }, type: foreign_key_type
+      t.references :resource_owner, foreign_key: { to_table: :users, on_delete: :cascade }, type: foreign_key_type
       t.references :application, null: false, foreign_key: { to_table: :oauth_applications }, type: foreign_key_type
       t.string :token, null: false
       t.string :refresh_token

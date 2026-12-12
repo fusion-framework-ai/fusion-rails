@@ -40,9 +40,11 @@ class HarnessApp < Rails::Application
 
   config.fusion_agent.default_model = "claude-opus-5-5"
 
-  # The consent page's form is signed by the session, as a host's is.
+  # The harness's sign-in is kept in the session. Forgery protection is off, as in a
+  # host's test environment, so a test can make the request a page's form would not.
   config.secret_key_base = "harness"
   config.session_store :cookie_store, key: "_harness_session"
+  config.action_controller.allow_forgery_protection = false
 end
 
 # Dummy keys pass provider config checks; VCR handles the real HTTP, and a real
@@ -72,8 +74,6 @@ end
 
 # The harness's sign-in: a host's takes a password, and this takes the user.
 class SessionsController < ApplicationController
-  skip_forgery_protection
-
   def create
     session[:user_id] = params.expect(:user_id)
     head :no_content

@@ -70,6 +70,15 @@ class Fusion::Agent::McpControllerTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
+  test "a token is not accepted from a request that claims to be for another host" do
+    https!
+
+    post fusion_agent_mcp_path, params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json,
+      headers: headers("barrets_claude_oauth_token").merge("X-Forwarded-Host" => "other.example")
+
+    assert_response :unauthorized
+  end
+
   test "a signed-in client of a user with no assistant is refused" do
     https!
 

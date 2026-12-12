@@ -17,7 +17,6 @@ module FusionAgent
         base_controller "ApplicationController"
         # Halts when nobody is signed in: a block that answers nil would let the action run.
         resource_owner_authenticator { Current.user || head(:unauthorized) }
-        authorize_resource_owner_for_client ->(_client, user) { user.conversation_editable_by?(user) }
 
         # A client is public and names itself by the URL of its metadata document, as MCP
         # prefers, so there is no registration endpoint for a stranger to fill.
@@ -40,7 +39,8 @@ module FusionAgent
       end
     end
 
-    # The host is checked where the token is used, which knows the address it was reached at.
+    # The path only: this has no request to read the host from. The consent page checks the
+    # whole address, and a later request may only narrow what was consented to.
     def self.mcp_endpoint?(resource)
       URI.parse(resource).path == Rails.application.routes.url_helpers.fusion_agent_mcp_path
     rescue URI::InvalidURIError

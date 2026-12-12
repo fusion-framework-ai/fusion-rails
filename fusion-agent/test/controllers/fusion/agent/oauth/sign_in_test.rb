@@ -132,10 +132,33 @@ class Fusion::Agent::Oauth::SignInTest < ActionDispatch::IntegrationTest
     sign_in_as users(:sam)
 
     get oauth_authorization_path, params: authorization_request
-
-    assert_response :bad_request
-    assert_select "h1", "Could not connect"
+    assert_response :forbidden
     assert_no_submit_button to: oauth_authorization_path
+
+    post oauth_authorization_path, params: authorization_request
+    assert_response :forbidden
+    assert_empty Doorkeeper::AccessGrant.all
+  end
+
+  # No cassette is open, so a fetch of the client's document would fail the test.
+  test "a user with no assistant cannot make the application read a client's document" do
+    sign_in_as users(:sam)
+
+    get oauth_authorization_path, params: authorization_request.merge(client_id: "https://claude.ai/oauth/mcp-oauth-client-metadata")
+
+    assert_response :forbidden
+    assert_not Doorkeeper::Application.exists?(uid: "https://claude.ai/oauth/mcp-oauth-client-metadata")
+  end
+
+  test "the consent page is not served as JSON, which an access token could sign in for" do
+    sign_in_as users(:barret)
+
+    get oauth_authorization_path, params: authorization_request, headers: { "Accept" => "application/json" }
+    assert_response :not_acceptable
+
+    post oauth_authorization_path, params: authorization_request, headers: { "Accept" => "application/json" }
+    assert_response :not_acceptable
+    assert_empty Doorkeeper::AccessGrant.all
   end
 
   test "nobody connects a client without signing in" do
@@ -162,28 +185,45 @@ class Fusion::Agent::Oauth::SignInTest < ActionDispatch::IntegrationTest
     assert_select "#oauth-error", /resource/
   end
 
-  test "a token issued with no endpoint named is not accepted here" do
+  test "a token is not issued for another server at the same path, nor for none" do
     sign_in_as users(:barret)
-    get oauth_authorization_path, params: authorization_request(nil)
+
+    [ "https://other.example/agent/mcp", nil ].each do |resource|
+      get oauth_authorization_path, params: authorization_request(resource)
+      assert_response :bad_request
+      assert_select "h1", "Could not connect"
+
+      post oauth_authorization_path, params: authorization_request(resource)
+      assert_response :bad_request
+    end
+    assert_empty Doorkeeper::AccessGrant.all
+  end
+
+  test "the code is exchanged for a token for the endpoint the user consented to, and no other" do
+    sign_in_as users(:barret)
+    get oauth_authorization_path, params: authorization_request
     post oauth_authorization_path, params: form_fields("post")
     code = Rack::Utils.parse_query(URI.parse(response.location).query)["code"]
+
     claude.post oauth_token_path, params: { grant_type: "authorization_code", code: code, client_id: "claude",
-      redirect_uri: CALLBACK, code_verifier: VERIFIER }
-    claude.assert_response :success
+      redirect_uri: CALLBACK, code_verifier: VERIFIER, resource: "https://other.example/agent/mcp" }
 
-    call claude.response.parsed_body["access_token"], "tools/list"
-
-    claude.assert_response :unauthorized
+    claude.assert_response :bad_request
+    assert_empty Doorkeeper::AccessToken.where(resource: "https://other.example/agent/mcp")
   end
 
   test "the sign-in is not there until the application offers its tools" do
     Fusion::Agent.offer_tools_over_mcp = false
 
-    get "/.well-known/oauth-authorization-server"
-    assert_response :not_found
-
-    get "/.well-known/oauth-protected-resource/agent/mcp"
-    assert_response :not_found
+    [ "/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource/agent/mcp",
+      "/oauth/authorize", "/oauth/authorized_applications" ].each do |path|
+      get path
+      assert_response :not_found
+    end
+    [ "/oauth/token", "/oauth/revoke" ].each do |path|
+      post path
+      assert_response :not_found
+    end
   end
 
   private
