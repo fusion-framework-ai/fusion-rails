@@ -44,8 +44,7 @@ class MentionsTest < ActionDispatch::IntegrationTest
     sign_in_as @mentioned
 
     get comments_url
-    assert_includes response.body, "mentioned you on"
-    assert_match %r{Over to <span class="font-semibold text-primary">@#{Regexp.escape(@mentioned.name)}</span>}, response.body
+    assert_submit_button(/mentioned you on.+Over to\s+@#{Regexp.escape(@mentioned.name)}/m, to: mention_reading_path(mention))
 
     post mention_reading_path(mention)
     assert_redirected_to comment_url(record, tab: :comments, anchor: "comment_#{comment.id}")
@@ -75,12 +74,12 @@ class MentionsTest < ActionDispatch::IntegrationTest
 
     get mentions_path
     assert_response :success
-    assert_operator response.body.index("Later, <span"), :<, response.body.index("Earlier, <span")
+    assert_operator response.body.index("Later,"), :<, response.body.index("Earlier,")
     assert_not_includes response.body, "Not yours"
 
     get mentions_path(q: "later")
-    assert_includes response.body, "Later, <span"
-    assert_not_includes response.body, "Earlier, <span"
+    assert_includes response.body, "Later,"
+    assert_not_includes response.body, "Earlier,"
   end
 
   test "mark all read clears every unread mention" do
