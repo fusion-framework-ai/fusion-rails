@@ -1,0 +1,6 @@
+<%# locals: (message:, text:) %>
+<%# Laid out as the saved reply is (messages/_message), so nothing moves when that replaces
+    this. It has no data-role: a reply is only a reply once it is saved. %>
+<%= tag.div class: "mb-5", data: { conversation_target: "streamedText", message: dom_id(message) } do %>
+  <div class="conversation-content text-base-content"><%= Fusion::Agent.markdown_renderer.call(self, text, message) %></div>
+<% end %>

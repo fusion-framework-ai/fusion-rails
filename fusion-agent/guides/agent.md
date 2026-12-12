@@ -460,6 +460,18 @@ While the agent is working, hide any button that acts on what it is writing, suc
 <% end %>
 ```
 
+### Watching a Reply Arrive
+
+A conversation shows the agent's reply as the model writes it. The words appear where the working indicator was, formatted as the reply will be, and the saved reply takes their place when the model has finished. Every pane that renders `fusion/agent/engagements/messages` does this, with nothing to set up.
+
+Only a person's conversation shows its reply this way. An agent that a record engages outside a conversation, such as a writer or its editor, replies whole. So does an agent that declares `answers_with_schema`, because its answer is JSON.
+
+The words on the page are not stored until the reply is saved. Until then `agents_working?` stays true and `agent_response` does not return the reply, so a button that is hidden while the agent works stays hidden while its reply arrives.
+
+Fusion formats the words so far with `Fusion::Agent.markdown_renderer`, up to ten times a second. A renderer of your own is given unfinished text, such as half a mention. If it raises, Fusion reports the error and shows no more of that reply until it is saved.
+
+The provider decides how a reply is sent. Some models send the reply that follows a tool call in one piece, and that reply appears whole. Claude Opus 5.5 does this, and Claude Opus 5 and Claude Haiku 5.5 do not.
+
 ### Dictating a Reply
 
 A person can speak a reply instead of typing it. Dictation is off until the application names a transcription model, because each dictation is paid for. Name the model in `config/initializers/fusion_agent.rb`, and set its provider's key in `config/initializers/ruby_llm.rb`:

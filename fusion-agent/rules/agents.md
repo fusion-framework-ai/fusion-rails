@@ -109,6 +109,10 @@ While `agents_working?` is true, show `engagement.current_activity`, in the word
 
 While `agents_working?` is true, hide any button that acts on the agent's reply, such as Publish. Hide it rather than disable it, because the working message already says why it is gone. (`agent.md › Showing That an Agent Is Working`)
 
+## A conversation streams its reply; never store one unfinished
+
+The conversation pane shows a reply as the model writes it. Do not broadcast the model's words yourself, and never save an unfinished reply in a message: a saved message is the agent's answer to `agents_working?`, `agent_response` and the transcript. (`agent.md › Watching a Reply Arrive`)
+
 ## Time a working state with the working classes
 
 Use `working-overlay`, `working-late` and `working-pulse` to time a working state. Never write a timer in JavaScript. (`agent.md › Showing That an Agent Is Working`)

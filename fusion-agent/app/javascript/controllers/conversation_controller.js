@@ -6,7 +6,7 @@ import { Controller } from "@hotwired/stimulus"
 // scroll when messages arrive, but only while the reader is already at the bottom:
 // scrolling up to reread must never be yanked away.
 export default class extends Controller {
-  static targets = ["messages", "input", "form", "conclusion", "failure", "send"]
+  static targets = ["messages", "input", "form", "conclusion", "failure", "send", "reply", "streamedReply", "streamedText"]
   // Whether concluding closes the composer. A questionnaire that concludes is finished,
   // so its form goes. A document's interview is a
   // declaration, not a lock (Fusion::Agent::Engagement#concluded?): the manager reads the whole
@@ -40,10 +40,31 @@ export default class extends Controller {
   // reverse, and the composer comes back without a reload.
   failureTargetConnected() {
     this.setComposerDisabled(true)
+    this.clearStreamedReply()
   }
 
   failureTargetDisconnected() {
     this.setComposerDisabled(false)
+  }
+
+  // The pane morphs around the streamed reply and never empties it, so the saved reply
+  // arriving is what takes it away, in the same frame.
+  replyTargetConnected() {
+    this.clearSavedStreamedReply()
+  }
+
+  // Text sent just before the reply was saved can arrive after the reply does.
+  streamedTextTargetConnected() {
+    this.clearSavedStreamedReply()
+  }
+
+  clearSavedStreamedReply() {
+    const saved = this.streamedTextTargets.some(text => this.replyTargets.some(reply => reply.id === text.dataset.message))
+    if (saved) this.clearStreamedReply()
+  }
+
+  clearStreamedReply() {
+    if (this.hasStreamedReplyTarget) this.streamedReplyTarget.replaceChildren()
   }
 
   setComposerDisabled(disabled) {

@@ -205,7 +205,7 @@ class Fusion::Agent::Engagement < Fusion::Agent::Record
       sweep_dead_turn
       apply_agent
       perform_opening_tool_call
-      complete
+      complete_reply
       retry_unheard_first_reply
       ensure_visible_reply
     end
@@ -317,6 +317,17 @@ class Fusion::Agent::Engagement < Fusion::Agent::Record
         **engager.conversation_partial(self)
     end
 
+    # Only a person's conversation shows its reply as the model writes it, and only in
+    # prose: an answer to a schema is JSON, and nothing to read until it is whole.
+    def complete_reply
+      if engager.try(:conversation) == self && agent_class.answer_schema.nil?
+        streamed = Fusion::Agent::StreamedReply.new(self)
+        complete { |chunk| streamed << chunk }
+      else
+        complete
+      end
+    end
+
     # The first reply decides whether the person trusts the agent, and its one rare
     # failure mode — a model losing the thread and answering as if they had not
     # spoken — ignores instructions by definition, so no prompt can be its guard.
@@ -342,7 +353,7 @@ class Fusion::Agent::Engagement < Fusion::Agent::Record
       # whose current conversation this is.
       messages.reset
       to_llm.messages = messages.to_a
-      complete
+      complete_reply
     end
 
     # On the conversation's model, which has just proved it has credentials.
