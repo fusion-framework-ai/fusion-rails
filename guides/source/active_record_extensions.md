@@ -133,6 +133,50 @@ class Session < ApplicationRecord
 end
 ```
 
+## Classifying Attributes
+
+An application names its kinds of data, and says what is done with each. Set the names and their treatments in an initializer:
+
+```ruby
+# config/initializers/fusion_classification.rb
+Rails.application.config.fusion_classification.treatments = {
+  personal: :mask,
+  financial: :mask,
+  internal: :keep
+}
+```
+
+The names are the application's own: one application has `personal`, `health` and `financial`, and another has `sensitive` and `confidential`. No name ranks above another. The treatments are Fusion's, and there are two: `:mask` replaces the value wherever a reader of the classification writes it out, and `:keep` leaves it as it is. Any other treatment stops the application from starting.
+
+A model says which of its attributes are of which classification, with `classify`:
+
+```ruby
+# app/models/supplier.rb
+class Supplier < ApplicationRecord
+  classify :abn, as: :internal
+  classify :bank_bsb, :bank_account_number, as: :financial
+  classify :bank_account_name, as: %i[ personal financial ]
+end
+```
+
+An attribute can be of several classifications, because kinds of data overlap. A classification the initializer does not name raises an `ArgumentError` when the model loads, so a misspelled name cannot leave an attribute unclassified. A subclass inherits its parent's classifications.
+
+To read what a model declared, call `classified_attributes`. To ask what is done with an attribute, call `FusionClassification.treatment_of`:
+
+```ruby
+Supplier.classified_attributes
+# => { abn: [:internal], bank_bsb: [:financial], bank_account_number: [:financial], bank_account_name: [:personal, :financial] }
+
+FusionClassification.treatment_of(:bank_bsb)       # => :mask
+FusionClassification.treatment_of(:abn)            # => :keep
+FusionClassification.treatment_of(:created_at)     # => nil
+FusionClassification.attributes_treated(:mask)     # => [:bank_bsb, :bank_account_number, :bank_account_name]
+```
+
+The treatment is by the attribute's name, across every model: where a value is written out, such as in the message of an error, only its name is known. An attribute is masked when any of its classifications is masked in any model.
+
+A classification changes nothing in Fusion's own pages. The auto views show, take and search a classified attribute as before, and the change log records it. Who may read an attribute is a [field level policy check](users_and_access_control.md#field-level-policy-checks). A classification is for the code that writes data somewhere else, such as a record of the application's errors.
+
 ## Policies
 
 A policy on a model says who may see, create, edit and destroy its records. See [Policy based Access Control](users_and_access_control.md#policy-based-access-control).

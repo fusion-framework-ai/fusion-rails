@@ -12,6 +12,10 @@ class Person < ApplicationRecord
     field(:title) { visible_to :admin, :owner }
   end
 
+  # Classified, and still shown, taken and searched as before (test/requests/classification_test.rb).
+  classify :telephone_number, as: :personal
+  classify :title, as: :internal
+
   KEY_ATTRIBUTES = [ :name, :email_address, :telephone_number, :organization_id ]
 
   # Searchable, and read through the organization so a person is found by its name.

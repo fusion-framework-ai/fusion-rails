@@ -115,6 +115,21 @@ post "invoices/:id/close", to: "invoices#close"
 
 Every model records its changes in `change_log`, with the user who made them. Do not add an audit table or an auditing gem. Declare `skip_change_tracking` on a model whose changes are not worth keeping. `update_column`, `update_all` and `delete` skip callbacks and record nothing, so use `update!` and `destroy`. (`active_record_extensions.md › Change Tracking`)
 
+## Classify an attribute that holds sensitive data
+
+When an application names its classifications in `config.fusion_classification.treatments`, say on the model which attributes are of which, with `classify`. Use only the names the application has: do not add a name to the initializer, and ask when none fits. Do not hide a classified attribute from a page for being classified: who may read it is a field policy. (`active_record_extensions.md › Classifying Attributes`)
+
+```ruby
+# Good
+class Supplier < ApplicationRecord
+  classify :bank_bsb, :bank_account_number, as: :financial
+  classify :bank_account_name, as: %i[ personal financial ]
+end
+
+# BAD, DO NOT DO THIS: a list of names kept away from the model
+SENSITIVE_ATTRIBUTES = %i[ bank_bsb bank_account_number ]
+```
+
 ## Comments are already there
 
 To let users comment on a model, include `Commentable`, and list the model in `has_nested_auto_controllers` in `app/models/comment.rb`. Do not add a notes or comments model. (`active_record_extensions.md › Comments`)
