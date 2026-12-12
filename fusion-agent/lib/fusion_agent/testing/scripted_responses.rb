@@ -109,9 +109,23 @@ module FusionAgent
       # The one place every request to the model passes through. Without a script, it
       # is RubyLLM's own.
       module ProviderOverride
-        def complete(messages, model:, **, &)
+        def complete(messages, model:, **, &on_chunk)
           script = Script.current
-          script ? script.answer(messages, model: model) : super
+          if script
+            script.answer(messages, model: model).tap { |response| stream_scripted(response, &on_chunk) if on_chunk }
+          else
+            super
+          end
+        end
+
+        private
+
+        # Word by word, as a provider sends a reply, so the page's streaming runs in the
+        # test. Named apart from RubyLLM's methods: this module is prepended to its provider.
+        def stream_scripted(response)
+          response.content.to_s.scan(/\S+\s*/) do |words|
+            yield RubyLLM::Chunk.new(role: :assistant, content: words, model: response.model)
+          end
         end
       end
     end

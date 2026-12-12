@@ -25,6 +25,10 @@
         <%= render row, unanswered: row == stranded %>
       <% end %>
     <% end %>
+    <%# The reply as the model writes it (Fusion::Agent::StreamedReply). Permanent, because
+        the pane is morphed while a reply arrives, and the morph would empty this. %>
+    <%= tag.div id: dom_id(engagement, :streamed_reply), class: "peer",
+          data: { turbo_permanent: true, conversation_target: "streamedReply" } %>
     <%# How the exchange stands: broken, over, or still owed a reply. Outside the empty
         check, because a first turn can break before anyone has spoken — a conversation
         opened by a tool call has no visible message until the reply lands — and that is
@@ -44,7 +48,8 @@
     <% elsif messages.last&.user? %>
       <%# The dots say something is happening; the word says what — thinking, or the
           half-minute research phase, from the same ledger every indicator reads. %>
-      <div class="mb-5 flex items-center gap-2 text-base-content/40">
+      <%# The words arriving say the agent is working, so the dots go while they show. %>
+      <div class="mb-5 flex items-center gap-2 text-base-content/40 peer-[:not(:empty)]:hidden">
         <span class="loading loading-dots loading-md"></span>
         <% if (label = agent_activity_label(engagement.current_activity)) %>
           <span class="text-sm"><%= label %></span>

@@ -157,6 +157,8 @@ To test what your application does with an agent's turn, script the model's resp
 
 Fusion also checks a conversation's first reply, by asking the model whether the reply answers the person. `script_agent_responses` answers that check with yes, so a script holds only the agent's responses.
 
+In a conversation, a scripted reply reaches the page as a real one does: [word by word](../../fusion-agent/guides/agent.md#watching-a-reply-arrive), and then saved.
+
 The test fails when the agent asks the model more times than the script has responses, or when a scripted response is never used. The failure message says how many times the agent asked the model.
 
 Script the model by default. Record a real exchange with VCR only when the test is about the model's own behavior, such as which tool it chooses, or what it writes in reply to your prompt.
@@ -199,6 +201,8 @@ VCR records when the cassette file does not exist and replays it when it does. R
 ```bash
 $ ANTHROPIC_API_KEY=your-key bin/rails test test/system/finding_an_invoice_via_the_agent_test.rb
 ```
+
+A conversation asks the provider to stream its reply, and a cassette holds the reply as it was sent. A cassette of a conversation recorded before fusion-agent streamed replies does not replay: delete it and record it again. A replayed reply reaches the page in one piece.
 
 ### Keep Secrets Out of Cassettes
 

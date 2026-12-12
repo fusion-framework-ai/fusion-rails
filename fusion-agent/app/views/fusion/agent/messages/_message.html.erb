@@ -4,7 +4,7 @@
     look the same. %>
 <% assistant = message.role.to_s == "assistant" %>
 <% response_kind = proposal_response_kind(message) %>
-<%= tag.div id: dom_id(message), class: "mb-5 #{"flex justify-end" unless assistant || response_kind}", data: { role: message.role } do %>
+<%= tag.div id: dom_id(message), class: "mb-5 #{"flex justify-end" unless assistant || response_kind}", data: { role: message.role, conversation_target: ("reply" if assistant) } do %>
   <% if assistant %>
     <div class="conversation-content text-base-content"><%= Fusion::Agent.markdown_renderer.call(self, message.content, message) %></div>
   <% elsif response_kind %>

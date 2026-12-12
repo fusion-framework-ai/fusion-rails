@@ -21,6 +21,12 @@ class FusionAgent::ScriptedResponsesTest < ActiveSupport::TestCase
     uses_tool GetWeatherForecast
   end
 
+  class FormAgent < Fusion::Agent::Base
+    has_role "You fill in a form"
+    has_job "answer in the form's shape"
+    answers_with_schema type: "object", properties: { answer: { type: "string" } }
+  end
+
   setup { @engager = users(:craig) }
 
   test "the agent's reply is the scripted one" do
@@ -52,6 +58,48 @@ class FusionAgent::ScriptedResponsesTest < ActiveSupport::TestCase
 
       assert_equal "Hello, Craig.", conversation.reload.agent_response.content
     end
+  end
+
+  test "a conversation's scripted reply reaches the pane as it is written" do
+    conversation = @engager.start_conversation!
+
+    shown = capture_turbo_stream_broadcasts(@engager) do
+      script_agent_responses(agent_reply("Hello, Craig.")) do
+        conversation.reply_to_agent!("Hi")
+        perform_enqueued_jobs
+      end
+    end
+
+    streamed = shown.select { |stream| stream["target"] == ActionView::RecordIdentifier.dom_id(conversation, :streamed_reply) }
+    assert_includes streamed.first.at_css("template").inner_html, "Hello,"
+    assert_equal "Hello, Craig.", conversation.reload.agent_response.content
+  end
+
+  test "an agent engaged outside a conversation is not shown as it writes" do
+    shown = capture_turbo_stream_broadcasts(@engager) do
+      script_agent_responses(agent_reply("It is sunny in Miami.")) do
+        @engager.engage_agent!(WeatherAgent, with_message: "Weather in Miami?")
+        perform_enqueued_jobs
+      end
+    end
+
+    assert_empty shown.select { |stream| stream["action"] == "update" }
+  end
+
+  test "an answer to a schema is not shown as it is written" do
+    User.converses_with FormAgent
+    conversation = @engager.start_conversation!
+
+    shown = capture_turbo_stream_broadcasts(@engager) do
+      script_agent_responses(agent_reply(%({"answer":"Hello"}))) do
+        conversation.reply_to_agent!("Hi")
+        perform_enqueued_jobs
+      end
+    end
+
+    assert_empty shown.select { |stream| stream["action"] == "update" }
+  ensure
+    User.converses_with ChatAgent
   end
 
   test "a scripted response that is never used fails the test, saying how many were" do
