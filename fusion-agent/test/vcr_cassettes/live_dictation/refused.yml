@@ -1,0 +1,56 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.elevenlabs.io/v1/single-use-token/realtime_scribe?max_session_duration_seconds=300
+    body:
+      encoding: UTF-8
+      string: ''
+    headers:
+      Xi-Api-Key:
+      - "<ELEVENLABS_API_KEY>"
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      User-Agent:
+      - Ruby
+  response:
+    status:
+      code: 401
+      message: Unauthorized
+    headers:
+      Date:
+      - Sat, 12 Dec 2026 17:05:28 GMT
+      Server:
+      - uvicorn
+      Content-Length:
+      - '167'
+      Content-Type:
+      - application/json
+      Vary:
+      - Accept-Language
+      Access-Control-Allow-Origin:
+      - "*"
+      Access-Control-Allow-Headers:
+      - "*"
+      Access-Control-Allow-Methods:
+      - POST, PATCH, OPTIONS, DELETE, GET, PUT
+      Access-Control-Max-Age:
+      - '600'
+      Strict-Transport-Security:
+      - max-age=1800;
+      X-Trace-Id:
+      - e0489ffe1dd34256b3ad505d0600c911
+      X-Region:
+      - us-central1
+      Via:
+      - 1.1 google
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+    body:
+      encoding: UTF-8
+      string: '{"detail":{"type":"authentication_error","code":"unauthorized","message":"Invalid
+        API key","status":"invalid_api_key","request_id":"e0489ffe1dd34256b3ad505d0600c911"}}'
+  recorded_at: Sat, 12 Dec 2026 17:05:28 GMT
+recorded_with: VCR 6.4.1

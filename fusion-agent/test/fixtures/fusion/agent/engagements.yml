@@ -1,0 +1,6 @@
+# barret's conversation with the chat agent. craig has none, so a test that starts
+# craig's starts it from nothing.
+barrets_conversation:
+  engager: barret (User)
+  agent_type: ChatAgent
+  cost_center: fusion (Workspace)

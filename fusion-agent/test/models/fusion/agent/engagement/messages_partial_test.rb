@@ -3,7 +3,7 @@ require "test_helper"
 # The pane keeps one place for the reply the model is still writing, and marks each saved
 # reply so that the page can tell when the streamed one has been saved.
 class Fusion::Agent::Engagement::MessagesPartialTest < ActiveSupport::TestCase
-  setup { @engagement = users(:craig).start_conversation! }
+  setup { @engagement = fusion_agent_engagements(:barrets_conversation) }
 
   test "the pane holds an empty place for the streamed reply, which a morph leaves alone" do
     place = pane.at_css("##{dom_id(@engagement, :streamed_reply)}")
@@ -14,13 +14,10 @@ class Fusion::Agent::Engagement::MessagesPartialTest < ActiveSupport::TestCase
   end
 
   test "a saved reply is marked as one, and what the person said is not" do
-    said = @engagement.messages.create!(role: :user, content: "Hi")
-    reply = @engagement.messages.create!(role: :assistant, content: "Hello, Craig.")
-
     html = pane
 
-    assert_equal "reply", html.at_css("##{dom_id(reply)}")["data-conversation-target"]
-    assert_nil html.at_css("##{dom_id(said)}")["data-conversation-target"]
+    assert_equal "reply", html.at_css("##{dom_id(fusion_agent_messages(:reply_after_the_tool))}")["data-conversation-target"]
+    assert_nil html.at_css("##{dom_id(fusion_agent_messages(:barrets_question))}")["data-conversation-target"]
   end
 
   private

@@ -160,6 +160,22 @@ end
 
 class Workspace < ApplicationRecord; end
 
+class FormAgent < Fusion::Agent::Base
+  has_role "You fill in a form"
+  has_job "answer in the form's shape"
+  answers_with_schema type: "object", properties: { answer: { type: "string" } }
+end
+
+# A workspace as the record a form is filled in for: its conversation is with the form
+# agent, whose answers are JSON, where a user's is with the chat agent.
+class Questionnaire < ApplicationRecord
+  self.table_name = "workspaces"
+  include Fusion::Agent::Conversational
+  converses_with FormAgent
+
+  def user = nil
+end
+
 class Person < ApplicationRecord
   include Fusion::Agent::VideoAnalyzable
 
@@ -219,6 +235,14 @@ end
 
 require "rails/test_help"
 require "fusion_system_tests/vcr"
+
+# A live dictation's token opens a socket on the account that asked for it, so a
+# cassette holds a placeholder for it, as it does for a key.
+VCR.configure do |config|
+  config.filter_sensitive_data("<ELEVENLABS_SINGLE_USE_TOKEN>") do |interaction|
+    interaction.response.body[/"token":\s*"([^"]+)"/, 1] if interaction.request.uri.include?("/single-use-token/")
+  end
+end
 
 # RubyLLM's registry table, seeded once with the offered models — outside any test
 # transaction, so no test finds it empty and triggers RubyLLM's catalogue dump.
