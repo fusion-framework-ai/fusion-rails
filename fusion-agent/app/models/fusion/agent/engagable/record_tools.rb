@@ -96,8 +96,7 @@ module Fusion::Agent::Engagable::RecordTools
 
       def provide_agent_find_tool(plural, scope)
         define_method "find_#{plural}" do |query:|
-          records = instance_exec(&scope)
-          AutoController.search_in_scope(records.klass, records, query)
+          agent_tool_search(instance_exec(&scope), query)
             .limit(10).map { |record| agent_tool_record_json(record) }
         end
         Fusion::Agent::Engagable.provided_tool_specs["find_#{plural}"] = -> {
@@ -113,8 +112,7 @@ module Fusion::Agent::Engagable::RecordTools
       def provide_agent_find_anything_tool
         define_method :find_anything do |query:|
           self.class.agent_tool_find_scopes.flat_map do |plural, grant_scope|
-            records = instance_exec(&grant_scope)
-            AutoController.search_in_scope(records.klass, records, query)
+            agent_tool_search(instance_exec(&grant_scope), query)
               .limit(5).map { |record| agent_tool_record_json(record) }
           end
         end
@@ -140,6 +138,15 @@ module Fusion::Agent::Engagable::RecordTools
   end
 
   private
+    # The search of the resource's own index: the columns of the records its list
+    # shows beside each row are matched too, and a column a field policy withholds
+    # from the engager's user is not. Tools run in jobs, where Current is unset, so
+    # the user is named.
+    def agent_tool_search(records, query)
+      controller = AutoController.controller_for_model(records.klass)
+      AutoController.search_in_scope(records.klass, records, query, through: controller&.includes || [], viewer: user)
+    end
+
     # What the model sees for a found record: its id, its type and the reference to
     # write when naming it (agent_tool_record_display), plus the columns the
     # resource's own index table shows (key_attributes falling back to the permit

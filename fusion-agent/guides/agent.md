@@ -221,7 +221,7 @@ The agent has the privileges of the user who engages it. Every tool goes through
 
 For `invoices`, the grant gives the agent:
 
-* `find_invoices` and `show_invoice`, to search and read invoices. The agent sees only the fields the user may read.
+* `find_invoices` and `show_invoice`, to search and read invoices. The agent sees only the fields the user may read. `find_invoices` matches what [the search bar of the invoices index](../../guides/source/auto_controller.md#searching-the-index) matches, so it finds an invoice by its client's name when the index names the client in `includes:`.
 * `new_invoice` and `edit_invoice`, to draft an invoice. The draft has the attributes the invoice's [auto controller](../../guides/source/auto_controller.md#setting-permitted-attributes) permits.
 
 The agent also fills the fields of one child record, such as an invoice's billing contact, when both of these are true:

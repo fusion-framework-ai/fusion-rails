@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* A `find_` tool and `find_anything` search as the resource's index does. They match the columns of a record the index names in `includes:`, so an invoice is found by its client's name, where only the invoice's own columns were matched. They do not match a column a field policy withholds from the engager's user, where an agent could find a record by a value its user may not read.
 * First public release.
 * `uses_auto_tools` grants several engager-provided tools in one line: `uses_auto_tools :find_invoices, :show_invoice, :new_invoice`. A method exposed as a tool is still declared on its own with `uses_auto_tool`, since it needs a description.
 * Agent tools return each record with a `reference`: the text that names the record in a message, such as its mention token. `SessionAgent`'s prompt tells it to copy the reference rather than build the token itself.
