@@ -21,12 +21,6 @@ class FusionAgent::ScriptedResponsesTest < ActiveSupport::TestCase
     uses_tool GetWeatherForecast
   end
 
-  class FormAgent < Fusion::Agent::Base
-    has_role "You fill in a form"
-    has_job "answer in the form's shape"
-    answers_with_schema type: "object", properties: { answer: { type: "string" } }
-  end
-
   setup { @engager = users(:craig) }
 
   test "the agent's reply is the scripted one" do
@@ -87,10 +81,10 @@ class FusionAgent::ScriptedResponsesTest < ActiveSupport::TestCase
   end
 
   test "an answer to a schema is not shown as it is written" do
-    User.converses_with FormAgent
-    conversation = @engager.start_conversation!
+    questionnaire = Questionnaire.find(workspaces(:fusion).id)
+    conversation = questionnaire.start_conversation!
 
-    shown = capture_turbo_stream_broadcasts(@engager) do
+    shown = capture_turbo_stream_broadcasts(questionnaire) do
       script_agent_responses(agent_reply(%({"answer":"Hello"}))) do
         conversation.reply_to_agent!("Hi")
         perform_enqueued_jobs
@@ -98,8 +92,6 @@ class FusionAgent::ScriptedResponsesTest < ActiveSupport::TestCase
     end
 
     assert_empty shown.select { |stream| stream["action"] == "update" }
-  ensure
-    User.converses_with ChatAgent
   end
 
   test "a scripted response that is never used fails the test, saying how many were" do

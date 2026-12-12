@@ -1,0 +1,77 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.elevenlabs.io/v1/speech-to-text
+    body:
+      encoding: ASCII-8BIT
+      string: !binary |-
+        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
+    headers:
+      User-Agent:
+      - Faraday v2.16.0
+      Xi-Api-Key:
+      - "<ELEVENLABS_API_KEY>"
+      Content-Type:
+      - multipart/form-data; boundary=-----------RubyMultipartPost-b756c446bc9f60d73b88511007820d6a
+      Content-Length:
+      - '1784'
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Sat, 12 Dec 2026 17:05:42 GMT
+      Server:
+      - uvicorn
+      Content-Length:
+      - '138'
+      Content-Type:
+      - application/json
+      Transcription-Id:
+      - gRfW9iyr4P5J2Cwsp6LI
+      Access-Control-Expose-Headers:
+      - current-concurrent-requests, maximum-concurrent-requests, workspace-concurrent-requests,
+        character-cost, fiat-cost-before-overages, fiat-currency, transcription-id
+      Character-Cost:
+      - '0'
+      Fiat-Cost-Before-Overages:
+      - '0.0'
+      Fiat-Currency:
+      - usd
+      Current-Concurrent-Requests:
+      - '1'
+      Workspace-Concurrent-Requests:
+      - '1'
+      Maximum-Concurrent-Requests:
+      - '20'
+      Vary:
+      - Accept-Language
+      Access-Control-Allow-Origin:
+      - "*"
+      Access-Control-Allow-Headers:
+      - "*"
+      Access-Control-Allow-Methods:
+      - POST, PATCH, OPTIONS, DELETE, GET, PUT
+      Access-Control-Max-Age:
+      - '600'
+      Strict-Transport-Security:
+      - max-age=1800;
+      X-Trace-Id:
+      - 3b5834cd0905f02a7e6e4ffc991ab1f6
+      X-Region:
+      - us-central1
+      Via:
+      - 1.1 google
+      Alt-Svc:
+      - h3=":443"; ma=2592000,h3-29=":443"; ma=2592000
+    body:
+      encoding: UTF-8
+      string: '{"language_code":"en","language_probability":0.0,"text":"","words":[],"transcription_id":"gRfW9iyr4P5J2Cwsp6LI","audio_duration_secs":1.5}'
+  recorded_at: Sat, 12 Dec 2026 17:05:42 GMT
+recorded_with: VCR 6.4.1

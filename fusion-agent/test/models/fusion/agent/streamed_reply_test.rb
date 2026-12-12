@@ -4,9 +4,9 @@ class Fusion::Agent::StreamedReplyTest < ActiveSupport::TestCase
   Chunk = Struct.new(:content, :message)
 
   setup do
-    @engager = users(:craig)
-    @conversation = @engager.start_conversation!
-    @message = @conversation.messages.create!(role: :assistant, content: "")
+    @conversation = fusion_agent_engagements(:barrets_conversation)
+    @engager = @conversation.engager
+    @message = fusion_agent_messages(:reply_before_the_tool)
     @reply = Fusion::Agent::StreamedReply.new(@conversation)
   end
 
@@ -42,7 +42,7 @@ class Fusion::Agent::StreamedReplyTest < ActiveSupport::TestCase
   end
 
   test "the model's next message in the turn starts again from nothing" do
-    after_the_tool = @conversation.messages.create!(role: :assistant, content: "")
+    after_the_tool = fusion_agent_messages(:reply_after_the_tool)
 
     shown = capture_turbo_stream_broadcasts(@engager) do
       @reply << Chunk.new("Let me look.", @message)

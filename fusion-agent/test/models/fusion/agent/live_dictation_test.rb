@@ -1,7 +1,7 @@
 require "test_helper"
 
 # A live dictation gives the browser a socket address that works once, and records what
-# the browser says it sent. ElevenLabs' HTTP is stubbed.
+# the browser says it sent. ElevenLabs' answers are recorded ones.
 class Fusion::Agent::LiveDictationTest < ActiveSupport::TestCase
   include WebMock::API
 
@@ -25,21 +25,20 @@ class Fusion::Agent::LiveDictationTest < ActiveSupport::TestCase
   end
 
   test "the socket address carries a token made with the provider's key, and not the key" do
-    stub_request(:post, TOKEN).to_return(status: 200, body: { token: "sutkn_once" }.to_json)
-
-    address = URI.parse(@live_dictation.socket_url)
+    address = VCR.use_cassette("live_dictation/token") { URI.parse(@live_dictation.socket_url) }
 
     assert_equal "wss://api.elevenlabs.io/v1/speech-to-text/realtime", "#{address.scheme}://#{address.host}#{address.path}"
-    assert_equal({ "commit_strategy" => "manual", "model_id" => "scribe_v2_realtime", "token" => "sutkn_once" },
+    assert_equal({ "commit_strategy" => "manual", "model_id" => "scribe_v2_realtime", "token" => "<ELEVENLABS_SINGLE_USE_TOKEN>" },
       Rack::Utils.parse_query(address.query))
     assert_requested(:post, TOKEN) { |request| request.headers["Xi-Api-Key"] == RubyLLM.config.elevenlabs_api_key }
     assert_not_includes address.to_s, RubyLLM.config.elevenlabs_api_key
   end
 
+  # Recorded with a key the provider does not know.
   test "a provider that gives no token is a refusal" do
-    stub_request(:post, TOKEN).to_return(status: 401, body: { detail: { message: "Invalid API key" } }.to_json)
-
-    error = assert_raises(Fusion::Agent::LiveDictation::Refused) { @live_dictation.socket_url }
+    error = VCR.use_cassette("live_dictation/refused") do
+      assert_raises(Fusion::Agent::LiveDictation::Refused) { @live_dictation.socket_url }
+    end
 
     assert_match(/HTTP 401/, error.message)
   end

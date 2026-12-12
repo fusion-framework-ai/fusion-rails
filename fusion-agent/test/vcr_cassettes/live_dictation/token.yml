@@ -1,0 +1,55 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://api.elevenlabs.io/v1/single-use-token/realtime_scribe?max_session_duration_seconds=300
+    body:
+      encoding: UTF-8
+      string: ''
+    headers:
+      Xi-Api-Key:
+      - "<ELEVENLABS_API_KEY>"
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+      User-Agent:
+      - Ruby
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Sat, 12 Dec 2026 17:05:51 GMT
+      Server:
+      - uvicorn
+      Content-Length:
+      - '46'
+      Content-Type:
+      - application/json
+      Access-Control-Allow-Origin:
+      - "*"
+      Vary:
+      - Accept-Language
+      Access-Control-Allow-Headers:
+      - "*"
+      Access-Control-Allow-Methods:
+      - POST, PATCH, OPTIONS, DELETE, GET, PUT
+      Access-Control-Max-Age:
+      - '600'
+      Strict-Transport-Security:
+      - max-age=1800;
+      X-Trace-Id:
+      - 58fb070dbc51facee00dd0a22864b731
+      X-Region:
+      - us-central1
+      Via:
+      - 1.1 google
+      Alt-Svc:
+      - h3=":443"; ma=2592000
+    body:
+      encoding: UTF-8
+      string: '{"token":"<ELEVENLABS_SINGLE_USE_TOKEN>"}'
+  recorded_at: Sat, 12 Dec 2026 17:05:51 GMT
+recorded_with: VCR 6.4.1

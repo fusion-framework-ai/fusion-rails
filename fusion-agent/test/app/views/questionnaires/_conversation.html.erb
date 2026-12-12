@@ -1,0 +1,4 @@
+<%# locals: (questionnaire:, engagement: questionnaire.conversation, **options) %>
+<%= tag.div id: (dom_id(engagement, :conversation) if engagement) do %>
+  <%= render "fusion/agent/engagements/messages", engagement: engagement %>
+<% end %>
