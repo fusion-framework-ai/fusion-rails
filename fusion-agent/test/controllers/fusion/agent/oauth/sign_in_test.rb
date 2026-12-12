@@ -82,6 +82,11 @@ class Fusion::Agent::Oauth::SignInTest < ActionDispatch::IntegrationTest
     follow_redirect!
     assert_no_table_row "Claude"
 
+    # The page still says how to connect an app, with the address and each command to copy.
+    assert_select "#connect-an-app code", "https://www.example.com/agent/mcp"
+    assert_select "#connect-an-app code", "claude mcp add --transport http harness-app https://www.example.com/agent/mcp"
+    assert_select "#connect-an-app code", "codex mcp add harness-app --url https://www.example.com/agent/mcp"
+
     # Claude's token no longer works, and neither does renewing it.
     call renewed["access_token"], "tools/list"
     claude.assert_response :unauthorized

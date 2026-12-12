@@ -378,7 +378,7 @@ The endpoint is off until the application turns it on:
 Fusion::Agent.offer_tools_over_mcp = true
 ```
 
-Then link to the Connected apps page from the menu under the user's picture, so that a user can disconnect a client:
+Then link to the Connected apps page from the menu under the user's picture. The page tells a user how to connect a client, and lets them disconnect one:
 
 ```erb
 <%# app/views/layouts/navbar/_user.html.erb %>
@@ -392,6 +392,8 @@ The user gives the client the endpoint's URL, and nothing else. In Claude, the u
 ```bash
 claude mcp add --transport http invoicing https://invoicing.example.com/agent/mcp
 ```
+
+The Connected apps page shows the user the endpoint's URL, with the steps for Claude, Claude Code, ChatGPT and Codex. It lists only clients that sign in by a client ID metadata document, because the application accepts no other way.
 
 The client opens the application in the user's browser. The user signs in if they are not signed in, and the application asks whether to connect the client. The page names the client, says what it can and cannot do, and shows the address the browser returns to. When the user clicks **Connect**, the client receives a token and can use the tools as that user. Only a user who may reply to their own conversation can connect a client.
 
