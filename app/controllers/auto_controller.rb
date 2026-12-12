@@ -36,7 +36,7 @@ class AutoController < ApplicationController
       scope = scope.left_joins(name)
       scope = scope.distinct if reflection.collection?
     end
-    return scope if columns.empty?
+    return scope.none if columns.empty?
 
     any_column_matches = columns.map { |column| "LOWER(#{column}) LIKE :term" }.join(" OR ")
     query.to_s.downcase.split.reduce(scope) do |narrowed, term|
