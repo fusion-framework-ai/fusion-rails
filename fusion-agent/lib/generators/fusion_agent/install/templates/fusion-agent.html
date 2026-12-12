@@ -1011,14 +1011,13 @@ function wav(chunks) {
   <%= button "Copy", variant: :ghost, size: :xs, data: { controller: "clipboard", clipboard_text_value: text, action: "clipboard#copy" } %>
 </div>
 
+<%# locals: (address:, title:, name: title.parameterize) %>
 <%# Only apps whose documentation says they sign in by a client ID metadata document,
     the one way this server accepts. An app that registers itself instead cannot sign in. %>
-<% address = fusion_agent_mcp_url %>
-<% name = Fusion::Agent::McpServer.title.parameterize %>
 
 <div class="mt-8" id="connect-an-app">
   <%= section "Connect an app" do %>
-    <p>Give the app this address. It opens <%= Fusion::Agent::McpServer.title %> in your browser, where you sign in and click Connect.</p>
+    <p>Give the app this address. It opens <%= title %> in your browser, where you sign in and click Connect.</p>
     <%= render "copyable", text: address %>
 
     <dl class="mt-6 space-y-5">
@@ -1084,7 +1083,7 @@ function wav(chunks) {
     <% end %>
   <% end %>
 
-  <%= render "instructions" %>
+  <%= render "instructions", address: fusion_agent_mcp_url, title: Fusion::Agent::McpServer.title %>
 </div>
 
 
