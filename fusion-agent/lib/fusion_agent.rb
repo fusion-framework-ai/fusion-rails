@@ -3,6 +3,7 @@
 require "fusion_agent/version"
 require "fusion_agent/deprecator"
 require "ruby_llm"
+require "mcp"
 require "fusion_agent/model_catalogue"
 
 # fusion-agent ships the usage rules for agents, installed beside fusion-rails' own.

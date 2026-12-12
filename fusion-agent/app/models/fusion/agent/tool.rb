@@ -42,6 +42,10 @@ class Fusion::Agent::Tool < RubyLLM::Tool
     super(name, **{ description: desc }.compact, **options)
   end
 
+  # A tool that puts a form in a conversation returns a link to the form when there is
+  # no conversation (Fusion::Agent::McpServer), so its description differs there.
+  singleton_class.attr_accessor :description_outside_conversation
+
   # Inherited, as RubyLLM's declared parameters are.
   def self.allowed_values
     @allowed_values ||= superclass.respond_to?(:allowed_values) ? superclass.allowed_values.dup : {}

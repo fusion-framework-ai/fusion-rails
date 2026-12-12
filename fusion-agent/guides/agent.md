@@ -356,6 +356,39 @@ end
 
 In `execute`, `engager` is the record that engaged the agent.
 
+### Offering the Record Tools over MCP
+
+A user can connect an assistant of their own, such as Claude, to the record tools of their [general conversation](#adding-a-general-conversation). The application serves the tools over the [Model Context Protocol](https://modelcontextprotocol.io) (MCP) at `/agent/mcp`. The endpoint is off until the application turns it on:
+
+```ruby
+# config/initializers/fusion_agent.rb
+Fusion::Agent.offer_tools_over_mcp = true
+```
+
+The endpoint needs two things in the application:
+
+* A general conversation on `User`, because the tools served are the ones that conversation's agent declares.
+* [Access tokens](../../guides/source/auto_controller.md#signing-in-with-an-access-token), because a client signs in with one. To add them, run `bin/rails generate fusion_user_access_token`.
+
+The user issues a token on the Access tokens page, and gives the client the endpoint's URL and the token. A Read token is enough, because no tool changes a record. In Claude Code:
+
+```bash
+claude mcp add --transport http invoicing https://invoicing.example.com/agent/mcp \
+  --header "Authorization: Bearer <token>"
+```
+
+Any other MCP client connects the same way: it sends the token in every request as `Authorization: Bearer <token>`.
+
+The client is offered every [auto CRUD tool](#auto-crud-tools) the agent declares, and no custom tool. Each tool runs as the user who issued the token, through each model's policy, as it does in a conversation. A user who may not reply to their conversation gets a 403 response, and a request with no valid token gets a 401 response.
+
+Each record that `find_invoices` and `show_invoice` return has a `url`, the address of the invoice's page in the application, so the client can link the user to it. A record with no page of its own has no `url`.
+
+The client has no conversation to show a form in, so `new_invoice` and `edit_invoice` return a link instead. The link opens the invoice's own form in the application, filled in with the draft. The user opens it, signs in if they are not signed in, and saves the form or leaves it. A client never saves a record.
+
+The draft travels in the link's address, and a web server refuses a long address. A draft whose address is over 8,000 bytes is refused, and the client is told to leave out the longest text for the user to add. The same limit applies to a form the agent drafts in a conversation.
+
+To stop a client, the user revokes its token.
+
 ## Conversations
 
 A conversation is a multi-turn engagement driven by a user. A general conversation is attached to the user and driven from the session. A context-specific conversation is attached to a specific record, such as a story, and driven from that record's page.

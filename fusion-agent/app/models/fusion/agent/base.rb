@@ -236,6 +236,13 @@ class Fusion::Agent::Base
       resolved_tools.map { |tool_class| tool_class.new(engager) }
     end
 
+    # Only the tools the engager grants over its records: each goes through the policy,
+    # and none assumes a turn is under way, as a tool of the application's own may.
+    def record_tools_for(engager)
+      granted = registered_tools.grep(Symbol).map(&:to_s)
+      tools_for(engager).select { |tool| granted.include?(tool.name) }
+    end
+
     private
       # RubyLLM validates thinking and caching when the agent is composed, so
       # compose on each declaration: a bad one fails at class load, not on the
@@ -275,6 +282,7 @@ class Fusion::Agent::Base
           raise ArgumentError, "no engager provides an agent tool named #{entry.inspect} — " \
             "declare provides_agent_tool_crud_access_to on the engager first" if spec.nil?
           tool_class = Fusion::Agent::Tool.exposing(entry, spec[:description], **spec[:params])
+          tool_class.description_outside_conversation = spec[:description_outside_conversation]
           const_set("#{entry.to_s.camelize}Tool", tool_class)
           tool_class
         end

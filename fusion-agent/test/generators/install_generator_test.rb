@@ -76,6 +76,7 @@ class InstallGeneratorTest < Rails::Generators::TestCase
 
     assert_file "config/initializers/fusion_agent.rb", /Fusion::Agent/
     assert_file "config/initializers/fusion_agent.rb", /^  # Fusion::Agent\.dictation_model = "scribe_v2_realtime"$/
+    assert_file "config/initializers/fusion_agent.rb", /^  # Fusion::Agent\.offer_tools_over_mcp = true$/
     assert_file "config/initializers/ruby_llm.rb", /RubyLLM\.configure/
     assert_file "config/initializers/ruby_llm.rb", /config\.elevenlabs_api_key = ENV\.fetch\("ELEVENLABS_API_KEY", nil\)/
   end

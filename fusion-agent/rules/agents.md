@@ -81,6 +81,18 @@ Auto CRUD tools draft through a model's top-level auto controller. If the model 
 
 Expose a method of the engager with `uses_auto_tool`, a description and its parameters. Write a `Fusion::Agent::Tool` subclass, in `app/agents/tools/`, only when agents with different engagers share the tool. (`agent.md › Exposing Methods as Tools`, `› Standalone Custom Tools`)
 
+## An MCP client gets the record tools from a setting
+
+To let a user connect Claude, or another MCP client, to the application's records, set `Fusion::Agent.offer_tools_over_mcp`. The client signs in with the user's access token and gets the record tools of the user's general conversation, as that user. Do not write an MCP server or a tool endpoint of your own, and never give a client a tool that saves a record. (`agent.md › Offering the Record Tools over MCP`)
+
+```ruby
+# Good: config/initializers/fusion_agent.rb
+Fusion::Agent.offer_tools_over_mcp = true
+
+# BAD, DO NOT DO THIS
+post "/mcp", to: "tools#call"
+```
+
 ## A conversation on a page is `Fusion::Agent::Conversational`
 
 Give a record a conversation with `include Fusion::Agent::Conversational` and `converses_with`. For the signed-in user's assistant, run `bin/rails generate fusion_agent:session_chat`. Do not build a chat. (`agent.md › Adding a General Conversation`, `› Attaching a Conversation to a Record`)

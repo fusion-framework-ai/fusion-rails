@@ -93,7 +93,7 @@ ActiveRecord::Base.connection.tap do |connection|
       ruby_llm_usages ruby_llm_tool_calls ruby_llm_batches ruby_llm_models
       ruby_llm_mcp_credentials ruby_llm_provider_files ruby_llm_queued_messages ruby_llm_chat_files
       active_storage_variant_records active_storage_attachments active_storage_blobs
-      people users workspaces ].each do |table|
+      people user_access_tokens users workspaces ].each do |table|
     connection.drop_table(table, if_exists: true, force: :cascade)
   end
 end
@@ -118,6 +118,15 @@ ActiveRecord::Schema.define do
   create_table :people, id: :uuid do |t|
     t.string :name, null: false
     t.references :user, type: :uuid
+    t.timestamps
+  end
+
+  # As bin/rails generate fusion_user_access_token writes it.
+  create_table :user_access_tokens, id: :uuid do |t|
+    t.references :user, null: false, type: :uuid
+    t.string :name, null: false
+    t.string :permission, null: false, default: "read"
+    t.string :token, null: false
     t.timestamps
   end
 
@@ -168,13 +177,26 @@ end
 class User < ApplicationRecord
   include Fusion::Agent::Conversational
   converses_with ChatAgent
+  provides_agent_tool_crud_access_to :people
 
   belongs_to :workspace, optional: true
+  has_many :access_tokens
 
   def conversation_visible_to?(viewer) = viewer == self
   def conversation_editable_by?(viewer) = viewer == self
   def user = self
   def cost_center = workspace
+end
+
+# The host's signed-in user, and the token an API client signs in with, as
+# fusion_user and fusion_user_access_token write them.
+class Current < ActiveSupport::CurrentAttributes
+  attribute :user
+end
+
+class User::AccessToken < ApplicationRecord
+  belongs_to :user
+  has_secure_token :token
 end
 
 # The app-wide answers, as a host's initializer would set them. Tool scoping here is
@@ -187,7 +209,7 @@ Fusion::Agent.default_tool_scope = ->(engager, model) { model.where(user: engage
 # form routes the proposal tools point at.
 Rails.application.routes.draw do
   Fusion::Agent.draw_routes(self)
-  resources :people, only: %i[ new edit ]
+  resources :people, only: %i[ show new edit ]
 end
 
 require "rails/test_help"
