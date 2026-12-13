@@ -22,7 +22,7 @@ Rails.application.config.to_prepare do
   # Fusion::Agent.dictation_model = "scribe_v2_realtime"
 
   # Whether a user may connect Claude, or another MCP client, to the record tools of
-  # their session chat at /agent/mcp, with one of their access tokens (see the guide).
+  # their session chat at /agent/mcp. Run bin/rails fusion_agent:oauth first (see the guide).
   # Fusion::Agent.offer_tools_over_mcp = true
 
   # Extra URL options every generated proposal path needs (e.g. a tenant slug).

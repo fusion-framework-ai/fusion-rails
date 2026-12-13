@@ -358,28 +358,65 @@ In `execute`, `engager` is the record that engaged the agent.
 
 ### Offering the Record Tools over MCP
 
-A user can connect an assistant of their own, such as Claude, to the record tools of their [general conversation](#adding-a-general-conversation). The application serves the tools over the [Model Context Protocol](https://modelcontextprotocol.io) (MCP) at `/agent/mcp`. The endpoint is off until the application turns it on:
+A user can connect an assistant of their own, such as Claude, to the record tools of their [general conversation](#adding-a-general-conversation). The application serves the tools over the [Model Context Protocol](https://modelcontextprotocol.io) (MCP) at `/agent/mcp`. The user signs the client in with OAuth, on a page of the application, and gives it no password or token.
+
+The endpoint needs three things in the application:
+
+* A general conversation on `User`, because the tools served are the ones that conversation's agent declares.
+* [Access tokens](../../guides/source/auto_controller.md#signing-in-with-an-access-token), because the endpoint accepts one too. To add them, run `bin/rails generate fusion_user_access_token`.
+* The tables that the sign-in is kept in. To add them, run:
+
+```bash
+bin/rails fusion_agent:oauth
+bin/rails db:migrate
+```
+
+The endpoint is off until the application turns it on:
 
 ```ruby
 # config/initializers/fusion_agent.rb
 Fusion::Agent.offer_tools_over_mcp = true
 ```
 
-The endpoint needs two things in the application:
+Then link to the Connected apps page from the menu under the user's picture. The page tells a user how to connect a client, and lets them disconnect one:
 
-* A general conversation on `User`, because the tools served are the ones that conversation's agent declares.
-* [Access tokens](../../guides/source/auto_controller.md#signing-in-with-an-access-token), because a client signs in with one. To add them, run `bin/rails generate fusion_user_access_token`.
+```erb
+<%# app/views/layouts/navbar/_user.html.erb %>
+<li><%= link_to "Connected apps", oauth_authorized_applications_path %></li>
+```
 
-The user issues a token on the Access tokens page, and gives the client the endpoint's URL and the token. A Read token is enough, because no tool changes a record. In Claude Code:
+#### Signing a Client In
+
+The user gives the client the endpoint's URL, and nothing else. In Claude, the user adds a custom connector with that URL. In Claude Code:
+
+```bash
+claude mcp add --transport http invoicing https://invoicing.example.com/agent/mcp
+```
+
+The Connected apps page shows the user the endpoint's URL, with the steps for Claude, Claude Code, ChatGPT and Codex. It lists only clients that sign in by a client ID metadata document, because the application accepts no other way.
+
+The client opens the application in the user's browser. The user signs in if they are not signed in, and the application asks whether to connect the client. The page names the client, says what it can and cannot do, and shows the address the browser returns to. When the user clicks **Connect**, the client receives a token and can use the tools as that user. Only a user who may reply to their own conversation can connect a client.
+
+The sign-in is [Doorkeeper](https://github.com/doorkeeper-gem/doorkeeper)'s, and fusion-agent configures it, so the application has no Doorkeeper initializer of its own. The configuration follows the [MCP authorization specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization):
+
+* A client names itself by the URL of its client ID metadata document. Nobody registers a client, and the application has no page that lists them all.
+* A client proves each sign-in with PKCE.
+* A token lasts one hour, and the client renews it without the user.
+* A token is issued for the endpoint's own URL, and the endpoint accepts no token issued for another.
+* The application must be served over HTTPS. A client on the user's own machine, such as Claude Code, receives its sign-in at `localhost`.
+
+#### Signing In with an Access Token
+
+A client that cannot sign in with OAuth, such as a script, sends one of the user's access tokens in every request as `Authorization: Bearer <token>`. A Read token is enough, because no tool changes a record. In Claude Code:
 
 ```bash
 claude mcp add --transport http invoicing https://invoicing.example.com/agent/mcp \
   --header "Authorization: Bearer <token>"
 ```
 
-Any other MCP client connects the same way: it sends the token in every request as `Authorization: Bearer <token>`.
+#### What a Client Is Offered
 
-The client is offered every [auto CRUD tool](#auto-crud-tools) the agent declares, and no custom tool. Each tool runs as the user who issued the token, through each model's policy, as it does in a conversation. A user who may not reply to their conversation gets a 403 response, and a request with no valid token gets a 401 response.
+The client is offered every [auto CRUD tool](#auto-crud-tools) the agent declares, and no custom tool. Each tool runs as the user who signed the client in, through each model's policy, as it does in a conversation. A user who may not reply to their conversation gets a 403 response, and a request with no valid token gets a 401 response that tells the client where to sign in.
 
 Each record that `find_invoices` and `show_invoice` return has a `url`, the address of the invoice's page in the application, so the client can link the user to it. A record with no page of its own has no `url`.
 
@@ -387,7 +424,9 @@ The client has no conversation to show a form in, so `new_invoice` and `edit_inv
 
 The draft travels in the link's address, and a web server refuses a long address. A draft whose address is over 8,000 bytes is refused, and the client is told to leave out the longest text for the user to add. The same limit applies to a form the agent drafts in a conversation.
 
-To stop a client, the user revokes its token.
+#### Disconnecting a Client
+
+To stop a client they signed in, the user opens the Connected apps page and clicks **Disconnect** beside it. Its tokens stop working at once. To stop a client that has an access token, the user revokes the token. A deactivated user's clients are refused.
 
 ## Conversations
 

@@ -943,4 +943,147 @@ function wav(chunks) {
   <% end %>
 <% end %>
 
+<%# The client's request, sent on with the user's answer: Doorkeeper checks it again from these. %>
+<%= hidden_field_tag :client_id, @pre_auth.client.uid, id: nil %>
+<%= hidden_field_tag :redirect_uri, @pre_auth.redirect_uri, id: nil %>
+<%= hidden_field_tag :state, @pre_auth.state, id: nil %>
+<%= hidden_field_tag :response_type, @pre_auth.response_type, id: nil %>
+<%= hidden_field_tag :response_mode, @pre_auth.response_mode, id: nil %>
+<%= hidden_field_tag :scope, @pre_auth.scope, id: nil %>
+<%= hidden_field_tag :code_challenge, @pre_auth.code_challenge, id: nil %>
+<%= hidden_field_tag :code_challenge_method, @pre_auth.code_challenge_method, id: nil %>
+<% Array.wrap(@pre_auth.resource_indicators).each do |resource| %>
+  <%= hidden_field_tag "resource[]", resource, id: nil %>
+<% end %>
+
+<% content_for :title, "Could not connect" %>
+
+<div class="grid min-h-screen place-items-center bg-base-200 px-4 pt-12 pb-40">
+  <div class="w-full max-w-sm">
+    <h1 class="text-2xl font-bold text-base-content mb-6">Could not connect</h1>
+
+    <div class="bg-base-100 rounded-box shadow-[0_2px_8px_0_rgba(0,0,0,0.04)] p-8">
+      <p class="text-sm" id="oauth-error"><%= (local_assigns[:error_response] || @pre_auth.error_response).body[:error_description] %></p>
+      <p class="text-sm text-base-content/60 mt-4">Nothing was connected. Close this page and try again from the application you came from.</p>
+    </div>
+  </div>
+</div>
+
+<% content_for :title, "Connect #{@pre_auth.client.name}" %>
+
+<div class="grid min-h-screen place-items-center bg-base-200 px-4 pt-12 pb-40">
+  <div class="w-full max-w-sm">
+    <h1 class="text-2xl font-bold text-base-content mb-6">Connect <%= @pre_auth.client.name %>?</h1>
+
+    <div class="bg-base-100 rounded-box shadow-[0_2px_8px_0_rgba(0,0,0,0.04)] p-8">
+      <p class="text-sm text-base-content/60 mb-4">
+        It will use <%= Fusion::Agent::McpServer.title %> as you, <%= current_resource_owner.email_address %>.
+      </p>
+
+      <ul class="list-disc pl-5 space-y-1 text-sm mb-4">
+        <li>It can find and read the records you can see.</li>
+        <li>It can draft a new record or a change, as a link for you to open and save.</li>
+        <li>It cannot save or delete a record.</li>
+      </ul>
+
+      <%# The host is where the sign-in is sent, and all that tells one client from a copy of it. %>
+      <p class="text-sm text-base-content/60 mb-6">
+        You will be sent back to <span class="font-medium text-base-content"><%= return_host %></span>.
+      </p>
+
+      <%# Either answer sends the browser to the client's own address, which Turbo cannot follow. %>
+      <%= form_with url: oauth_authorization_path, method: :post, class: "flex flex-col mb-2", data: { turbo: false } do %>
+        <%= render "request_fields" %>
+        <%= button "Connect", type: :submit, variant: :primary %>
+      <% end %>
+
+      <%= form_with url: oauth_authorization_path, method: :delete, class: "flex flex-col", data: { turbo: false } do %>
+        <%= render "request_fields" %>
+        <%= button "Cancel", type: :submit, variant: :ghost %>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<%# locals: (text:) %>
+<div class="flex items-center gap-2 mt-2">
+  <code class="text-sm text-base-content bg-base-200 rounded-field px-2 py-1 break-all"><%= text %></code>
+  <%= button "Copy", variant: :ghost, size: :xs, data: { controller: "clipboard", clipboard_text_value: text, action: "clipboard#copy" } %>
+</div>
+
+<%# locals: (address:, title:, name: title.parameterize) %>
+<%# Only apps whose documentation says they sign in by a client ID metadata document,
+    the one way this server accepts. An app that registers itself instead cannot sign in. %>
+
+<div class="mt-8" id="connect-an-app">
+  <%= section "Connect an app" do %>
+    <p>Give the app this address. It opens <%= title %> in your browser, where you sign in and click Connect.</p>
+    <%= render "copyable", text: address %>
+
+    <dl class="mt-6 space-y-5">
+      <div>
+        <dt class="font-medium">Claude</dt>
+        <dd class="text-sm text-base-content/70">Open Customize, then Connectors. Add a custom connector with the address, and choose OAuth as the sign-in method.</dd>
+      </div>
+
+      <div>
+        <dt class="font-medium">Claude Code</dt>
+        <dd class="text-sm text-base-content/70">
+          Run this command. Then run <code>/mcp</code> in Claude Code, and sign in.
+          <%= render "copyable", text: "claude mcp add --transport http #{name} #{address}" %>
+        </dd>
+      </div>
+
+      <div>
+        <dt class="font-medium">ChatGPT</dt>
+        <dd class="text-sm text-base-content/70">Open chatgpt.com/plugins and add a custom MCP server. Enter the address as the server URL, and choose OAuth.</dd>
+      </div>
+
+      <div>
+        <dt class="font-medium">Codex</dt>
+        <dd class="text-sm text-base-content/70">
+          Run this command. Then run <code>codex mcp login <%= name %></code>.
+          <%= render "copyable", text: "codex mcp add #{name} --url #{address}" %>
+        </dd>
+      </div>
+
+      <div>
+        <dt class="font-medium">Another app</dt>
+        <dd class="text-sm text-base-content/70">Add the address as a remote MCP server. If the app cannot sign in, issue an access token on the Access tokens page, and have the app send it as <code>Authorization: Bearer</code> and the token.</dd>
+      </div>
+    </dl>
+  <% end %>
+</div>
+
+<% content_for :title, "Connected apps" %>
+
+<div class="w-full">
+  <div class="flex items-center gap-4 mb-4">
+    <%= breadcrumbs [ [ "Home", auto_home_path ], [ "Connected apps", nil ] ] %>
+    <%= render "auto/notice", inline: true %>
+  </div>
+
+  <div class="mb-6">
+    <h2 class="text-xs font-normal text-base-content/60 uppercase tracking-wide">Assistant</h2>
+    <h1 class="font-bold text-2xl">Connected apps</h1>
+  </div>
+
+  <% if @applications.any? %>
+    <%= table columns: [ "App", "" ] do %>
+      <% @applications.each do |application| %>
+        <tr>
+          <th class="font-medium"><%= application.name %></th>
+          <td class="text-right"><%= button "Disconnect", url: oauth_authorized_application_path(application), method: :delete, variant: [ :outline, :error ], size: :sm, data: { turbo_confirm: "Disconnect #{application.name}?" } %></td>
+        </tr>
+      <% end %>
+    <% end %>
+  <% else %>
+    <%= section do %>
+      <p class="text-base-content/60">No apps yet. An app such as Claude appears here once you sign it in to use your assistant's tools.</p>
+    <% end %>
+  <% end %>
+
+  <%= render "instructions", address: fusion_agent_mcp_url, title: Fusion::Agent::McpServer.title %>
+</div>
+
 

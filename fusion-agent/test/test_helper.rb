@@ -39,6 +39,12 @@ class HarnessApp < Rails::Application
   }
 
   config.fusion_agent.default_model = "claude-opus-5-5"
+
+  # The harness's sign-in is kept in the session. Forgery protection is off, as in a
+  # host's test environment, so a test can make the request a page's form would not.
+  config.secret_key_base = "harness"
+  config.session_store :cookie_store, key: "_harness_session"
+  config.action_controller.allow_forgery_protection = false
 end
 
 # Dummy keys pass provider config checks; VCR handles the real HTTP, and a real
@@ -60,8 +66,19 @@ end
 
 class ApplicationJob < ActiveJob::Base; end
 
-# Turbo renders stream broadcasts through the host's ApplicationController.
-class ApplicationController < ActionController::Base; end
+# Turbo renders stream broadcasts through the host's ApplicationController, and the
+# OAuth pages inherit from it for the host's sign-in, which the session stands in for.
+class ApplicationController < ActionController::Base
+  before_action { Current.user = User.find_by(id: session[:user_id]) }
+end
+
+# The harness's sign-in: a host's takes a password, and this takes the user.
+class SessionsController < ApplicationController
+  def create
+    session[:user_id] = params.expect(:user_id)
+    head :no_content
+  end
+end
 
 database = { adapter: "postgresql", database: "fusion_agent_test",
              host: ENV.fetch("PGHOST", "localhost") }
@@ -93,6 +110,7 @@ ActiveRecord::Base.connection.tap do |connection|
       ruby_llm_usages ruby_llm_tool_calls ruby_llm_batches ruby_llm_models
       ruby_llm_mcp_credentials ruby_llm_provider_files ruby_llm_queued_messages ruby_llm_chat_files
       active_storage_variant_records active_storage_attachments active_storage_blobs
+      oauth_access_tokens oauth_access_grants oauth_applications
       people user_access_tokens users workspaces ].each do |table|
     connection.drop_table(table, if_exists: true, force: :cascade)
   end
@@ -113,6 +131,7 @@ ActiveRecord::Schema.define do
     t.string :email_address, null: false
     t.string :role, null: false, default: "staff"
     t.references :workspace, type: :uuid
+    t.datetime :deactivated_at
     t.timestamps
   end
 
@@ -157,6 +176,13 @@ ActiveRecord::Schema.define do
     t.index [ :blob_id, :variation_digest ], name: :index_active_storage_variant_records_uniqueness, unique: true
   end
 end
+
+# Doorkeeper's tables, from the template bin/rails fusion_agent:oauth renders. After
+# the harness's own, as a signed-in client's token names a user.
+oauth_template = File.expand_path(
+  "../lib/generators/fusion_agent/oauth/templates/migration/create_oauth_tables.rb.tt", __dir__)
+eval ERB.new(File.read(oauth_template)).result, binding, oauth_template # rubocop:disable Security/Eval
+CreateOauthTables.migrate(:up)
 
 class Workspace < ApplicationRecord; end
 
@@ -205,6 +231,9 @@ class User < ApplicationRecord
   def conversation_visible_to?(viewer) = viewer == self && staff?
   def conversation_editable_by?(viewer) = viewer == self && staff?
   def staff? = role == "staff"
+  # As fusion_user writes it. Deactivating deletes a user's access tokens there, and
+  # knows nothing of the tokens Doorkeeper keeps.
+  def deactivated? = deactivated_at.present?
   def user = self
   def cost_center = workspace
 end
@@ -231,10 +260,16 @@ Fusion::Agent.default_tool_scope = ->(engager, model) { model.where(user: engage
 Rails.application.routes.draw do
   Fusion::Agent.draw_routes(self)
   resources :people, only: %i[ show new edit ]
+  resource :session, only: :create
+  root to: "people#index"
 end
 
 require "rails/test_help"
 require "fusion_system_tests/vcr"
+# The page assertions a host's tests use, for the pages this gem serves.
+require "fusion_rails/testing/form_assertions"
+require "fusion_rails/testing/link_assertions"
+require "fusion_rails/testing/page_assertions"
 
 # A live dictation's token opens a socket on the account that asked for it, so a
 # cassette holds a placeholder for it, as it does for a key.

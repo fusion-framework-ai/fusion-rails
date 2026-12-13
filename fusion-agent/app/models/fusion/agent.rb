@@ -147,6 +147,18 @@ module Fusion::Agent
           resource :mcp, controller: "mcp", only: %i[ create show ], format: false, defaults: { format: :json }
         end
       end
+
+      # Where an MCP client signs a user in. Drawn at the root, where a client looks for
+      # the documents that describe it, and there only while the tools are offered.
+      constraints ->(_request) { Fusion::Agent.offer_tools_over_mcp } do
+        use_doorkeeper do
+          controllers authorizations: "fusion/agent/oauth/authorizations",
+            authorized_applications: "fusion/agent/oauth/authorized_applications"
+          skip_controllers :applications, :token_info
+        end
+        get ".well-known/oauth-protected-resource/agent/mcp", to: "fusion/agent/oauth/resource_metadata#show",
+          as: :fusion_agent_oauth_resource_metadata, format: false, defaults: { format: :json }
+      end
     end
   end
 end

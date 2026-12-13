@@ -15,4 +15,9 @@ namespace :fusion_agent do
     #   bin/rails generate fusion_agent:session_chat organizations people
     Rails::Command.invoke :generate, [ "fusion_agent:session_chat" ]
   end
+
+  desc "Add the tables an MCP client's OAuth sign-in is kept in"
+  task oauth: :environment do
+    Rails::Command.invoke :generate, [ "fusion_agent:oauth" ]
+  end
 end

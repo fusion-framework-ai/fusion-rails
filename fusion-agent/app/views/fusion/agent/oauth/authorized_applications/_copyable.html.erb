@@ -1,0 +1,5 @@
+<%# locals: (text:) %>
+<div class="flex items-center gap-2 mt-2">
+  <code class="text-sm text-base-content bg-base-200 rounded-field px-2 py-1 break-all"><%= text %></code>
+  <%= button "Copy", variant: :ghost, size: :xs, data: { controller: "clipboard", clipboard_text_value: text, action: "clipboard#copy" } %>
+</div>

@@ -1,0 +1,43 @@
+<%# locals: (address:, title:, name: title.parameterize) %>
+<%# Only apps whose documentation says they sign in by a client ID metadata document,
+    the one way this server accepts. An app that registers itself instead cannot sign in. %>
+
+<div class="mt-8" id="connect-an-app">
+  <%= section "Connect an app" do %>
+    <p>Give the app this address. It opens <%= title %> in your browser, where you sign in and click Connect.</p>
+    <%= render "copyable", text: address %>
+
+    <dl class="mt-6 space-y-5">
+      <div>
+        <dt class="font-medium">Claude</dt>
+        <dd class="text-sm text-base-content/70">Open Customize, then Connectors. Add a custom connector with the address, and choose OAuth as the sign-in method.</dd>
+      </div>
+
+      <div>
+        <dt class="font-medium">Claude Code</dt>
+        <dd class="text-sm text-base-content/70">
+          Run this command. Then run <code>/mcp</code> in Claude Code, and sign in.
+          <%= render "copyable", text: "claude mcp add --transport http #{name} #{address}" %>
+        </dd>
+      </div>
+
+      <div>
+        <dt class="font-medium">ChatGPT</dt>
+        <dd class="text-sm text-base-content/70">Open chatgpt.com/plugins and add a custom MCP server. Enter the address as the server URL, and choose OAuth.</dd>
+      </div>
+
+      <div>
+        <dt class="font-medium">Codex</dt>
+        <dd class="text-sm text-base-content/70">
+          Run this command. Then run <code>codex mcp login <%= name %></code>.
+          <%= render "copyable", text: "codex mcp add #{name} --url #{address}" %>
+        </dd>
+      </div>
+
+      <div>
+        <dt class="font-medium">Another app</dt>
+        <dd class="text-sm text-base-content/70">Add the address as a remote MCP server. If the app cannot sign in, issue an access token on the Access tokens page, and have the app send it as <code>Authorization: Bearer</code> and the token.</dd>
+      </div>
+    </dl>
+  <% end %>
+</div>

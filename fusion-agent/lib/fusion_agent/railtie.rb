@@ -69,6 +69,12 @@ module FusionAgent
       app.config.importmap.paths << File.join(GEM_ROOT, "config", "importmap.rb")
     end
 
+    # After the application's initializers, so nothing there leaves Doorkeeper with settings
+    # weaker than these. Last here, because a railtie's initializers run in the order written.
+    initializer "fusion_agent.authorization_server", after: :load_config_initializers do
+      FusionAgent::AuthorizationServer.configure
+    end
+
     rake_tasks do
       load File.join(GEM_ROOT, "lib", "tasks", "fusion_agent.rake")
     end

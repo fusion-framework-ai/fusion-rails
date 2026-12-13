@@ -4,6 +4,11 @@ class Fusion::Agent::McpServer
   # A tool here finds, shows, or returns a link to a form. None changes a record.
   ANNOTATIONS = { read_only_hint: true, destructive_hint: false, open_world_hint: false }.freeze
 
+  # The name a client and its user know the server by, such as "Invoicing".
+  def self.title
+    (Rails.application.class.module_parent_name || Rails.application.class.name).titleize
+  end
+
   def initialize(engager, base_url:)
     @engager = engager
     @base_url = base_url
@@ -23,11 +28,11 @@ class Fusion::Agent::McpServer
     end
 
     def server
-      application = Rails.application.class.module_parent_name || Rails.application.class.name
-      MCP::Server.new(name: application.underscore.dasherize, title: application.titleize,
+      title = self.class.title
+      MCP::Server.new(name: title.parameterize, title: title,
         version: FusionAgent::VERSION, tools: tools, capabilities: { tools: {} },
-        instructions: "Find and read #{application.titleize}'s records as the user whose access " \
-          "token signed in, and draft new records and changes for that user to save.",
+        instructions: "Find and read #{title}'s records as the user who signed in, " \
+          "and draft new records and changes for that user to save.",
         configuration: MCP::Configuration.new(exception_reporter: method(:report)))
     end
 

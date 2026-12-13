@@ -43,6 +43,58 @@ class Fusion::Agent::McpControllerTest < ActionDispatch::IntegrationTest
     assert_equal "application/json", response.media_type
   end
 
+  test "a client the user signed in with OAuth is offered the same tools" do
+    https!
+
+    tools = call("tools/list", token: "barrets_claude_oauth_token").dig("result", "tools")
+
+    assert_response :success
+    assert_equal %w[ find_people show_person new_person edit_person ], tools.pluck("name")
+  end
+
+  test "a signed-in client's token is refused once its hour is up" do
+    https!
+    travel 2.hours
+
+    call "tools/list", token: "barrets_claude_oauth_token"
+
+    assert_response :unauthorized
+    assert_match(/error="invalid_token"/, response.headers["WWW-Authenticate"])
+  end
+
+  test "a token issued for another server is not accepted here" do
+    https!
+
+    call "tools/list", token: "barrets_claude_elsewhere_oauth_token"
+
+    assert_response :unauthorized
+  end
+
+  test "a token is not accepted from a request that claims to be for another host" do
+    https!
+
+    post fusion_agent_mcp_path, params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json,
+      headers: headers("barrets_claude_oauth_token").merge("X-Forwarded-Host" => "other.example")
+
+    assert_response :unauthorized
+  end
+
+  test "a signed-in client of a user with no assistant is refused" do
+    https!
+
+    call "tools/list", token: "sams_claude_oauth_token"
+
+    assert_response :forbidden
+  end
+
+  test "a deactivated user's client is turned away" do
+    https!
+
+    call "tools/list", token: "lees_claude_oauth_token"
+
+    assert_response :unauthorized
+  end
+
   test "a client is told what the server is when it connects" do
     result = call "initialize", protocolVersion: "2025-06-18", capabilities: {},
       clientInfo: { name: "test", version: "1" }

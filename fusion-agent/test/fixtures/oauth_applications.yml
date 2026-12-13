@@ -1,0 +1,10 @@
+_fixture:
+  model_class: Doorkeeper::Application
+
+# A client registered by hand, so no test fetches a metadata document.
+claude:
+  name: Claude
+  uid: claude
+  redirect_uri: https://claude.example/callback
+  scopes: read
+  confidential: false
