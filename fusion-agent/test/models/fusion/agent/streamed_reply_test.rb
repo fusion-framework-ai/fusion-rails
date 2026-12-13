@@ -11,6 +11,7 @@ class Fusion::Agent::StreamedReplyTest < ActiveSupport::TestCase
   end
 
   test "the pane is sent everything written so far, as markdown" do
+    freeze_time
     shown = capture_turbo_stream_broadcasts(@engager) do
       @reply << Chunk.new("**Miami** is", @message)
       travel 1.second
