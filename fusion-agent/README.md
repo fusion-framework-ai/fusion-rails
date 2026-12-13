@@ -10,7 +10,7 @@ The whole app surface of a session-level assistant chat:
 ```ruby
 class User < ApplicationRecord
   include Fusion::Agent::Conversational
-  converses_with SessionAgent
+  converses_with AssistantAgent
   provides_agent_tool_crud_access_to :people, :organizations, :projects
 
   # Record policy is administration; chats are not — a user's conversations
@@ -28,7 +28,7 @@ plus one persona (and Active Storage, which the installer brings if the app
 lacks it — message attachments ride it):
 
 ```ruby
-class SessionAgent < ApplicationAgent
+class AssistantAgent < ApplicationAgent
   has_role "You are the assistant for the signed-in user's working session"
   has_job "help the user find records and draft new ones or changes to them"
 

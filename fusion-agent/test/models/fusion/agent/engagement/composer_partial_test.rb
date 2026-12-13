@@ -14,6 +14,7 @@ class Fusion::Agent::Engagement::ComposerPartialTest < ActiveSupport::TestCase
     assert_not_includes html, "data-dictation"
     assert_not_includes html, "Dictate"
     assert_includes html, "(Enter to send, Shift+Enter for a new line)"
+    assert_not_includes text_of(html), "Space"
   end
 
   test "with a dictation model the reply form records, and uploads to the conversation's dictations" do
@@ -30,7 +31,8 @@ class Fusion::Agent::Engagement::ComposerPartialTest < ActiveSupport::TestCase
     assert_includes html, %(action="/agent/engagements/#{@engagement.id}/dictations")
     assert_not_includes html, "live_dictation"
     assert_includes html, %(id="dictations_fusion_agent_engagement_#{@engagement.id}")
-    assert_includes html, "hold Space to dictate"
+    assert_includes html, "(Enter to send, Shift+Enter for a new line)"
+    assert_includes text_of(html), "Hold Space"
   end
 
   test "with a realtime model the reply form asks for a socket, and uploads nothing" do
@@ -50,4 +52,6 @@ class Fusion::Agent::Engagement::ComposerPartialTest < ActiveSupport::TestCase
     def composer
       ApplicationController.render(partial: "fusion/agent/engagements/composer", locals: { engagement: @engagement })
     end
+
+    def text_of(html) = Nokogiri::HTML5.fragment(html).text.squish
 end

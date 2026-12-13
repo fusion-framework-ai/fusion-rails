@@ -1,0 +1,36 @@
+<% content_for :title, "Connect #{@pre_auth.client.name}" %>
+
+<div class="grid min-h-screen place-items-center bg-base-200 px-4 pt-12 pb-40">
+  <div class="w-full max-w-sm">
+    <h1 class="text-2xl font-bold text-base-content mb-6">Connect <%= @pre_auth.client.name %>?</h1>
+
+    <div class="bg-base-100 rounded-box shadow-[0_2px_8px_0_rgba(0,0,0,0.04)] p-8">
+      <p class="text-sm text-base-content/60 mb-4">
+        It will use <%= Fusion::Agent::McpServer.title(@agent) %> as you, <%= current_resource_owner.email_address %>.
+        <%= @agent.mcp_description %>
+      </p>
+
+      <ul class="list-disc pl-5 space-y-1 text-sm mb-4">
+        <li>It can find and read the records you can see.</li>
+        <li>It can draft a new record or a change, as a link for you to open and save.</li>
+        <li>It cannot save or delete a record.</li>
+      </ul>
+
+      <%# The host is where the sign-in is sent, and all that tells one client from a copy of it. %>
+      <p class="text-sm text-base-content/60 mb-6">
+        You will be sent back to <span class="font-medium text-base-content"><%= return_host %></span>.
+      </p>
+
+      <%# Either answer sends the browser to the client's own address, which Turbo cannot follow. %>
+      <%= form_with url: oauth_authorization_path, method: :post, class: "flex flex-col mb-2", data: { turbo: false } do %>
+        <%= render "request_fields" %>
+        <%= button "Connect", type: :submit, variant: :primary %>
+      <% end %>
+
+      <%= form_with url: oauth_authorization_path, method: :delete, class: "flex flex-col", data: { turbo: false } do %>
+        <%= render "request_fields" %>
+        <%= button "Cancel", type: :submit, variant: :ghost %>
+      <% end %>
+    </div>
+  </div>
+</div>

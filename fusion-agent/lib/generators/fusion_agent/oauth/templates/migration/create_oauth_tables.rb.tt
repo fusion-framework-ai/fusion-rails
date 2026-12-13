@@ -1,0 +1,68 @@
+# Doorkeeper's tables, for the MCP clients users sign in with OAuth. The names and
+# columns are Doorkeeper's, and it reads each feature's columns to tell whether the
+# feature is on, so change none of them.
+class CreateOauthTables < ActiveRecord::Migration[<%= ActiveRecord::Migration.current_version %>]
+  def change
+    primary_key_type, foreign_key_type = primary_and_foreign_key_types
+
+    # One row for each client a user has signed in, written from the client's metadata document.
+    create_table :oauth_applications, id: primary_key_type do |t|
+      t.string :name, null: false
+      t.string :uid, null: false
+      # A public client has none.
+      t.string :secret
+      t.text :redirect_uri, null: false
+      t.string :scopes, null: false, default: ""
+      t.boolean :confidential, null: false, default: true
+      t.datetime :client_id_metadata_materialized_at
+      t.timestamps
+
+      t.index :uid, unique: true
+    end
+
+    # The code a client exchanges for its first token.
+    create_table :oauth_access_grants, id: primary_key_type do |t|
+      t.references :resource_owner, null: false, foreign_key: { to_table: :users, on_delete: :cascade }, type: foreign_key_type
+      t.references :application, null: false, foreign_key: { to_table: :oauth_applications }, type: foreign_key_type
+      t.string :token, null: false
+      t.integer :expires_in, null: false
+      t.text :redirect_uri, null: false
+      t.string :scopes, null: false, default: ""
+      t.string :code_challenge
+      t.string :code_challenge_method
+      t.text :resource
+      # A code used twice revokes the token issued for it, which this names.
+      t.references :access_token, type: foreign_key_type
+      t.datetime :created_at, null: false
+      t.datetime :revoked_at
+
+      t.index :token, unique: true
+    end
+
+    create_table :oauth_access_tokens, id: primary_key_type do |t|
+      t.references :resource_owner, foreign_key: { to_table: :users, on_delete: :cascade }, type: foreign_key_type
+      t.references :application, null: false, foreign_key: { to_table: :oauth_applications }, type: foreign_key_type
+      t.string :token, null: false
+      t.string :refresh_token
+      # With this column, a refresh token is retired once the token that replaced it is used.
+      t.string :previous_refresh_token, null: false, default: ""
+      t.string :refresh_token_scopes
+      t.datetime :refresh_token_revoked_at
+      t.integer :expires_in
+      t.string :scopes
+      t.text :resource
+      t.datetime :created_at, null: false
+      t.datetime :revoked_at
+
+      t.index :token, unique: true
+      t.index :refresh_token, unique: true
+    end
+  end
+
+  private
+    def primary_and_foreign_key_types
+      config = Rails.configuration.generators
+      setting = config.options[config.orm][:primary_key_type]
+      [ setting || :primary_key, setting || :bigint ]
+    end
+end

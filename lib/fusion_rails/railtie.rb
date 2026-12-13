@@ -42,6 +42,10 @@ module FusionRails
       app.config.filter_parameters.map! { |filter| filter == :code ? /\Acode\z/ : filter }
     end
 
+    initializer "fusion_rails.sensitive_attributes" do
+      ActiveSupport.on_load(:active_record) { include FusionRails::SensitiveAttributes }
+    end
+
     initializer "fusion_rails.autoload_paths", before: :set_autoload_paths do |app|
       %w[controllers models models/concerns helpers].each do |subdir|
         app.config.autoload_paths << File.join(APP_PATH, subdir)

@@ -1,0 +1,41 @@
+_fixture:
+  model_class: Doorkeeper::AccessToken
+
+# Stored hashed, as Doorkeeper stores one. A test sends the name with "_oauth_token" after it.
+barrets_claude:
+  resource_owner_id: <%= ActiveRecord::FixtureSet.identify(:barret, :uuid) %>
+  application: claude
+  token: <%= Digest::SHA256.hexdigest("barrets_claude_oauth_token") %>
+  scopes: read
+  resource: https://www.example.com/agent/mcp/chat
+  expires_in: 3600
+  created_at: <%= 5.minutes.ago.to_fs(:db) %>
+
+# Issued for another server, and presented here.
+barrets_claude_elsewhere:
+  resource_owner_id: <%= ActiveRecord::FixtureSet.identify(:barret, :uuid) %>
+  application: claude
+  token: <%= Digest::SHA256.hexdigest("barrets_claude_elsewhere_oauth_token") %>
+  scopes: read
+  resource: https://other.example/mcp
+  expires_in: 3600
+  created_at: <%= 5.minutes.ago.to_fs(:db) %>
+
+sams_claude:
+  resource_owner_id: <%= ActiveRecord::FixtureSet.identify(:sam, :uuid) %>
+  application: claude
+  token: <%= Digest::SHA256.hexdigest("sams_claude_oauth_token") %>
+  scopes: read
+  resource: https://www.example.com/agent/mcp/chat
+  expires_in: 3600
+  created_at: <%= 5.minutes.ago.to_fs(:db) %>
+
+# Issued before lee was deactivated.
+lees_claude:
+  resource_owner_id: <%= ActiveRecord::FixtureSet.identify(:lee, :uuid) %>
+  application: claude
+  token: <%= Digest::SHA256.hexdigest("lees_claude_oauth_token") %>
+  scopes: read
+  resource: https://www.example.com/agent/mcp/chat
+  expires_in: 3600
+  created_at: <%= 5.minutes.ago.to_fs(:db) %>

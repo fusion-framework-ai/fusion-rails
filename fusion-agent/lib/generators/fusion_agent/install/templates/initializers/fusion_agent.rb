@@ -21,10 +21,6 @@ Rails.application.config.to_prepare do
   # they are spoken; the content security policy must allow its socket (see the guide).
   # Fusion::Agent.dictation_model = "scribe_v2_realtime"
 
-  # Whether a user may connect Claude, or another MCP client, to the record tools of
-  # their session chat at /agent/mcp, with one of their access tokens (see the guide).
-  # Fusion::Agent.offer_tools_over_mcp = true
-
   # Extra URL options every generated proposal path needs (e.g. a tenant slug).
   # Fusion::Agent.default_tool_url_options = ->(engager) { {} }
 

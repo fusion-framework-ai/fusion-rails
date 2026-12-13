@@ -1,21 +1,17 @@
 require "test_helper"
 
 class Fusion::Agent::McpControllerTest < ActionDispatch::IntegrationTest
-  # The setting is the application's, set in its initializer, and off by default.
   setup do
-    Fusion::Agent.offer_tools_over_mcp = true
     @user = users(:barret)
     @token = user_access_tokens(:barrets_claude).token
     @ringo = people(:ringo)
   end
 
-  teardown { Fusion::Agent.offer_tools_over_mcp = false }
+  test "an agent that does not offer its tools has no endpoint, and neither has a name no agent has" do
+    call "tools/list", agent: "form"
+    assert_response :not_found
 
-  test "nothing is offered until the application says so" do
-    Fusion::Agent.offer_tools_over_mcp = false
-
-    call "tools/list"
-
+    call "tools/list", agent: "nothing"
     assert_response :not_found
   end
 
@@ -28,19 +24,90 @@ class Fusion::Agent::McpControllerTest < ActionDispatch::IntegrationTest
     assert_match(/\ABearer/, response.headers["WWW-Authenticate"])
   end
 
-  test "the endpoint is at /agent/mcp, and takes no extension" do
-    assert_equal "/agent/mcp", fusion_agent_mcp_path
+  test "an endpoint is named for its agent, and takes no extension" do
+    assert_equal "/agent/mcp/chat", fusion_agent_mcp_path("chat")
 
-    post "/agent/mcp.html", params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json, headers: headers(@token)
+    post "/agent/mcp/chat.html", params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json, headers: headers(@token)
 
     assert_response :not_found
   end
 
-  test "a user who may not talk to the assistant may not use its tools" do
+  test "a user without the agent's role may not use its tools" do
     call "tools/list", token: user_access_tokens(:sams_claude).token
-
     assert_response :forbidden
     assert_equal "application/json", response.media_type
+
+    call "tools/list", agent: "directory"
+    assert_response :forbidden
+  end
+
+  test "each agent's endpoint offers that agent's own tools, to a user with its role" do
+    tools = call("tools/list", agent: "directory", token: user_access_tokens(:sams_claude).token).dig("result", "tools")
+
+    assert_response :success
+    assert_equal %w[ find_people show_person ], tools.pluck("name")
+  end
+
+  test "a client the user signed in with OAuth is offered the same tools" do
+    https!
+
+    tools = call("tools/list", token: "barrets_claude_oauth_token").dig("result", "tools")
+
+    assert_response :success
+    assert_equal %w[ find_people show_person new_person edit_person ], tools.pluck("name")
+  end
+
+  test "a signed-in client's token is refused once its hour is up" do
+    https!
+    travel 2.hours
+
+    call "tools/list", token: "barrets_claude_oauth_token"
+
+    assert_response :unauthorized
+    assert_match(/error="invalid_token"/, response.headers["WWW-Authenticate"])
+  end
+
+  test "a token issued for another server is not accepted here" do
+    https!
+
+    call "tools/list", token: "barrets_claude_elsewhere_oauth_token"
+
+    assert_response :unauthorized
+  end
+
+  test "a token is not accepted from a request that claims to be for another host" do
+    https!
+
+    post fusion_agent_mcp_path("chat"), params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json,
+      headers: headers("barrets_claude_oauth_token").merge("X-Forwarded-Host" => "other.example")
+
+    assert_response :unauthorized
+  end
+
+  test "a signed-in client of a user without the agent's role is refused" do
+    https!
+
+    call "tools/list", token: "sams_claude_oauth_token"
+
+    assert_response :forbidden
+  end
+
+  test "a token issued for one agent is not accepted at another" do
+    https!
+
+    call "tools/list", agent: "directory", token: "sams_claude_oauth_token"
+
+    assert_response :unauthorized
+    assert_match %r{resource_metadata="https://www.example.com/.well-known/oauth-protected-resource/agent/mcp/directory"},
+      response.headers["WWW-Authenticate"]
+  end
+
+  test "a deactivated user's client is turned away" do
+    https!
+
+    call "tools/list", token: "lees_claude_oauth_token"
+
+    assert_response :unauthorized
   end
 
   test "a client is told what the server is when it connects" do
@@ -48,19 +115,27 @@ class Fusion::Agent::McpControllerTest < ActionDispatch::IntegrationTest
       clientInfo: { name: "test", version: "1" }
 
     assert_response :success
-    assert_equal "harness-app", result.dig("result", "serverInfo", "name")
+    assert_equal "harness-app-chat", result.dig("result", "serverInfo", "name")
     assert_equal %w[ tools ], result.dig("result", "capabilities").keys
   end
 
+  test "a client is told what the agent is for, when the agent says" do
+    result = call "initialize", agent: "directory", token: user_access_tokens(:sams_claude).token,
+      protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" }
+
+    assert_equal "harness-app-directory", result.dig("result", "serverInfo", "name")
+    assert_match(/\ALook people up\. /, result.dig("result", "instructions"))
+  end
+
   test "a notification is accepted with nothing to say" do
-    post fusion_agent_mcp_path, params: { jsonrpc: "2.0", method: "notifications/initialized" }.to_json, headers: headers(@token)
+    post fusion_agent_mcp_path("chat"), params: { jsonrpc: "2.0", method: "notifications/initialized" }.to_json, headers: headers(@token)
 
     assert_response :accepted
     assert_empty response.body
   end
 
   test "a client that asks for the server's own messages is told there are none" do
-    get fusion_agent_mcp_path, headers: headers(@token).merge("Accept" => "text/event-stream")
+    get fusion_agent_mcp_path("chat"), headers: headers(@token).merge("Accept" => "text/event-stream")
 
     assert_response :method_not_allowed
   end
@@ -154,9 +229,18 @@ class Fusion::Agent::McpControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Tool not found: find_anything", error["data"]
   end
 
+  # An agent's tools are methods of whoever engaged it, and here that is always the user.
+  test "an agent whose tools the user does not provide is refused, by a message that names the tool" do
+    server = Fusion::Agent::McpServer.new(Questionnaire.new, ChatAgent, base_url: "https://www.example.com")
+
+    error = assert_raises(ArgumentError) { server.answer(nil) }
+
+    assert_equal "ChatAgent offers find_people over MCP, which Questionnaire does not provide", error.message
+  end
+
   private
-    def call(method, token: @token, **params)
-      post fusion_agent_mcp_path, params: { jsonrpc: "2.0", id: 1, method: method, params: params.presence }.compact.to_json,
+    def call(method, agent: "chat", token: @token, **params)
+      post fusion_agent_mcp_path(agent), params: { jsonrpc: "2.0", id: 1, method: method, params: params.presence }.compact.to_json,
         headers: headers(token)
       response.parsed_body
     end

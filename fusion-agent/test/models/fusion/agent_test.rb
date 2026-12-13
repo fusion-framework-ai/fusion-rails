@@ -213,6 +213,35 @@ class AgentTest < ActiveSupport::TestCase
     assert_raises(ArgumentError) { Class.new(Fusion::Agent::Base) { falls_back_to 123 } }
   end
 
+  test "an agent offers its record tools over MCP to the roles it names, and to no one until it does" do
+    assert ChatAgent.offered_over_mcp_to?(users(:barret))
+    assert_not ChatAgent.offered_over_mcp_to?(users(:sam))
+    assert_not FormAgent.offered_over_mcp_to?(users(:barret))
+
+    assert_equal [ ChatAgent, DirectoryAgent ], Fusion::Agent::Base.offered_over_mcp
+    assert_equal [ DirectoryAgent ], Fusion::Agent::Base.offered_over_mcp_to(users(:sam))
+  end
+
+  test "an agent offered to anyone is offered to a user of any role" do
+    open_to_all = Class.new(Fusion::Agent::Base) { offers_record_tools_over_mcp to: :anyone }
+
+    assert open_to_all.offered_over_mcp_to?(users(:barret))
+    assert open_to_all.offered_over_mcp_to?(users(:sam))
+  end
+
+  test "offering the record tools over MCP needs a role" do
+    assert_raises(ArgumentError) { Class.new(Fusion::Agent::Base) { offers_record_tools_over_mcp } }
+    assert_raises(ArgumentError) { Class.new(Fusion::Agent::Base) { offers_record_tools_over_mcp to: [] } }
+  end
+
+  test "an agent's MCP endpoint is named for its class" do
+    namespaced = Class.new(Fusion::Agent::Base) { def self.name = "Billing::LateInvoiceAgent" }
+
+    assert_equal "chat", ChatAgent.mcp_name
+    assert_equal "billing-late-invoice", namespaced.mcp_name
+    assert_equal "Billing Late Invoice", namespaced.mcp_title
+  end
+
   test "searching the web is read when the turn is composed, not when the class was" do
     agent = Class.new(Fusion::Agent::Base) { has_role "You will search later" }
     engagement = users(:craig).engage_agent!(EmptyAgent)

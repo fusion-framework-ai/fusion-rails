@@ -12,6 +12,9 @@ class Person < ApplicationRecord
     field(:title) { visible_to :admin, :owner }
   end
 
+  # Sensitive, and still shown, taken and searched as before (test/requests/html/field_policy_test.rb).
+  mark_as_sensitive :telephone_number
+
   KEY_ATTRIBUTES = [ :name, :email_address, :telephone_number, :organization_id ]
 
   # Searchable, and read through the organization so a person is found by its name.
