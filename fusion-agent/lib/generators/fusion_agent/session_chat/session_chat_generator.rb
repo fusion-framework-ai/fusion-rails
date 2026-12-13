@@ -4,7 +4,7 @@ require "rails/generators"
 require "generators/fusion_rails/user_concerns"
 
 module FusionAgent
-  # Scaffolds the session chat: a SessionAgent persona, User::AgentAssisted (the
+  # Scaffolds the session chat: an AssistantAgent persona, User::AgentAssisted (the
   # concern that lets a user converse), the chat page on sessions#show, the thread
   # list, and the navbar toggle. Everything lands in the app and is the app's to
   # grow — which resources the assistant reaches is the app's call, so it is this
@@ -23,10 +23,10 @@ module FusionAgent
       desc: "Plural resource names the assistant may find and propose (e.g. people projects)"
 
     # An app installed before agents moved to app/agents has no ApplicationAgent.
-    def copy_session_agent
+    def copy_assistant_agent
       copy_file File.expand_path("../install/templates/agents/application_agent.rb", __dir__),
         "app/agents/application_agent.rb", skip: true
-      template "agents/session_agent.rb.tt", "app/agents/session_agent.rb"
+      template "agents/assistant_agent.rb.tt", "app/agents/assistant_agent.rb"
     end
 
     def declare_user_conversational
@@ -205,7 +205,7 @@ module FusionAgent
 
     def report
       say_status :next, "the chat lives at session_path (sessions#show); " \
-        "grant more resources on User and tools on SessionAgent as the app grows", :green
+        "grant more resources on User and tools on AssistantAgent as the app grows", :green
       say_status :next, "run the shipped system tests — the agent turn test needs no key; " \
         "the round trip runs live where ANTHROPIC_API_KEY is set and skips elsewhere", :green
     end

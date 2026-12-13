@@ -7,24 +7,27 @@
   </div>
 
   <div class="mb-6">
-    <h2 class="text-xs font-normal text-base-content/60 uppercase tracking-wide">Assistant</h2>
+    <h2 class="text-xs font-normal text-base-content/60 uppercase tracking-wide">Agents</h2>
     <h1 class="font-bold text-2xl">Connected apps</h1>
   </div>
 
   <% if @applications.any? %>
-    <%= table columns: [ "App", "" ] do %>
+    <%= table columns: [ "App", "Agents", "" ] do %>
       <% @applications.each do |application| %>
         <tr>
           <th class="font-medium"><%= application.name %></th>
+          <td><%= @agent_titles[application.id].to_sentence %></td>
           <td class="text-right"><%= button "Disconnect", url: oauth_authorized_application_path(application), method: :delete, variant: [ :outline, :error ], size: :sm, data: { turbo_confirm: "Disconnect #{application.name}?" } %></td>
         </tr>
       <% end %>
     <% end %>
   <% else %>
     <%= section do %>
-      <p class="text-base-content/60">No apps yet. An app such as Claude appears here once you sign it in to use your assistant's tools.</p>
+      <p class="text-base-content/60">No apps yet. An app such as Claude appears here once you sign it in to use an agent's tools.</p>
     <% end %>
   <% end %>
 
-  <%= render "instructions", address: fusion_agent_mcp_url, title: Fusion::Agent::McpServer.title %>
+  <% if @agents.any? %>
+    <%= render "instructions", agents: @agents %>
+  <% end %>
 </div>

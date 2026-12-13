@@ -7,7 +7,7 @@ barrets_claude:
   application: claude
   token: <%= Digest::SHA256.hexdigest("barrets_claude_oauth_token") %>
   scopes: read
-  resource: https://www.example.com/agent/mcp
+  resource: https://www.example.com/agent/mcp/chat
   expires_in: 3600
   created_at: <%= 5.minutes.ago.to_fs(:db) %>
 
@@ -26,7 +26,7 @@ sams_claude:
   application: claude
   token: <%= Digest::SHA256.hexdigest("sams_claude_oauth_token") %>
   scopes: read
-  resource: https://www.example.com/agent/mcp
+  resource: https://www.example.com/agent/mcp/chat
   expires_in: 3600
   created_at: <%= 5.minutes.ago.to_fs(:db) %>
 
@@ -36,6 +36,6 @@ lees_claude:
   application: claude
   token: <%= Digest::SHA256.hexdigest("lees_claude_oauth_token") %>
   scopes: read
-  resource: https://www.example.com/agent/mcp
+  resource: https://www.example.com/agent/mcp/chat
   expires_in: 3600
   created_at: <%= 5.minutes.ago.to_fs(:db) %>
