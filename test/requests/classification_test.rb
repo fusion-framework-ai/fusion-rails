@@ -7,8 +7,7 @@ class ClassificationTest < ActiveSupport::TestCase
     assert_equal({ personal: :mask, internal: :keep }, FusionClassification.treatments)
   end
 
-  # Nothing here names Person. The application loads its models one at a time in this
-  # environment, and when this test runs first, nothing else has named it either.
+  # Nothing here names Person: FusionRails' railtie loads app/models when the application boots.
   test "a model's classification is known without naming the model" do
     assert_equal :mask, FusionClassification.treatment_of(:telephone_number)
     assert_equal :keep, FusionClassification.treatment_of(:title)

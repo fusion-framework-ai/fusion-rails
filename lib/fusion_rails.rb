@@ -13,6 +13,7 @@ require "redcarpet"
 require "fusion_uuid_keys"
 require "fusion_money"
 require "fusion_policy"
+
 require "fusion_classification"
 
 # The skills registry: every fusion gem registers its skills and usage rules here,

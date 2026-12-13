@@ -3,7 +3,7 @@
 module FusionClassification
   class Railtie < Rails::Railtie
     # The application's classifications, and the treatment of each: a hash such as
-    # { pii: :mask, internal: :keep }, set in an initializer.
+    # { personal: :mask, internal: :keep }, set in an initializer.
     config.fusion_classification = ActiveSupport::OrderedOptions.new
     config.fusion_classification.treatments = {}
 
@@ -17,12 +17,9 @@ module FusionClassification
       FusionClassification.treatments = app.config.fusion_classification.treatments
     end
 
-    initializer "fusion_classification.loader" do |app|
-      FusionClassification.loader = lambda do
-        models = app.root.join("app/models")
-        Rails.autoloaders.main.eager_load_dir(models.to_s) if !app.config.eager_load && models.directory?
-      end
-
+    # FusionRails' railtie loads app/models at boot and after each reload, and each model
+    # registers again as it loads.
+    initializer "fusion_classification.reset" do |app|
       app.reloader.before_class_unload { FusionClassification.reset }
     end
   end

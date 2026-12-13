@@ -12,7 +12,7 @@ class Person < ApplicationRecord
     field(:title) { visible_to :admin, :owner }
   end
 
-  # Classified, and still shown, taken and searched as before (test/requests/classification_test.rb).
+  # Classified, and still shown, taken and searched as before (test/requests/html/field_policy_test.rb).
   classify :telephone_number, as: :personal
   classify :title, as: :internal
 

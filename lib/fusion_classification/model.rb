@@ -4,7 +4,7 @@ require "active_support/concern"
 require "active_support/core_ext/array/conversions"
 
 module FusionClassification
-  # Included into ActiveRecord::Base by the railtie. Gives every model `classify`.
+  # Included into ActiveRecord::Base by the railtie.
   module Model
     extend ActiveSupport::Concern
 
@@ -20,15 +20,17 @@ module FusionClassification
             "config.fusion_classification.treatments has #{FusionClassification.treatments.keys.to_sentence.presence || 'none'}."
         end
 
-        @classified_attributes = classified_attributes.merge(
-          attributes.to_h { [ it.to_sym, classified_attributes.fetch(it.to_sym, []) | names ] }
-        )
+        @declared_classifications ||= {}
+        attributes.each { @declared_classifications[it.to_sym] = @declared_classifications.fetch(it.to_sym, []) | names }
         FusionClassification.register(self)
       end
 
-      # A subclass answers with what it inherits until it classifies an attribute itself.
+      # Read from the parent each time: a parent can classify an attribute after its
+      # subclass has loaded.
       def classified_attributes
-        @classified_attributes || (superclass.respond_to?(:classified_attributes) ? superclass.classified_attributes : {})
+        inherited = superclass.respond_to?(:classified_attributes) ? superclass.classified_attributes : {}
+
+        inherited.merge(@declared_classifications || {}) { |_attribute, inherited_names, declared_names| inherited_names | declared_names }
       end
     end
   end

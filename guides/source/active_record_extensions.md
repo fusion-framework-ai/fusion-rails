@@ -1,6 +1,6 @@
 # Active Record Extensions
 
-Fusion extends Active Record: every model has a UUIDv7 primary key and a log of its changes, and one line lets a model hold money or take comments.
+Fusion extends Active Record: every model has a UUIDv7 primary key and a log of its changes, and one line lets a model hold money, take comments or classify its attributes.
 
 --------------------------------------------------------------------------------
 
@@ -159,7 +159,7 @@ class Supplier < ApplicationRecord
 end
 ```
 
-An attribute can be of several classifications, because kinds of data overlap. A classification the initializer does not name raises an `ArgumentError` when the model loads, so a misspelled name cannot leave an attribute unclassified. A subclass inherits its parent's classifications.
+An attribute can be of several classifications, because kinds of data overlap. A classification the initializer does not name raises an `ArgumentError` when the model loads, so a misspelled classification cannot leave an attribute unclassified. The attribute's own name is not checked. A subclass inherits its parent's classifications. `classify` is read from the models in `app/models`, which Fusion loads when the application boots: a model in an engine or a gem is known only once it is loaded.
 
 To read what a model declared, call `classified_attributes`. To ask what is done with an attribute, call `FusionClassification.treatment_of`:
 
