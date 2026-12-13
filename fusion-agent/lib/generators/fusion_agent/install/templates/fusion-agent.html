@@ -28,11 +28,6 @@ module Fusion::Agent::EngagementsHelper
     end
   end
 
-  def reply_placeholder(dictation:)
-    keys = [ "Enter to send", "Shift+Enter for a new line", ("hold Space to dictate" if dictation) ]
-    "Write a reply…  (#{keys.compact.join(", ")})"
-  end
-
   # Space is held anywhere on the page, and a key let go in another window never
   # reaches this one, so the window losing focus ends the recording too.
   def dictation_data
@@ -688,7 +683,7 @@ function wav(chunks) {
   <%= form_with url: fusion_agent_engagement_messages_path(engagement), method: :post, class: "mt-3",
         data: { conversation_target: "form", action: "turbo:submit-end->conversation#clear" } do |form| %>
     <div class="group rounded-field border border-base-300 bg-base-100 p-2 shadow-sm focus-within:border-base-content/30 transition-colors group-data-[listening]/dictation:border-primary group-data-[listening]/dictation:ring-2 group-data-[listening]/dictation:ring-primary/30">
-      <%= form.text_area :content, rows: 3, placeholder: reply_placeholder(dictation: dictation),
+      <%= form.text_area :content, rows: 3, placeholder: "Write a reply…  (Enter to send, Shift+Enter for a new line)",
             autocomplete: "off", disabled: broken,
             data: { conversation_target: "input", dictation_target: ("input" if dictation),
                     action: "keydown.enter->conversation#submitOnEnter" },
@@ -719,8 +714,11 @@ function wav(chunks) {
             <%# Hidden until the dictation controller finds that this browser can record.
                 Dimmed by the reply's own closed state, which the conversation controller
                 sets and lifts without a reload. %>
-            <span class="invisible inline-flex group-has-[textarea:disabled]:pointer-events-none group-has-[textarea:disabled]:opacity-40 group-data-[listening]/dictation:text-primary"
+            <span class="invisible inline-flex items-center gap-2 group-has-[textarea:disabled]:pointer-events-none group-has-[textarea:disabled]:opacity-40 group-data-[listening]/dictation:text-primary"
                   data-dictation-target="microphone">
+              <%# Inside the button's mark, so the key is offered only where the button is.
+                  "Listening" takes its place while the microphone is open. %>
+              <span class="whitespace-nowrap text-xs text-base-content/50 group-data-[listening]/dictation:hidden">Hold <kbd class="kbd kbd-xs">Space</kbd></span>
               <%= button variant: :ghost, size: :sm, title: "Hold to dictate, or hold Space",
                     aria: { label: "Dictate" },
                     data: { action: "pointerdown->dictation#press pointerup->dictation#release " \
