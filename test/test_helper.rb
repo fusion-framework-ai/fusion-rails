@@ -14,7 +14,6 @@ require "json"
 require "bigdecimal"
 
 require "fusion_money"
-require "fusion_classification"
 
 # --- fusion-policy suite setup (ported verbatim) ------------------------------
 require 'i18n'

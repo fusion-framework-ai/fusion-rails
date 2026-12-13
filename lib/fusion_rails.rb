@@ -3,6 +3,7 @@
 require "fusion_rails/version"
 require "fusion_rails/deprecator"
 require "fusion_rails/mail_theme"
+require "fusion_rails/sensitive_attributes"
 
 # A declared dependency the gem's own code (FusionHelper's markdown) reaches for at
 # load time — required here rather than left to the host's Bundler.require.
@@ -13,8 +14,6 @@ require "redcarpet"
 require "fusion_uuid_keys"
 require "fusion_money"
 require "fusion_policy"
-
-require "fusion_classification"
 
 # The skills registry: every fusion gem registers its skills and usage rules here,
 # and one installer (`bin/rails fusion_skills:install`) serves the whole bundle.

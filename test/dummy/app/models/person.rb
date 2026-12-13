@@ -12,9 +12,8 @@ class Person < ApplicationRecord
     field(:title) { visible_to :admin, :owner }
   end
 
-  # Classified, and still shown, taken and searched as before (test/requests/html/field_policy_test.rb).
-  classify :telephone_number, as: :personal
-  classify :title, as: :internal
+  # Sensitive, and still shown, taken and searched as before (test/requests/html/field_policy_test.rb).
+  treat_as_sensitive :telephone_number
 
   KEY_ATTRIBUTES = [ :name, :email_address, :telephone_number, :organization_id ]
 
