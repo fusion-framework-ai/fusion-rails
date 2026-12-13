@@ -6,7 +6,7 @@ module User::AgentAssisted
   include Fusion::Agent::Conversational
 
   included do
-    converses_with SessionAgent
+    converses_with AssistantAgent
 <% if resources.any? -%>
     provides_agent_tool_crud_access_to <%= resources.map { |r| ":#{r}" }.join(", ") %>
 <% end -%>

@@ -20,8 +20,8 @@ module FusionAgent
     end
 
     def report
-      say_status :next, "run bin/rails db:migrate, then set Fusion::Agent.offer_tools_over_mcp = true " \
-        "in config/initializers/fusion_agent.rb", :green
+      say_status :next, "run bin/rails db:migrate, then declare offers_record_tools_over_mcp to: " \
+        "and the roles that may connect, in each agent that offers its tools", :green
     end
   end
 end

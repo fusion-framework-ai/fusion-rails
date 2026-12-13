@@ -1,10 +1,10 @@
-# Where an MCP client, such as Claude, reaches a user's record tools. Not an
+# Where an MCP client, such as Claude, reaches one agent's record tools. Not an
 # ApplicationController: it reads no session, so there is none to borrow or to require.
 class Fusion::Agent::McpController < ActionController::API
   include ActionController::HttpAuthentication::Token::ControllerMethods
   include FusionPolicy::Authorizable
 
-  before_action :require_tools_offered
+  before_action :require_an_agent_that_offers_its_tools
   before_action :authenticate_by_token
 
   def create = answer
@@ -14,8 +14,9 @@ class Fusion::Agent::McpController < ActionController::API
   def show = answer
 
   private
-    def require_tools_offered
-      head :not_found unless Fusion::Agent.offer_tools_over_mcp
+    def require_an_agent_that_offers_its_tools
+      @agent = Fusion::Agent::Base.offered_over_mcp_named(params[:agent])
+      head :not_found unless @agent
     end
 
     # One of the user's access tokens, or the token a client was issued when the user
@@ -40,26 +41,24 @@ class Fusion::Agent::McpController < ActionController::API
       end
     end
 
-    # A token issued for another address, or for none, is not this endpoint's to accept.
+    # A token issued for another agent's address, or for none, is not this endpoint's to accept.
     def issued_for_this_endpoint?
-      doorkeeper_token.resource.to_s.split.include?(fusion_agent_mcp_url)
+      doorkeeper_token.resource.to_s.split.include?(fusion_agent_mcp_url(@agent.mcp_name))
     end
 
     # Tells an MCP client where to learn how to sign in.
     def challenge
       response.headers["WWW-Authenticate"] = MCP::Server::OAuth::Challenge.build(
-        error: ("invalid_token" if request.authorization.present?),
-        scope: FusionAgent::AuthorizationServer::SCOPE, resource_metadata: fusion_agent_oauth_resource_metadata_url)
+        error: ("invalid_token" if request.authorization.present?), scope: FusionAgent::AuthorizationServer::SCOPE,
+        resource_metadata: fusion_agent_oauth_resource_metadata_url(@agent.mcp_name))
       render json: { error: "Sign in with OAuth, or send one of your access tokens as Authorization: Bearer <token>." },
         status: :unauthorized
     end
 
-    # The tools are those of the user's own assistant, so whoever may not talk to it in
-    # the application may not use them from outside it.
     def answer
-      authorize! Current.user, action: :conversation_editable_by
+      authorize! @agent, action: :offered_over_mcp_to
 
-      status, headers, body = Fusion::Agent::McpServer.new(Current.user, base_url: request.base_url).answer(request)
+      status, headers, body = Fusion::Agent::McpServer.new(Current.user, @agent, base_url: request.base_url).answer(request)
       response.headers.merge!(headers)
       render body: body.join, status: status
     end

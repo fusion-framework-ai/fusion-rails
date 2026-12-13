@@ -127,23 +127,23 @@ class SessionChatGeneratorTest < Rails::Generators::TestCase
 
   # A standing rule to announce a form was followed with no form behind it; the
   # announcement comes only in a proposal tool's result.
-  test "the session agent's standing rules never tell it to announce a form" do
+  test "the assistant's standing rules never tell it to announce a form" do
     write "app/controllers/sessions_controller.rb", scaffold_sessions_controller
 
     run_generator
 
-    assert_file "app/agents/session_agent.rb" do |agent|
+    assert_file "app/agents/assistant_agent.rb" do |agent|
       assert_no_match(/form is below the conversation/, agent)
     end
   end
 
-  test "writes the session agent under ApplicationAgent, and ApplicationAgent when the app has none" do
+  test "writes the assistant under ApplicationAgent, and ApplicationAgent when the app has none" do
     write "app/controllers/sessions_controller.rb", scaffold_sessions_controller
 
     run_generator
 
     assert_file "app/agents/application_agent.rb", /class ApplicationAgent < Fusion::Agent::Base/
-    assert_file "app/agents/session_agent.rb", /class SessionAgent < ApplicationAgent/
+    assert_file "app/agents/assistant_agent.rb", /class AssistantAgent < ApplicationAgent/
   end
 
   test "the user converses through User::AgentAssisted, joined to User's include line once" do
@@ -156,7 +156,7 @@ class SessionChatGeneratorTest < Rails::Generators::TestCase
     assert_file "app/models/user.rb", "class User < ApplicationRecord\n  include Authenticatable, Role, AgentAssisted\nend\n"
     assert_file "app/models/user/agent_assisted.rb" do |concern|
       assert_match(/include Fusion::Agent::Conversational/, concern)
-      assert_match(/converses_with SessionAgent\n    provides_agent_tool_crud_access_to :people\n/, concern)
+      assert_match(/converses_with AssistantAgent\n    provides_agent_tool_crud_access_to :people\n/, concern)
     end
   end
 

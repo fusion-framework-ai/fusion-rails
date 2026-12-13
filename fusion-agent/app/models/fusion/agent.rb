@@ -83,10 +83,6 @@ module Fusion::Agent
   # opens to the provider. Any other model transcribes the recording once it ends.
   def self.live_dictation? = dictation_model.to_s.end_with?("_realtime")
 
-  # Whether an MCP client, such as Claude, may use a user's record tools with one of
-  # that user's access tokens. Off by default: it is a way in that no page offers.
-  mattr_accessor :offer_tools_over_mcp, default: false
-
   # RubyLLM writes its whole catalogue into the registry table the first time it
   # finds the table empty. Seeding the offered models first prevents that.
   def self.seed_model_registry
@@ -143,20 +139,21 @@ module Fusion::Agent
             # Named for what it retries rather than what it produces
             resource :failure_retry, controller: "engagement/failure_retries", only: :create
           end
-          # JSON whatever the client's Accept header says, so a refusal is JSON too.
-          resource :mcp, controller: "mcp", only: %i[ create show ], format: false, defaults: { format: :json }
+          # An endpoint for each agent that offers its record tools. JSON whatever the
+          # client's Accept header says, so a refusal is JSON too.
+          resource :mcp, path: "mcp/:agent", controller: "mcp", only: %i[ create show ], format: false, defaults: { format: :json }
         end
       end
 
       # Where an MCP client signs a user in. Drawn at the root, where a client looks for
-      # the documents that describe it, and there only while the tools are offered.
-      constraints ->(_request) { Fusion::Agent.offer_tools_over_mcp } do
+      # the documents that describe it, and there only while an agent offers its tools.
+      constraints ->(_request) { Fusion::Agent::Base.offered_over_mcp.any? } do
         use_doorkeeper do
           controllers authorizations: "fusion/agent/oauth/authorizations",
             authorized_applications: "fusion/agent/oauth/authorized_applications"
           skip_controllers :applications, :token_info
         end
-        get ".well-known/oauth-protected-resource/agent/mcp", to: "fusion/agent/oauth/resource_metadata#show",
+        get ".well-known/oauth-protected-resource/agent/mcp/:agent", to: "fusion/agent/oauth/resource_metadata#show",
           as: :fusion_agent_oauth_resource_metadata, format: false, defaults: { format: :json }
       end
     end

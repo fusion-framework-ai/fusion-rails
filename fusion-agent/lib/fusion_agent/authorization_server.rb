@@ -42,7 +42,10 @@ module FusionAgent
     # The path only: this has no request to read the host from. The consent page checks the
     # whole address, and a later request may only narrow what was consented to.
     def self.mcp_endpoint?(resource)
-      URI.parse(resource).path == Rails.application.routes.url_helpers.fusion_agent_mcp_path
+      path = URI.parse(resource).path
+      Fusion::Agent::Base.offered_over_mcp.any? do |agent|
+        path == Rails.application.routes.url_helpers.fusion_agent_mcp_path(agent.mcp_name)
+      end
     rescue URI::InvalidURIError
       false
     end

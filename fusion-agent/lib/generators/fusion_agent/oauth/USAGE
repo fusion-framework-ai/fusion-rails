@@ -9,5 +9,5 @@ Example:
     bin/rails fusion_agent:oauth
     bin/rails db:migrate
 
-    Then set Fusion::Agent.offer_tools_over_mcp = true in
-    config/initializers/fusion_agent.rb.
+    Then declare offers_record_tools_over_mcp, with the roles that may connect,
+    in each agent that offers its tools.

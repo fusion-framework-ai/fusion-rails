@@ -81,13 +81,15 @@ Auto CRUD tools draft through a model's top-level auto controller. If the model 
 
 Expose a method of the engager with `uses_auto_tool`, a description and its parameters. Write a `Fusion::Agent::Tool` subclass, in `app/agents/tools/`, only when agents with different engagers share the tool. (`agent.md › Exposing Methods as Tools`, `› Standalone Custom Tools`)
 
-## An MCP client gets the record tools from a setting
+## An MCP client gets an agent's record tools from the agent's declaration
 
-To let a user connect Claude, or another MCP client, to the application's records, run `bin/rails fusion_agent:oauth` and set `Fusion::Agent.offer_tools_over_mcp`. The user signs the client in with OAuth, on a page of the application, and the client gets the record tools of the user's general conversation, as that user. Do not write an MCP server, a tool endpoint or a Doorkeeper initializer of your own, and never give a client a tool that saves a record. (`agent.md › Offering the Record Tools over MCP`)
+To let a user connect Claude, or another MCP client, to an agent's record tools, run `bin/rails fusion_agent:oauth` and declare `offers_record_tools_over_mcp` in the agent, with the roles that may connect. Each agent that declares it has an endpoint of its own, such as `/agent/mcp/assistant`. The user signs the client in with OAuth, on a page of the application, and the client gets that agent's record tools, as that user. The roles are for MCP alone, and say nothing of who may use the agent in the application. Do not write an MCP server, a tool endpoint or a Doorkeeper initializer of your own, and never give a client a tool that saves a record. (`agent.md › Offering the Record Tools over MCP`)
 
 ```ruby
-# Good: config/initializers/fusion_agent.rb
-Fusion::Agent.offer_tools_over_mcp = true
+# Good: app/agents/assistant_agent.rb
+class AssistantAgent < ApplicationAgent
+  offers_record_tools_over_mcp to: :member
+end
 
 # BAD, DO NOT DO THIS
 post "/mcp", to: "tools#call"

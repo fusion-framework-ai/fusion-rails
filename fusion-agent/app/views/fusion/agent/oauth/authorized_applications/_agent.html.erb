@@ -1,0 +1,10 @@
+<%# locals: (agent:, title: Fusion::Agent::McpServer.title(agent), address: fusion_agent_mcp_url(agent.mcp_name)) %>
+<div>
+  <dt class="font-medium"><%= title %></dt>
+  <dd class="text-sm text-base-content/70">
+    <%= agent.mcp_description %>
+    <%= render "copyable", label: "Address", text: address %>
+    <%= render "copyable", label: "Claude Code", text: "claude mcp add --transport http #{title.parameterize} #{address}" %>
+    <%= render "copyable", label: "Codex", text: "codex mcp add #{title.parameterize} --url #{address}" %>
+  </dd>
+</div>

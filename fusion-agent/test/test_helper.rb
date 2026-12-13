@@ -217,6 +217,15 @@ class ChatAgent < Fusion::Agent::Base
   has_job "answer briefly"
   uses_auto_tools :find_people, :show_person, :new_person, :edit_person
   uses_auto_tool :conclude_conversation, "End the conversation once the user has what they came for."
+  offers_record_tools_over_mcp to: :staff
+end
+
+# A second agent, which a customer's client may use and a member of staff's may not.
+class DirectoryAgent < Fusion::Agent::Base
+  has_role "You are the harness's directory"
+  has_job "look people up"
+  uses_auto_tools :find_people, :show_person
+  offers_record_tools_over_mcp "Look people up", to: :customer
 end
 
 class User < ApplicationRecord
@@ -231,6 +240,8 @@ class User < ApplicationRecord
   def conversation_visible_to?(viewer) = viewer == self && staff?
   def conversation_editable_by?(viewer) = viewer == self && staff?
   def staff? = role == "staff"
+  # A host's roles also hold the roles below them; the harness's two do not.
+  def has_role?(name) = role == name.to_s # rubocop:disable Naming/PredicatePrefix
   # As fusion_user writes it. Deactivating deletes a user's access tokens there, and
   # knows nothing of the tokens Doorkeeper keeps.
   def deactivated? = deactivated_at.present?

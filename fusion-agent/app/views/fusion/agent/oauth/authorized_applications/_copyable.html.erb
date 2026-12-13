@@ -1,5 +1,6 @@
-<%# locals: (text:) %>
-<div class="flex items-center gap-2 mt-2">
+<%# locals: (label:, text:) %>
+<div class="flex flex-wrap items-center gap-2 mt-2">
+  <span class="w-24 shrink-0 text-base-content/60"><%= label %></span>
   <code class="text-sm text-base-content bg-base-200 rounded-field px-2 py-1 break-all"><%= text %></code>
   <%= button "Copy", variant: :ghost, size: :xs, data: { controller: "clipboard", clipboard_text_value: text, action: "clipboard#copy" } %>
 </div>

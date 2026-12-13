@@ -5,7 +5,7 @@
 # world is its declarations: the grants below are the whitelist — the agent's
 # chosen surface over the capabilities the user provides
 # (provides_agent_tool_crud_access_to, scoped to what the user may see).
-class SessionAgent < ApplicationAgent
+class AssistantAgent < ApplicationAgent
   has_role "You are the assistant for the signed-in user's working session"
 
   has_job <<~JOB
@@ -32,6 +32,11 @@ class SessionAgent < ApplicationAgent
   #   uses_auto_tool :new_person
   #   uses_auto_tool :edit_person
 <% end %>
+  # To let a user connect Claude, or another MCP client, to these tools, run
+  # bin/rails fusion_agent:oauth and name the roles that may connect (see the guide):
+  #
+  #   offers_record_tools_over_mcp to: :member
+
   additionally <<~RULES
     Whenever you name a record — in search results, when pointing at a proposed
     form, or when confirming what happened — write its mention token,
