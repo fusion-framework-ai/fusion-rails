@@ -115,6 +115,20 @@ post "invoices/:id/close", to: "invoices#close"
 
 Every model records its changes in `change_log`, with the user who made them. Do not add an audit table or an auditing gem. Declare `skip_change_tracking` on a model whose changes are not worth keeping. `update_column`, `update_all` and `delete` skip callbacks and record nothing, so use `update!` and `destroy`. (`active_record_extensions.md › Change Tracking`)
 
+## Say on the model which attributes are sensitive
+
+When an attribute holds data that must not be written out where it does not belong, such as a bank account's number or a person's address, say so on its model with `mark_as_sensitive`. Ask when it is not clear whether an attribute is sensitive. Do not hide a sensitive attribute from a page for being sensitive: who may read it is a field policy. (`active_record_extensions.md › Sensitive Attributes`)
+
+```ruby
+# Good
+class Supplier < ApplicationRecord
+  mark_as_sensitive :bank_bsb, :bank_account_number, :bank_account_name
+end
+
+# BAD, DO NOT DO THIS: a list of names kept away from the model
+SENSITIVE_ATTRIBUTES = %i[ bank_bsb bank_account_number ]
+```
+
 ## Comments are already there
 
 To let users comment on a model, include `Commentable`, and list the model in `has_nested_auto_controllers` in `app/models/comment.rb`. Do not add a notes or comments model. (`active_record_extensions.md › Comments`)
