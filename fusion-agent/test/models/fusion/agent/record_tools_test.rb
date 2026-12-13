@@ -27,6 +27,54 @@ class Fusion::Agent::RecordToolsTest < ActiveSupport::TestCase
     assert_not_respond_to desk, :edit_person
   end
 
+  test "a find tool matches the columns of a record the index shows beside each row, as the index's search does" do
+    desk = Workspace::Desk.new(name: "Desk")
+    drummer = Person.create!(name: "The drummer", user: User.create!(email_address: "ringo@apple.example"))
+
+    assert_empty desk.find_people(query: "apple")
+    assert_empty desk.find_anything(query: "apple")
+
+    with_index_of Person, including: [ :user ] do
+      assert_equal [ drummer.id ], desk.find_people(query: "apple").map { |json| json[:id] }
+      assert_equal [ drummer.id ], desk.find_anything(query: "apple").map { |json| json[:id] }
+      assert_equal [ drummer.id ], desk.find_people(query: "drummer").map { |json| json[:id] }
+    end
+  end
+
+  # The harness's users have no roles, so the policy's checks read the role the vault is given.
+  FusionPolicy.define_check :vault_reader, ruby: ->(user) { true }, sql: ->(user) { all }
+  FusionPolicy.define_check :vault_manager, ruby: ->(user) { user.role == :manager }, sql: ->(user) { user.role == :manager ? all : none }
+
+  class Workspace::Vault < ApplicationRecord
+    self.table_name = "workspaces"
+    include Fusion::Agent::Engagable
+
+    class Member < ApplicationRecord
+      self.table_name = "people"
+
+      policy do
+        visible_to :vault_reader
+        field(:name) { visible_to :vault_manager }
+      end
+    end
+
+    Reader = Struct.new(:role)
+
+    provides_agent_tool_crud_access_to :members, scope: -> { Member.all }
+
+    attribute :reader_role
+    def user = Reader.new(reader_role)
+  end
+
+  test "a find tool does not match a column a field policy withholds from the engager's user" do
+    member = Workspace::Vault::Member.create!(name: "Zaphod Beeblebrox")
+
+    assert_equal [ member.id ], Workspace::Vault.new(reader_role: :manager).find_members(query: "zaphod").map { |json| json[:id] }
+    assert_equal [ member.id ], Workspace::Vault.new(reader_role: :manager).find_anything(query: "zaphod").map { |json| json[:id] }
+    assert_empty Workspace::Vault.new(reader_role: :reader).find_members(query: "zaphod")
+    assert_empty Workspace::Vault.new(reader_role: :reader).find_anything(query: "zaphod")
+  end
+
   test "the proposal tools need a conversation" do
     error = assert_raises(ArgumentError) do
       Class.new(ApplicationRecord) do
@@ -221,6 +269,20 @@ class Fusion::Agent::RecordToolsTest < ActiveSupport::TestCase
   end
 
   private
+    # The harness has no auto controllers, so this stands in for the model's index:
+    # the records it loads beside each row, and the columns of its table.
+    Index = Struct.new(:model, :includes) do
+      def table_attributes = model.column_names - %w[ id ]
+    end
+
+    def with_index_of(model, including:)
+      lookup = AutoController.method(:controller_for_model)
+      AutoController.define_singleton_method(:controller_for_model) { |asked| Index.new(model, including) if asked == model }
+      yield
+    ensure
+      AutoController.define_singleton_method(:controller_for_model, lookup)
+    end
+
     # The harness has no auto controllers, so this stands in for the model's own:
     # all the proposal tools read of it is what its form permits and whose form it is.
     FormContract = Struct.new(:permitted_attributes, :nested_attributes, :form_replaced) do
