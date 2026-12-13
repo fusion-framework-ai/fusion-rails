@@ -14,7 +14,7 @@ module FusionRails
     extend ActiveSupport::Concern
 
     class_methods do
-      def treat_as_sensitive(*attributes)
+      def mark_as_sensitive(*attributes)
         @declared_sensitive_attributes = (@declared_sensitive_attributes || []) | attributes.map(&:to_sym)
       end
 

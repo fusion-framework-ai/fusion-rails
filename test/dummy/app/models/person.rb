@@ -13,7 +13,7 @@ class Person < ApplicationRecord
   end
 
   # Sensitive, and still shown, taken and searched as before (test/requests/html/field_policy_test.rb).
-  treat_as_sensitive :telephone_number
+  mark_as_sensitive :telephone_number
 
   KEY_ATTRIBUTES = [ :name, :email_address, :telephone_number, :organization_id ]
 

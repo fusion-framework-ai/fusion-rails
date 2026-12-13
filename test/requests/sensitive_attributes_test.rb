@@ -8,7 +8,7 @@ class SensitiveAttributesOfTheApplicationTest < ActiveSupport::TestCase
     assert_equal [ :telephone_number ], FusionRails.sensitive_attributes
   end
 
-  test "a model that treats nothing as sensitive has none" do
+  test "a model that marks nothing as sensitive has none" do
     assert_empty Organization.sensitive_attributes
   end
 end

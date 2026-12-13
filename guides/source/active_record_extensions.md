@@ -135,16 +135,16 @@ end
 
 ## Sensitive Attributes
 
-A model says which of its attributes hold data that must not be written out where it does not belong, such as a bank account's number, with `treat_as_sensitive`:
+A model says which of its attributes hold data that must not be written out where it does not belong, such as a bank account's number, with `mark_as_sensitive`:
 
 ```ruby
 # app/models/supplier.rb
 class Supplier < ApplicationRecord
-  treat_as_sensitive :bank_bsb, :bank_account_number, :bank_account_name
+  mark_as_sensitive :bank_bsb, :bank_account_number, :bank_account_name
 end
 ```
 
-A subclass has its parent's sensitive attributes and its own. The attribute's name is not checked, so a misspelled name is treated as sensitive and the attribute meant is not.
+A subclass has its parent's sensitive attributes and its own. The attribute's name is not checked, so a misspelled name is marked as sensitive and the attribute meant is not.
 
 To read what a model declared, call `sensitive_attributes` on it. To read every model's together, call `FusionRails.sensitive_attributes`:
 
@@ -156,7 +156,7 @@ FusionRails.sensitive_attributes
 # => [:bank_bsb, :bank_account_number, :bank_account_name, :email_address]
 ```
 
-The list is by the attribute's name, across every model: where a value is written out, such as in the message of an error, only its name is known. So an attribute one model treats as sensitive is sensitive wherever its name appears. The list is of the models that are loaded. Fusion loads the models in `app/models` when the application boots, and a model in an engine or a gem is in the list only once it is loaded.
+The list is by the attribute's name, across every model: where a value is written out, such as in the message of an error, only its name is known. So an attribute one model marks as sensitive is sensitive wherever its name appears. The list is of the models that are loaded. Fusion loads the models in `app/models` when the application boots, and a model in an engine or a gem is in the list only once it is loaded.
 
 A sensitive attribute changes nothing in Fusion's own pages. The auto views show, take and search it as before, and the change log records it. Who may read an attribute is a [field level policy check](users_and_access_control.md#field-level-policy-checks). The list is for the code that writes data somewhere else, such as a record of the application's errors.
 
