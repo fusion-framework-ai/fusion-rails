@@ -426,6 +426,12 @@ This partial replaces the System Information panel with one line:
 
 On a small screen, the `sidebar` controller opens and closes the sidebar, and `navbar-search` opens the search box. Their `data-` attributes are in `auto.html.erb`, `_navbar.html.erb` and `_sidebar.html.erb`. Keep them when you change the markup.
 
+On a small screen every page loads with the sidebar closed. A link in the sidebar that changes what the sidebar lists, such as a tab for another set of pages, would close it before the user can choose from the new list. Give such a link the `keepOpen` action, and the page it loads has the sidebar open:
+
+```erb
+<%= link_to "Reports", reports_path, data: { action: "sidebar#keepOpen" } %>
+```
+
 ### Adding Buttons to the Show Page
 
 To add a button before Edit and Delete, put it in `app/views/invoices/_additional_action_buttons.html.erb`. `resource` is the record on the page:

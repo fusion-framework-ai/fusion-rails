@@ -1,0 +1,3 @@
+<%# Stands for a link that changes the sidebar's menu, which the generated application
+    has none of, for the system test of the sidebar staying open. %>
+<%= button "All invoices", url: invoices_path, variant: :ghost, size: :sm, data: { action: "sidebar#keepOpen" } %>
