@@ -103,6 +103,7 @@ class FusionCommentGeneratorTest < Rails::Generators::TestCase
     assert_file 'app/models/user.rb', /include Mentionable/
     assert_file 'app/models/user/mentionable.rb', /application\/vnd\.actiontext\.mention/
     assert_file 'app/models/mention.rb'
+    assert_file 'app/models/mention/readable.rb'
     assert_file 'app/models/comment/mentions.rb'
     assert_file 'config/routes.rb', /resource :reading, only: :create, module: :mentions/, /resource :bulk_reading, only: :create/
     %w[ users readings bulk_readings ].each { |name| assert_file "app/controllers/mentions/#{name}_controller.rb" }
