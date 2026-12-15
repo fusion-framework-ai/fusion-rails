@@ -68,7 +68,7 @@ class MentionsTest < ActionDispatch::IntegrationTest
     Comment.create!(user: @author, commentable: record, body: "<p>Later, #{mention_of(@mentioned)}</p>")
     Comment.create!(user: @author, commentable: record, body: "<p>Not yours, #{mention_of(users(:two))}</p>")
     earlier = @mentioned.mentions.find_by!(comment: first)
-    earlier.read
+    earlier.read!
     earlier.update_columns(created_at: 1.day.ago)
     sign_in_as @mentioned
 
@@ -89,6 +89,7 @@ class MentionsTest < ActionDispatch::IntegrationTest
     post mentions_bulk_reading_path
     assert_redirected_to root_url
     assert_empty @mentioned.mentions.unread
+    assert @mentioned.mentions.all? { |mention| mention.updated_at > mention.created_at }
   end
 
   private

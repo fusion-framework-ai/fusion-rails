@@ -1,6 +1,6 @@
 class Mentions::BulkReadingsController < ApplicationController
   def create
-    Current.user.mentions.unread.update_all(read_at: Time.current)
+    Current.user.read_all_mentions!
 
     redirect_back_or_to root_path
   end

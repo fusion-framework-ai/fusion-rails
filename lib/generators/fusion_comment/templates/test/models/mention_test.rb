@@ -57,12 +57,10 @@ class MentionTest < ActiveSupport::TestCase
     end
   end
 
-  test "mentioning yourself tells nobody" do
+  test "an author who mentions themselves gets no mention" do
     assert_no_enqueued_emails do
-      comment_mentioning(@author)
+      assert_empty comment_mentioning(@author).mentions
     end
-
-    assert @author.mentions.sole.read?
   end
 
   test "deleting a comment deletes its mentions" do

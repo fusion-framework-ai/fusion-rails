@@ -1,14 +1,14 @@
 class Mention < ApplicationRecord
+  include Readable
+
   belongs_to :comment
   # A mention outlives the user who made it, as a comment outlives its author.
   belongs_to :mentioner, class_name: "User", optional: true
   belongs_to :mentionee, class_name: "User", inverse_of: :mentions
 
-  scope :unread, -> { where(read_at: nil) }
   scope :newest_first, -> { order(created_at: :desc) }
 
-  before_create :read, if: :self_mention?
-  after_create_commit :notify_mentionee, unless: :self_mention?
+  after_create_commit :notify_mentionee
 
   delegate :commentable, to: :comment
   delegate :name, to: :mentioner, prefix: true, allow_nil: true
@@ -25,19 +25,6 @@ class Mention < ApplicationRecord
   # by the text of its comment and by who made it.
   has_auto_controller scope: -> { Current.user.mentions.newest_first }, only: %i[ index ], sidebar: false,
     includes: [ :mentioner, { comment: [ :commentable, :rich_text_body ] } ]
-
-  def self_mention?
-    mentioner == mentionee
-  end
-
-  def read
-    self.read_at ||= Time.current
-    save! if persisted?
-  end
-
-  def read?
-    read_at.present?
-  end
 
   private
 

@@ -19,10 +19,10 @@ module Comment::Mentions
 
   # A user named in the body who may not be mentioned stays in the text and gets no
   # mention: an error would stop the author editing a comment that names someone
-  # who has since lost access.
+  # who has since lost access. An author who names themselves has nothing to be told.
   def mentioned_users
     users = body.body&.attachables&.grep(User) || []
-    users.uniq.select { |user| self.class.mentionable_on?(commentable, user) }
+    users.uniq.without(user).select { |user| self.class.mentionable_on?(commentable, user) }
   end
 
   private

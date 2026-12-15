@@ -68,6 +68,7 @@ class FusionCommentGenerator < Rails::Generators::Base
     copy_file "models/comment/mentions.rb", "app/models/comment/mentions.rb"
     copy_file "models/concerns/commentable.rb", "app/models/concerns/commentable.rb"
     copy_file "models/mention.rb", "app/models/mention.rb"
+    copy_file "models/mention/readable.rb", "app/models/mention/readable.rb"
   end
 
   def make_users_mentionable

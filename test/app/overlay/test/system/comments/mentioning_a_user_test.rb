@@ -54,7 +54,7 @@ class MentioningAUserTest < ApplicationSystemTestCase
       body: "<p>The insurance has lapsed, #{ActionText::Attachment.from_attachable(users(:two)).to_html}</p>")
     Comment.create!(user: users(:one), commentable: @invoice,
       body: "<p>Paid in full, #{ActionText::Attachment.from_attachable(users(:two)).to_html}</p>")
-    users(:two).mentions.each(&:read)
+    users(:two).read_all_mentions!
     sign_in_as :two
     visit invoice_url(@invoice)
 
