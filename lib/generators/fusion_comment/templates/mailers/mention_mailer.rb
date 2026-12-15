@@ -4,7 +4,7 @@ class MentionMailer < ApplicationMailer
   def mentioned(mention)
     @mention = mention
     @comment = mention.comment
-    @author = mention.mentioner&.name || "Someone"
-    mail to: mention.mentionee.email_address, subject: "#{@author} mentioned you in a comment"
+    @author = mention.mentioner_name || "Someone"
+    mail to: mention.mentionee_email_address, subject: "#{@author} mentioned you in a comment"
   end
 end
