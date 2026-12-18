@@ -5,11 +5,16 @@
 <% item_partial = custom_item_partial_for(model) %>
 <% custom_partial = lookup_context.exists?(item_partial, [], true) %>
 
-<div data-controller="search" data-search-url-value="<%= filter_url %>">
+<% search = turbo_frame_request_id == collection_rows_frame_id_for(model) %>
 
-<% if filter_url %>
-  <%= render "search_bar", filter_url: filter_url, model: model, toggle: !custom_partial %>
+<% rows = capture do %>
+<% if search && pagination %>
+  <%= turbo_stream.update collection_count_id_for(model), number_with_delimiter(pagination[:total_count]) %>
 <% end %>
+
+<div data-search-target="spinner" class="hidden flex items-center justify-center py-20">
+  <span class="loading loading-spinner loading-lg"></span>
+</div>
 
 <%# An app's own item partial is one card among many, so it gets the grid of the
     cards view, and no table to switch to. Its cache key carries Fusion's views_digest
@@ -33,5 +38,30 @@
 <% end %>
 
 <%= render "pagination", pagination: pagination %>
+<% end %>
 
-</div>
+<%# A search or a page gets the rows alone, and the index wraps them in the frame it
+    asked for. %>
+<% if search %>
+  <%= rows %>
+<% else %>
+  <div data-controller="search" data-search-url-value="<%= filter_url %>">
+    <% if filter_url %>
+      <%= render "search_bar", filter_url: filter_url, model: model, toggle: !custom_partial %>
+    <% end %>
+
+    <%# The search bar is outside this frame because each search replaces everything in
+        it. Inside, the box would be replaced while someone types, losing the cursor and
+        the letters typed since the search was sent.
+
+        A collection with no search and no pages, as a tab draws for a model with no
+        nested index, is never redrawn, so it gets no frame. %>
+    <% if filter_url || pagination %>
+      <%= turbo_frame_tag collection_rows_frame_id_for(model), data: { search_target: "frame" } do %>
+        <%= rows %>
+      <% end %>
+    <% else %>
+      <%= rows %>
+    <% end %>
+  </div>
+<% end %>

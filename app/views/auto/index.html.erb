@@ -11,7 +11,7 @@
     </div>
 
     <div class="flex items-center justify-between mb-6">
-      <h1 class="font-bold text-2xl"><%= resource_name_plural %> <span class="badge badge-sm bg-base-300 text-base-content border-0 ml-1"><%= number_with_delimiter(pagination[:total_count]) %></span></h1>
+      <h1 class="font-bold text-2xl"><%= resource_name_plural %> <span id="<%= collection_count_id_for(controller_model) %>" class="badge badge-sm bg-base-300 text-base-content border-0 ml-1"><%= number_with_delimiter(pagination[:total_count]) %></span></h1>
       <% if auto_action?(:new) && authorized_to_create?(controller_model) %>
         <%= button "New #{resource_name}", url: url_for(action: :new), variant: :primary, size: :sm, icon: "plus" %>
       <% end %>

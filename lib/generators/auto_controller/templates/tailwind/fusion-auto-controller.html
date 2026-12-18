@@ -456,8 +456,19 @@ def search_form_url(model, parent: nil)
     lookup_context.exists?(candidate, [], true) ? candidate : "auto/record"
   end
 
+  # The frame around a whole collection, search bar included. A record's tab loads
+  # its nested index into it.
   def collection_frame_id_for(model)
     "auto-collection-#{model.model_name.route_key}"
+  end
+
+  # The frame a search redraws: the rows and the pagination, never the search bar.
+  def collection_rows_frame_id_for(model)
+    "auto-collection-#{model.model_name.route_key}-rows"
+  end
+
+  def collection_count_id_for(model)
+    "auto-collection-#{model.model_name.route_key}-count"
   end
 
   def collection_partial_for(association)
@@ -958,33 +969,21 @@ export default class extends Controller {
 }
 
 import { Controller } from "@hotwired/stimulus"
-import { Turbo } from "@hotwired/turbo-rails"
 
 export default class extends Controller {
   static values = { url: String, min: { type: Number, default: 3 } }
-  static targets = ["table", "spinner", "cards", "tableButton", "cardsButton"]
+  static targets = ["frame", "table", "spinner", "cards", "tableButton", "cardsButton"]
 
-  connect() {
-    this.timeout = null
+  // The rows a search or a page returns are drawn in Table view, because the server
+  // cannot see the choice, so Card view is put back on them. This also runs when the
+  // page is first drawn, and when Turbo shows its saved copy of it.
+  cardsTargetConnected() {
     if (localStorage.getItem("auto:view") === "cards") this.#activateCards()
-
-    const frame = this.element.closest("turbo-frame")
-    const wantsFocus = frame
-      ? frame.dataset.focusSearch === "true"
-      : sessionStorage.getItem("auto:focusSearch") === "true"
-    if (frame && wantsFocus) delete frame.dataset.focusSearch
-    if (!frame && wantsFocus) sessionStorage.removeItem("auto:focusSearch")
-    if (wantsFocus) requestAnimationFrame(() => this.#focusInput())
   }
 
   input() {
     clearTimeout(this.timeout)
     this.timeout = setTimeout(() => this.submit(), 300)
-  }
-
-  blur() {
-    clearTimeout(this.timeout)
-    this.submit()
   }
 
   change() {
@@ -1007,10 +1006,7 @@ export default class extends Controller {
     const query = input ? input.value.trim() : ""
     if (enforceQueryMinimum && query.length > 0 && query.length < this.minValue) return
 
-    const frame = this.element.closest("turbo-frame")
-    const sourceUrl = frame?.src
-      ? new URL(frame.src, window.location.origin)
-      : new URL(window.location.href)
+    const sourceUrl = new URL(this.#currentUrl(), window.location.origin)
     const params = new URLSearchParams(sourceUrl.search)
     if (input) {
       if (query.length === 0) params.delete("q")
@@ -1024,36 +1020,20 @@ export default class extends Controller {
 
     const qs = params.toString()
     const url = this.urlValue + (qs ? `?${qs}` : "")
-
-    const currentUrl = frame?.src
-      ? this.#pathAndQuery(frame.src)
-      : window.location.pathname + window.location.search
-    if (url === currentUrl) return
+    if (url === sourceUrl.pathname + sourceUrl.search) return
 
     if (this.hasTableTarget) this.tableTarget.classList.add("hidden")
     if (this.hasCardsTarget) this.cardsTarget.classList.add("hidden")
     if (this.hasSpinnerTarget) this.spinnerTarget.classList.remove("hidden")
 
-    if (frame) {
-      frame.dataset.focusSearch = "true"
-      frame.src = url
-    } else {
-      sessionStorage.setItem("auto:focusSearch", "true")
-      requestAnimationFrame(() => Turbo.visit(url))
-    }
+    this.frameTarget.src = url
   }
 
-  #pathAndQuery(href) {
-    const u = new URL(href, window.location.origin)
-    return u.pathname + u.search
-  }
-
-  #focusInput() {
-    const input = this.element.querySelector("input[name=q]")
-    if (!input) return
-    input.focus()
-    const len = input.value.length
-    input.setSelectionRange(len, len)
+  // The address the rows on screen came from. Before the first search or page the rows
+  // frame has none of its own: a tab's rows came with the nested index the tab loaded,
+  // and an index's with the page.
+  #currentUrl() {
+    return this.frameTarget.src || this.element.closest("turbo-frame")?.src || window.location.href
   }
 
   #activateTable() {
@@ -1573,11 +1553,16 @@ export default class extends Controller {
 <% item_partial = custom_item_partial_for(model) %>
 <% custom_partial = lookup_context.exists?(item_partial, [], true) %>
 
-<div data-controller="search" data-search-url-value="<%= filter_url %>">
+<% search = turbo_frame_request_id == collection_rows_frame_id_for(model) %>
 
-<% if filter_url %>
-  <%= render "search_bar", filter_url: filter_url, model: model, toggle: !custom_partial %>
+<% rows = capture do %>
+<% if search && pagination %>
+  <%= turbo_stream.update collection_count_id_for(model), number_with_delimiter(pagination[:total_count]) %>
 <% end %>
+
+<div data-search-target="spinner" class="hidden flex items-center justify-center py-20">
+  <span class="loading loading-spinner loading-lg"></span>
+</div>
 
 <%# An app's own item partial is one card among many, so it gets the grid of the
     cards view, and no table to switch to. Its cache key carries Fusion's views_digest
@@ -1601,8 +1586,33 @@ export default class extends Controller {
 <% end %>
 
 <%= render "pagination", pagination: pagination %>
+<% end %>
 
-</div>
+<%# A search or a page gets the rows alone, and the index wraps them in the frame it
+    asked for. %>
+<% if search %>
+  <%= rows %>
+<% else %>
+  <div data-controller="search" data-search-url-value="<%= filter_url %>">
+    <% if filter_url %>
+      <%= render "search_bar", filter_url: filter_url, model: model, toggle: !custom_partial %>
+    <% end %>
+
+    <%# The search bar is outside this frame because each search replaces everything in
+        it. Inside, the box would be replaced while someone types, losing the cursor and
+        the letters typed since the search was sent.
+
+        A collection with no search and no pages, as a tab draws for a model with no
+        nested index, is never redrawn, so it gets no frame. %>
+    <% if filter_url || pagination %>
+      <%= turbo_frame_tag collection_rows_frame_id_for(model), data: { search_target: "frame" } do %>
+        <%= rows %>
+      <% end %>
+    <% else %>
+      <%= rows %>
+    <% end %>
+  </div>
+<% end %>
 
 <% attribute_names = table_columns_for(controller_model, local_assigns.fetch(:attribute_names, permitted_attributes)) %>
 <% cols = local_assigns.fetch(:cols, 1) %>
@@ -1713,7 +1723,7 @@ export default class extends Controller {
     <label class="input input-sm flex items-center gap-2 bg-base-100">
       <%= heroicon "magnifying-glass", css_class: "w-4 h-4 opacity-70 shrink-0" %>
       <input type="text" name="q" value="<%= params[:q] %>" class="grow" placeholder="Search <%= display_name_for(model).pluralize.downcase %>..."
-             data-action="input->search#input blur->search#blur" />
+             data-action="input->search#input" />
     </label>
   </div>
 
@@ -1748,10 +1758,6 @@ export default class extends Controller {
     </div>
     <% end %>
   </div>
-</div>
-
-<div data-search-target="spinner" class="hidden flex items-center justify-center py-20">
-  <span class="loading loading-spinner loading-lg"></span>
 </div>
 
 <% attribute_names = system_attributes_for(resource.class) %>
@@ -2265,7 +2271,7 @@ icon "cube", size: :lg',
     </div>
 
     <div class="flex items-center justify-between mb-6">
-      <h1 class="font-bold text-2xl"><%= resource_name_plural %> <span class="badge badge-sm bg-base-300 text-base-content border-0 ml-1"><%= number_with_delimiter(pagination[:total_count]) %></span></h1>
+      <h1 class="font-bold text-2xl"><%= resource_name_plural %> <span id="<%= collection_count_id_for(controller_model) %>" class="badge badge-sm bg-base-300 text-base-content border-0 ml-1"><%= number_with_delimiter(pagination[:total_count]) %></span></h1>
       <% if auto_action?(:new) && authorized_to_create?(controller_model) %>
         <%= button "New #{resource_name}", url: url_for(action: :new), variant: :primary, size: :sm, icon: "plus" %>
       <% end %>
