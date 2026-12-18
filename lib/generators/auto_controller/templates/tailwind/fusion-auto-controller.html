@@ -1029,6 +1029,16 @@ export default class extends Controller {
     this.frameTarget.src = url
   }
 
+  // The rows frame sends its links to the whole page, so Previous and Next are loaded
+  // into it here. A click that opens a new tab or window is left to the browser.
+  page(event) {
+    const link = event.target.closest("a[href]")
+    if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+
+    event.preventDefault()
+    this.frameTarget.src = link.href
+  }
+
   // The address the rows on screen came from. Before the first search or page the rows
   // frame has none of its own: a tab's rows came with the nested index the tab loaded,
   // and an index's with the page.
@@ -1585,7 +1595,9 @@ export default class extends Controller {
   </div>
 <% end %>
 
-<%= render "pagination", pagination: pagination %>
+<div data-action="click->search#page">
+  <%= render "pagination", pagination: pagination %>
+</div>
 <% end %>
 
 <%# A search or a page gets the rows alone, and the index wraps them in the frame it
@@ -1602,10 +1614,15 @@ export default class extends Controller {
         it. Inside, the box would be replaced while someone types, losing the cursor and
         the letters typed since the search was sent.
 
+        Turbo loads a link or a form inside a frame into the frame, and all but two of
+        those in the rows lead to another page, which would show "Content missing". So
+        target _top sends each one to the whole page. Previous and Next are the two that
+        belong in the frame, and the search controller loads them into it.
+
         A collection with no search and no pages, as a tab draws for a model with no
         nested index, is never redrawn, so it gets no frame. %>
     <% if filter_url || pagination %>
-      <%= turbo_frame_tag collection_rows_frame_id_for(model), data: { search_target: "frame" } do %>
+      <%= turbo_frame_tag collection_rows_frame_id_for(model), target: "_top", data: { search_target: "frame" } do %>
         <%= rows %>
       <% end %>
     <% else %>

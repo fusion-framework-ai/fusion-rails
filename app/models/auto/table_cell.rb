@@ -65,11 +65,13 @@ module Auto
     end
 
     # The row itself is a link (auto/_table), and it ignores a click on a link inside
-    # it, so the download opens the file rather than the record.
+    # it, so the download opens the file rather than the record. Turbo takes a link to
+    # a file whose name has no extension for a page and fetches it, where the browser
+    # would download it, so the link is the browser's to follow.
     def attachment_cell
       return empty_cell unless value.attached?
 
-      content_tag(:td, link_to(value.filename.to_s, url_for(value), class: "link"))
+      content_tag(:td, link_to(value.filename.to_s, url_for(value), class: "link", data: { turbo: false }))
     end
 
     def restricted_cell(sentinel)

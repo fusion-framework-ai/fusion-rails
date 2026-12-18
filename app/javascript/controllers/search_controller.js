@@ -59,6 +59,16 @@ export default class extends Controller {
     this.frameTarget.src = url
   }
 
+  // The rows frame sends its links to the whole page, so Previous and Next are loaded
+  // into it here. A click that opens a new tab or window is left to the browser.
+  page(event) {
+    const link = event.target.closest("a[href]")
+    if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+
+    event.preventDefault()
+    this.frameTarget.src = link.href
+  }
+
   // The address the rows on screen came from. Before the first search or page the rows
   // frame has none of its own: a tab's rows came with the nested index the tab loaded,
   // and an index's with the page.
