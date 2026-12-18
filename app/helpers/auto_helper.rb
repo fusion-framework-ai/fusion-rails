@@ -363,8 +363,19 @@ def search_form_url(model, parent: nil)
     lookup_context.exists?(candidate, [], true) ? candidate : "auto/record"
   end
 
+  # The frame around a whole collection, search bar included. A record's tab loads
+  # its nested index into it.
   def collection_frame_id_for(model)
     "auto-collection-#{model.model_name.route_key}"
+  end
+
+  # The frame a search redraws: the rows and the pagination, never the search bar.
+  def collection_rows_frame_id_for(model)
+    "auto-collection-#{model.model_name.route_key}-rows"
+  end
+
+  def collection_count_id_for(model)
+    "auto-collection-#{model.model_name.route_key}-count"
   end
 
   def collection_partial_for(association)

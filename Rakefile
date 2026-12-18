@@ -54,7 +54,10 @@ namespace :test do
          "--database=#{database}", "--css=tailwind", "--force", "--no-rc")
     # The app has no model of its own, and comments need a record to be on. test/app/overlay
     # gives it one, with the system tests of the editor, which HTTP tests cannot reach.
-    run.("bin/rails", "generate", "model", "Invoice", "number:string", "--no-fixture", "--no-test-framework", chdir: app)
+    # Its lines are a nested index on a tab, for the system tests of search and of Table
+    # and Card view. Its status is an enum, so its index has a filter.
+    run.("bin/rails", "generate", "model", "Invoice", "number:string", "status:integer", "--no-fixture", "--no-test-framework", chdir: app)
+    run.("bin/rails", "generate", "model", "InvoiceLine", "invoice:references", "description:string", "--no-fixture", "--no-test-framework", chdir: app)
     cp_r File.join(root, "test/app/overlay/."), app
     comment = File.join(app, "app/models/comment.rb")
     File.write(comment, File.read(comment).sub(/  # (has_nested_auto_controllers for_parents: )\[.*?\],\n  # /, "  \\1[ Invoice ],\n  "))

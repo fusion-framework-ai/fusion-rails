@@ -1,31 +1,19 @@
 import { Controller } from "@hotwired/stimulus"
-import { Turbo } from "@hotwired/turbo-rails"
 
 export default class extends Controller {
   static values = { url: String, min: { type: Number, default: 3 } }
-  static targets = ["table", "spinner", "cards", "tableButton", "cardsButton"]
+  static targets = ["frame", "table", "spinner", "cards", "tableButton", "cardsButton"]
 
-  connect() {
-    this.timeout = null
+  // The rows a search or a page returns are drawn in Table view, because the server
+  // cannot see the choice, so Card view is put back on them. This also runs when the
+  // page is first drawn, and when Turbo shows its saved copy of it.
+  cardsTargetConnected() {
     if (localStorage.getItem("auto:view") === "cards") this.#activateCards()
-
-    const frame = this.element.closest("turbo-frame")
-    const wantsFocus = frame
-      ? frame.dataset.focusSearch === "true"
-      : sessionStorage.getItem("auto:focusSearch") === "true"
-    if (frame && wantsFocus) delete frame.dataset.focusSearch
-    if (!frame && wantsFocus) sessionStorage.removeItem("auto:focusSearch")
-    if (wantsFocus) requestAnimationFrame(() => this.#focusInput())
   }
 
   input() {
     clearTimeout(this.timeout)
     this.timeout = setTimeout(() => this.submit(), 300)
-  }
-
-  blur() {
-    clearTimeout(this.timeout)
-    this.submit()
   }
 
   change() {
@@ -48,10 +36,7 @@ export default class extends Controller {
     const query = input ? input.value.trim() : ""
     if (enforceQueryMinimum && query.length > 0 && query.length < this.minValue) return
 
-    const frame = this.element.closest("turbo-frame")
-    const sourceUrl = frame?.src
-      ? new URL(frame.src, window.location.origin)
-      : new URL(window.location.href)
+    const sourceUrl = new URL(this.#currentUrl(), window.location.origin)
     const params = new URLSearchParams(sourceUrl.search)
     if (input) {
       if (query.length === 0) params.delete("q")
@@ -65,36 +50,20 @@ export default class extends Controller {
 
     const qs = params.toString()
     const url = this.urlValue + (qs ? `?${qs}` : "")
-
-    const currentUrl = frame?.src
-      ? this.#pathAndQuery(frame.src)
-      : window.location.pathname + window.location.search
-    if (url === currentUrl) return
+    if (url === sourceUrl.pathname + sourceUrl.search) return
 
     if (this.hasTableTarget) this.tableTarget.classList.add("hidden")
     if (this.hasCardsTarget) this.cardsTarget.classList.add("hidden")
     if (this.hasSpinnerTarget) this.spinnerTarget.classList.remove("hidden")
 
-    if (frame) {
-      frame.dataset.focusSearch = "true"
-      frame.src = url
-    } else {
-      sessionStorage.setItem("auto:focusSearch", "true")
-      requestAnimationFrame(() => Turbo.visit(url))
-    }
+    this.frameTarget.src = url
   }
 
-  #pathAndQuery(href) {
-    const u = new URL(href, window.location.origin)
-    return u.pathname + u.search
-  }
-
-  #focusInput() {
-    const input = this.element.querySelector("input[name=q]")
-    if (!input) return
-    input.focus()
-    const len = input.value.length
-    input.setSelectionRange(len, len)
+  // The address the rows on screen came from. Before the first search or page the rows
+  // frame has none of its own: a tab's rows came with the nested index the tab loaded,
+  // and an index's with the page.
+  #currentUrl() {
+    return this.frameTarget.src || this.element.closest("turbo-frame")?.src || window.location.href
   }
 
   #activateTable() {
