@@ -35,10 +35,11 @@ module Auto
 
     # An attachment reads as what it is: the file, by name, to download. Without this it
     # would fall through to plain_value, which would print the attachment object itself.
+    # The link is the browser's to follow, not Turbo's, as in a row (Auto::TableCell).
     def attachment_value
       attached = record.public_send(attribute_name)
       if attached.attached?
-        content_tag(:p, link_to(attached.filename.to_s, url_for(attached), class: "link"), class: "mt-1 text-sm font-semibold")
+        content_tag(:p, link_to(attached.filename.to_s, url_for(attached), class: "link", data: { turbo: false }), class: "mt-1 text-sm font-semibold")
       else
         content_tag(:p, "—", class: "mt-1 text-sm text-base-content/50")
       end

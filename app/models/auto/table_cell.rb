@@ -61,15 +61,19 @@ module Auto
 
       display = related.public_send(ModelIntrospection.display_method(related.class))
       path = auto_record_path(related)
-      cell(path ? link_to(display, path, class: "link") : display)
+      # The rows sit in a Turbo frame, and Turbo loads a link inside a frame into that
+      # frame, where a record's page shows "Content missing". So the link names the page.
+      cell(path ? link_to(display, path, class: "link", data: { turbo_frame: "_top" }) : display)
     end
 
     # The row itself is a link (auto/_table), and it ignores a click on a link inside
-    # it, so the download opens the file rather than the record.
+    # it, so the download opens the file rather than the record. Turbo takes a link to
+    # a file whose name has no extension for a page, and would load it into the rows'
+    # frame, so the link is the browser's to follow.
     def attachment_cell
       return empty_cell unless value.attached?
 
-      content_tag(:td, link_to(value.filename.to_s, url_for(value), class: "link"))
+      content_tag(:td, link_to(value.filename.to_s, url_for(value), class: "link", data: { turbo: false }))
     end
 
     def restricted_cell(sentinel)

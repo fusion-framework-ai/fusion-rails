@@ -17,7 +17,10 @@ class AutoTableCellTest < Minitest::Test
 
     attr_reader :tags
 
+    attr_reader :links
+
     def initialize(badged: [])
+      @links = []
       @tags = []
       @badged = badged
     end
@@ -32,10 +35,24 @@ class AutoTableCellTest < Minitest::Test
       @tags << [ name, content, options ]
       content
     end
-    def link_to(*) = nil
+    def link_to(text, url, **options)
+      @links << [ text, url, options ]
+      text
+    end
     def truncate(value, **) = value
     def auto_record_path(*) = nil
-    def url_for(*) = nil
+    def url_for(attached) = "/files/#{attached.filename}"
+  end
+
+  Attached = Struct.new(:filename) do
+    def attached? = true
+  end
+
+  AttachmentReflection = Struct.new(:macro)
+
+  class Contract
+    def self.attachment_reflections = { "signed_copy" => AttachmentReflection.new(:has_one_attached) }
+    def signed_copy = Attached.new("LICENSE")
   end
 
   Organization = Struct.new(:name) do
@@ -96,5 +113,14 @@ class AutoTableCellTest < Minitest::Test
     Auto::TableCell.new(view, Approval.new, :urgent).render
 
     assert_equal [ [ :td, "Yes", { class: nil } ], [ :td, "No", { class: nil } ] ], view.tags
+  end
+
+  # Turbo takes a link to a file with no extension in its name for a page, and the rows
+  # sit in a Turbo frame, so the file's link is left to the browser.
+  def test_an_attached_file_is_a_link_the_browser_follows
+    view = RecordingView.new
+    Auto::TableCell.new(view, Contract.new, :signed_copy).render
+
+    assert_equal [ [ "LICENSE", "/files/LICENSE", { class: "link", data: { turbo: false } } ] ], view.links
   end
 end

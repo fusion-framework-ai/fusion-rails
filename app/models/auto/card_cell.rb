@@ -28,7 +28,8 @@ module Auto
         elsif related
           display = related.public_send(ModelIntrospection.display_method(related.class))
           path = auto_record_path(related)
-          path ? link_to(display, path, class: "link") : display
+          # The cards sit in a Turbo frame, as the rows do (Auto::TableCell).
+          path ? link_to(display, path, class: "link", data: { turbo_frame: "_top" }) : display
         else
           muted_dash
         end
@@ -52,11 +53,12 @@ module Auto
     end
 
     # The card itself is a link (auto/components/_card), and it ignores a click on a
-    # link inside it, so the download opens the file rather than the record.
+    # link inside it, so the download opens the file rather than the record. The link is
+    # the browser's to follow, not Turbo's, as in a row (Auto::TableCell).
     def attachment_cell
       return muted_dash unless value.attached?
 
-      link_to(value.filename.to_s, url_for(value), class: "link")
+      link_to(value.filename.to_s, url_for(value), class: "link", data: { turbo: false })
     end
 
     def restricted_span(sentinel)
