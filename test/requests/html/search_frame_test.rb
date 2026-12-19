@@ -87,4 +87,12 @@ class HtmlSearchFrameTest < ActionDispatch::IntegrationTest
       assert_select "tbody tr", 1
     end
   end
+
+  # Turbo loads a link inside a frame into the frame, and a link in the rows leads to
+  # another page, so the frame sends its links to the whole page.
+  test "the rows frame sends its links to the whole page" do
+    get people_path
+
+    assert_select "turbo-frame#auto-collection-people-rows[target=_top]"
+  end
 end

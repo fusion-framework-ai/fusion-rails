@@ -52,11 +52,12 @@ module Auto
     end
 
     # The card itself is a link (auto/components/_card), and it ignores a click on a
-    # link inside it, so the download opens the file rather than the record.
+    # link inside it, so the download opens the file rather than the record. The link is
+    # the browser's to follow, not Turbo's, as in a row (Auto::TableCell).
     def attachment_cell
       return muted_dash unless value.attached?
 
-      link_to(value.filename.to_s, url_for(value), class: "link")
+      link_to(value.filename.to_s, url_for(value), class: "link", data: { turbo: false })
     end
 
     def restricted_span(sentinel)
