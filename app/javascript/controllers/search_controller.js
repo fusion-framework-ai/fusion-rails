@@ -2,7 +2,17 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static values = { url: String, min: { type: Number, default: 3 } }
-  static targets = ["frame", "table", "spinner", "cards", "tableButton", "cardsButton"]
+  static targets = ["frame", "table", "spinner", "cards", "error", "tableButton", "cardsButton"]
+
+  // A request the browser can't send, as when the network is down, gets no response
+  // to replace the rows, so the rows on screen are shown again, with a message.
+  frameTargetConnected(frame) {
+    frame.addEventListener("turbo:fetch-request-error", this.fetchFailed)
+  }
+
+  frameTargetDisconnected(frame) {
+    frame.removeEventListener("turbo:fetch-request-error", this.fetchFailed)
+  }
 
   // The rows a search or a page returns are drawn in Table view, because the server
   // cannot see the choice, so Card view is put back on them. This also runs when the
@@ -50,13 +60,15 @@ export default class extends Controller {
 
     const qs = params.toString()
     const url = this.urlValue + (qs ? `?${qs}` : "")
-    if (url === sourceUrl.pathname + sourceUrl.search) return
+    // The frame keeps the address of a request that failed, so the search on screen
+    // may be the one to send again.
+    if (url === sourceUrl.pathname + sourceUrl.search && !this.unfetched) return
 
     if (this.hasTableTarget) this.tableTarget.classList.add("hidden")
     if (this.hasCardsTarget) this.cardsTarget.classList.add("hidden")
     if (this.hasSpinnerTarget) this.spinnerTarget.classList.remove("hidden")
 
-    this.frameTarget.src = url
+    this.#load(url)
   }
 
   // The rows frame sends its links to the whole page, so Previous and Next are loaded
@@ -66,7 +78,25 @@ export default class extends Controller {
     if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
 
     event.preventDefault()
-    this.frameTarget.src = link.href
+    this.#load(link.href)
+  }
+
+  // An event from a frame inside the rows, such as one an app's own card loads, also
+  // arrives here, and is not a failure of the rows.
+  fetchFailed = (event) => {
+    if (event.target !== this.frameTarget) return
+
+    this.unfetched = true
+    if (this.hasSpinnerTarget) this.spinnerTarget.classList.add("hidden")
+    if (this.hasErrorTarget) this.errorTarget.classList.remove("hidden")
+    if (this.hasCardsTarget && localStorage.getItem("auto:view") === "cards") this.#activateCards()
+    else this.#activateTable()
+  }
+
+  #load(url) {
+    this.unfetched = false
+    if (this.hasErrorTarget) this.errorTarget.classList.add("hidden")
+    this.frameTarget.src = url
   }
 
   // The address the rows on screen came from. Before the first search or page the rows
