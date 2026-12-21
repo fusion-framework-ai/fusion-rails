@@ -54,7 +54,7 @@ config.active_support.deprecation = :raise
 
 ```ruby
 # Gemfile
-git "https://github.com/delivery-framework/fusion-rails.git", branch: "main" do
+git "https://github.com/fusion-framework-ai/fusion-rails.git", branch: "main" do
   gem "fusion-rails"
   gem "fusion-agent"
 end

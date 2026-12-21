@@ -6,7 +6,7 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = FusionAgent::MINIMUM_RUBY_VERSION
   spec.authors = ["Craig Davidson"]
   spec.email = ["craigmdavidson@gmail.com"]
-  spec.homepage = "https://github.com/delivery-framework/fusion-rails"
+  spec.homepage = "https://github.com/fusion-framework-ai/fusion-rails"
   spec.summary = "The Fusion agent layer: conversations, tools, video analysis, and spend."
   spec.description = <<~DESC
     fusion-agent extends fusion-rails with the agent layer: conversational

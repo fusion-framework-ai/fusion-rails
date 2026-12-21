@@ -44,7 +44,7 @@ module FusionGuides
   end
 
   def self.repository_url
-    ENV.fetch("GUIDES_REPOSITORY_URL", "https://github.com/delivery-framework/fusion-rails")
+    ENV.fetch("GUIDES_REPOSITORY_URL", "https://github.com/fusion-framework-ai/fusion-rails")
   end
 
   def self.repository_ref

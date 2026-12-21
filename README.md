@@ -5,12 +5,12 @@ The Fusion platform for Rails, as one gem.
 ## Getting started
 
 You need Ruby 4.0 or newer, a running PostgreSQL, and a GitHub account that can
-read `delivery-framework/fusion-rails`.
+read `fusion-framework-ai/fusion-rails`.
 
 **1. Install the CLI** from a checkout:
 
 ```
-git clone https://github.com/delivery-framework/fusion-rails.git
+git clone https://github.com/fusion-framework-ai/fusion-rails.git
 cd fusion-rails
 bundle install
 bundle exec rake install
@@ -35,7 +35,7 @@ An existing app adopts the platform with one line and one generator:
 
 ```ruby
 # Gemfile
-gem "fusion-rails", github: "delivery-framework/fusion-rails", branch: "main"
+gem "fusion-rails", github: "fusion-framework-ai/fusion-rails", branch: "main"
 ```
 
 ```
