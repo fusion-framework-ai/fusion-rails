@@ -35,7 +35,7 @@ else
   # action (runs git commands), not the Gemfile DSL, so the source is attached
   # per-gem. The explicit branch keeps `bundle config local.fusion-rails` usable for
   # gem development.
-  fusion_source = { github: "delivery-framework/fusion-rails", branch: "main" }
+  fusion_source = { github: "fusion-framework-ai/fusion-rails", branch: "main" }
   gem "fusion-rails", **fusion_source
   gem "fusion-agent", **fusion_source if agent
 end

@@ -50,7 +50,7 @@ Both gems come from the same GitHub repository, at the same revision:
 
 ```ruby
 # Gemfile
-fusion_source = { github: "delivery-framework/fusion-rails", branch: "main" }
+fusion_source = { github: "fusion-framework-ai/fusion-rails", branch: "main" }
 gem "fusion-rails", **fusion_source
 gem "fusion-agent", **fusion_source
 ```

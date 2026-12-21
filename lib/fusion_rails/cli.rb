@@ -4,7 +4,7 @@ module FusionRails
   class Error < StandardError; end
 
   class CLI
-    REPOSITORY = "https://github.com/delivery-framework/fusion-rails.git"
+    REPOSITORY = "https://github.com/fusion-framework-ai/fusion-rails.git"
 
     BASE_OPTIONS = [
       "--database=postgresql",

@@ -6,7 +6,7 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = FusionRails::MINIMUM_RUBY_VERSION
   spec.authors = ["Craig Davidson"]
   spec.email = ["craigmdavidson@gmail.com"]
-  spec.homepage = "https://github.com/delivery-framework/fusion-rails"
+  spec.homepage = "https://github.com/fusion-framework-ai/fusion-rails"
   spec.summary = "The Fusion Rails platform: one gem, one new-app command."
   spec.description = <<~DESC
     fusion-rails is the consolidated Fusion platform for Rails 8.1+ applications:
