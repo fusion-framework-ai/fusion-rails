@@ -90,7 +90,10 @@ export default class extends Controller {
   fetchFailed = (event) => {
     if (event.target !== this.frameTarget) return
 
-    this.unfetched = this.sent
+    // Turbo sends a request of its own when it restores a page whose last request
+    // failed, as on Back. The box and the filters may then show a search the rows
+    // don't, so it counts as a search.
+    this.unfetched = this.sent || "search"
     if (this.hasSpinnerTarget) this.spinnerTarget.classList.add("hidden")
     if (this.hasErrorTarget) this.errorTarget.classList.remove("hidden")
     if (this.hasCardsTarget && localStorage.getItem("auto:view") === "cards") this.#activateCards()

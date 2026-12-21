@@ -80,6 +80,30 @@ class SearchThatCannotBeFetchedTest < ApplicationSystemTestCase
     assert_equal "inv-2", find("input[name=q]").value
   end
 
+  test "a search that fails again when Back restores the page can still be sent again" do
+    sign_in_as :one
+    visit invoices_url
+    take_the_network_down
+    find("input[name=q]").send_keys("inv-2")
+    assert_selector "[data-search-target=error]", visible: true
+    bring_the_network_back
+    find("tr", text: "INV-1001").click
+    assert_no_selector "input[name=q]"
+    take_the_network_down
+
+    go_back
+
+    assert_selector "[data-search-target=error]", visible: true
+    assert_selector "turbo-frame#auto-collection-invoices-rows tbody tr", count: 2, visible: true
+
+    bring_the_network_back
+    find("input[name=q]").send_keys(" ")
+
+    assert_selector "turbo-frame#auto-collection-invoices-rows tbody tr", count: 1
+    assert_selector "turbo-frame#auto-collection-invoices-rows tbody tr", text: "INV-2001"
+    assert_no_selector "[data-search-target=error]", visible: true
+  end
+
   private
 
   # Every request fails the way the browser fails one it can't send.
