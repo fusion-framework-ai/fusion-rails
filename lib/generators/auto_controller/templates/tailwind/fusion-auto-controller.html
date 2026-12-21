@@ -972,7 +972,17 @@ import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
   static values = { url: String, min: { type: Number, default: 3 } }
-  static targets = ["frame", "table", "spinner", "cards", "tableButton", "cardsButton"]
+  static targets = ["frame", "table", "spinner", "cards", "error", "tableButton", "cardsButton"]
+
+  // A request the browser can't send, as when the network is down, gets no response
+  // to replace the rows, so the rows on screen are shown again, with a message.
+  frameTargetConnected(frame) {
+    frame.addEventListener("turbo:fetch-request-error", this.fetchFailed)
+  }
+
+  frameTargetDisconnected(frame) {
+    frame.removeEventListener("turbo:fetch-request-error", this.fetchFailed)
+  }
 
   // The rows a search or a page returns are drawn in Table view, because the server
   // cannot see the choice, so Card view is put back on them. This also runs when the
@@ -1002,31 +1012,16 @@ export default class extends Controller {
   }
 
   submit({ enforceQueryMinimum = true } = {}) {
-    const input = this.element.querySelector("input[name=q]")
-    const query = input ? input.value.trim() : ""
-    if (enforceQueryMinimum && query.length > 0 && query.length < this.minValue) return
-
     const sourceUrl = new URL(this.#currentUrl(), window.location.origin)
-    const params = new URLSearchParams(sourceUrl.search)
-    if (input) {
-      if (query.length === 0) params.delete("q")
-      else params.set("q", query)
-    }
-    this.element.querySelectorAll("select[name]").forEach((select) => {
-      if (select.value === "") params.delete(select.name)
-      else params.set(select.name, select.value)
-    })
-    params.delete("page")
+    const search = this.#searchOn(sourceUrl, { enforceQueryMinimum })
+    if (search === null) return
 
-    const qs = params.toString()
-    const url = this.urlValue + (qs ? `?${qs}` : "")
-    if (url === sourceUrl.pathname + sourceUrl.search) return
+    // The frame keeps the address of a request that failed, so the search on screen
+    // may be the one to send again.
+    const url = this.#urlFor(search)
+    if (url === sourceUrl.pathname + sourceUrl.search && !this.unfetched) return
 
-    if (this.hasTableTarget) this.tableTarget.classList.add("hidden")
-    if (this.hasCardsTarget) this.cardsTarget.classList.add("hidden")
-    if (this.hasSpinnerTarget) this.spinnerTarget.classList.remove("hidden")
-
-    this.frameTarget.src = url
+    this.#search(url)
   }
 
   // The rows frame sends its links to the whole page, so Previous and Next are loaded
@@ -1036,7 +1031,66 @@ export default class extends Controller {
     if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
 
     event.preventDefault()
-    this.frameTarget.src = link.href
+    // After a request that failed, the rows on screen and their Previous and Next may
+    // be those of an earlier search than the one the box and the filters show. The
+    // click then sends the search they show, not a page of the earlier one.
+    const linked = new URL(link.href)
+    const search = this.unfetched ? this.#searchOn(linked) : null
+    linked.searchParams.delete("page")
+    if (search !== null && search !== linked.searchParams.toString()) this.#search(this.#urlFor(search))
+    else this.#load(link.href)
+  }
+
+  // An event from a frame inside the rows, such as one an app's own card loads, also
+  // arrives here, and is not a failure of the rows. Turbo sends a request of its own
+  // when it restores a page whose last request failed, as on Back, and that failure
+  // arrives here too.
+  fetchFailed = (event) => {
+    if (event.target !== this.frameTarget) return
+
+    this.unfetched = true
+    if (this.hasSpinnerTarget) this.spinnerTarget.classList.add("hidden")
+    if (this.hasErrorTarget) this.errorTarget.classList.remove("hidden")
+    if (this.hasCardsTarget && localStorage.getItem("auto:view") === "cards") this.#activateCards()
+    else this.#activateTable()
+  }
+
+  // The query string of the search the box and the filters show, on the other
+  // parameters of an address. It is null while the box holds too few letters to search.
+  #searchOn(address, { enforceQueryMinimum = true } = {}) {
+    const input = this.element.querySelector("input[name=q]")
+    const query = input ? input.value.trim() : ""
+    if (enforceQueryMinimum && query.length > 0 && query.length < this.minValue) return null
+
+    const params = new URLSearchParams(address.search)
+    if (input) {
+      if (query.length === 0) params.delete("q")
+      else params.set("q", query)
+    }
+    this.element.querySelectorAll("select[name]").forEach((select) => {
+      if (select.value === "") params.delete(select.name)
+      else params.set(select.name, select.value)
+    })
+    params.delete("page")
+    return params.toString()
+  }
+
+  #urlFor(search) {
+    return this.urlValue + (search ? `?${search}` : "")
+  }
+
+  #search(url) {
+    if (this.hasTableTarget) this.tableTarget.classList.add("hidden")
+    if (this.hasCardsTarget) this.cardsTarget.classList.add("hidden")
+    if (this.hasSpinnerTarget) this.spinnerTarget.classList.remove("hidden")
+
+    this.#load(url)
+  }
+
+  #load(url) {
+    this.unfetched = false
+    if (this.hasErrorTarget) this.errorTarget.classList.add("hidden")
+    this.frameTarget.src = url
   }
 
   // The address the rows on screen came from. Before the first search or page the rows
@@ -1569,6 +1623,10 @@ export default class extends Controller {
 <% if search && pagination %>
   <%= turbo_stream.update collection_count_id_for(model), number_with_delimiter(pagination[:total_count]) %>
 <% end %>
+
+<div data-search-target="error" role="alert" class="hidden alert alert-error mb-4">
+  <span>The results couldn't be loaded. Check your connection and try again.</span>
+</div>
 
 <div data-search-target="spinner" class="hidden flex items-center justify-center py-20">
   <span class="loading loading-spinner loading-lg"></span>

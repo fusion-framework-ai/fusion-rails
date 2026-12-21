@@ -12,6 +12,10 @@
   <%= turbo_stream.update collection_count_id_for(model), number_with_delimiter(pagination[:total_count]) %>
 <% end %>
 
+<div data-search-target="error" role="alert" class="hidden alert alert-error mb-4">
+  <span>The results couldn't be loaded. Check your connection and try again.</span>
+</div>
+
 <div data-search-target="spinner" class="hidden flex items-center justify-center py-20">
   <span class="loading loading-spinner loading-lg"></span>
 </div>
