@@ -6,7 +6,7 @@ Fusion Rails is open source. Anyone who uses it can report a bug, fix one, or ma
 
 ## Reporting a Bug
 
-Report a bug as an [issue on GitHub](https://github.com/delivery-framework/fusion-rails/issues). Search the open issues first, because someone may have reported it already.
+Report a bug as an [issue on GitHub](https://github.com/fusion-framework-ai/fusion-rails/issues). Search the open issues first, because someone may have reported it already.
 
 A bug that a maintainer can reproduce is fixed soonest. Put these in the issue:
 
@@ -24,14 +24,14 @@ $ ruby -v
 
 ## Reporting a Security Problem
 
-Never report a security problem in a public issue: everyone can read it before there is a fix. Report it privately, as the [security policy](https://github.com/delivery-framework/fusion-rails/security/policy) describes. On the repository's **Security** tab, choose **Report a vulnerability**. Only the maintainers can read the report.
+Never report a security problem in a public issue: everyone can read it before there is a fix. Report it privately, as the [security policy](https://github.com/fusion-framework-ai/fusion-rails/security/policy) describes. On the repository's **Security** tab, choose **Report a vulnerability**. Only the maintainers can read the report.
 
 ## Running the Test Suites
 
 You need Ruby 4 and a running PostgreSQL. Clone the repository and install its gems:
 
 ```bash
-$ git clone https://github.com/delivery-framework/fusion-rails.git
+$ git clone https://github.com/fusion-framework-ai/fusion-rails.git
 $ cd fusion-rails
 $ bundle install
 ```
