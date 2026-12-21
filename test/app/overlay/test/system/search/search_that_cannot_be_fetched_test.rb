@@ -24,7 +24,8 @@ class SearchThatCannotBeFetchedTest < ApplicationSystemTestCase
     bring_the_network_back
     find("input[name=q]").send_keys(" ")
 
-    assert_selector "turbo-frame#auto-collection-invoices-rows tbody tr", count: 1, text: "INV-2001"
+    assert_selector "turbo-frame#auto-collection-invoices-rows tbody tr", count: 1
+    assert_selector "turbo-frame#auto-collection-invoices-rows tbody tr", text: "INV-2001"
     assert_no_selector "[data-search-target=error]", visible: true
   end
 
@@ -59,6 +60,24 @@ class SearchThatCannotBeFetchedTest < ApplicationSystemTestCase
 
     assert_selector "turbo-frame#auto-collection-invoices-rows", text: "Page 2"
     assert_no_selector "[data-search-target=error]", visible: true
+  end
+
+  test "Next after a search that failed sends that search, not a page of the old rows" do
+    21.times { |n| Invoice.create!(number: "INV-#{3001 + n}") }
+    sign_in_as :one
+    visit invoices_url
+    assert_selector "turbo-frame#auto-collection-invoices-rows", text: "Page 1"
+    take_the_network_down
+    find("input[name=q]").send_keys("inv-2")
+    assert_selector "[data-search-target=error]", visible: true
+
+    bring_the_network_back
+    click_on "Next"
+
+    assert_selector "turbo-frame#auto-collection-invoices-rows tbody tr", count: 1
+    assert_selector "turbo-frame#auto-collection-invoices-rows tbody tr", text: "INV-2001"
+    assert_no_selector "[data-search-target=error]", visible: true
+    assert_equal "inv-2", find("input[name=q]").value
   end
 
   private

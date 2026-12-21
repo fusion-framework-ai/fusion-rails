@@ -68,7 +68,7 @@ export default class extends Controller {
     if (this.hasCardsTarget) this.cardsTarget.classList.add("hidden")
     if (this.hasSpinnerTarget) this.spinnerTarget.classList.remove("hidden")
 
-    this.#load(url)
+    this.#load(url, "search")
   }
 
   // The rows frame sends its links to the whole page, so Previous and Next are loaded
@@ -78,7 +78,11 @@ export default class extends Controller {
     if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
 
     event.preventDefault()
-    this.#load(link.href)
+    // After a search that failed, the rows on screen and their Previous and Next are
+    // those of the search before it, and the box and the filters show the one that
+    // failed. So the click sends that search, not a page of the old one.
+    if (this.unfetched === "search") this.submit({ enforceQueryMinimum: false })
+    else this.#load(link.href, "page")
   }
 
   // An event from a frame inside the rows, such as one an app's own card loads, also
@@ -86,15 +90,16 @@ export default class extends Controller {
   fetchFailed = (event) => {
     if (event.target !== this.frameTarget) return
 
-    this.unfetched = true
+    this.unfetched = this.sent
     if (this.hasSpinnerTarget) this.spinnerTarget.classList.add("hidden")
     if (this.hasErrorTarget) this.errorTarget.classList.remove("hidden")
     if (this.hasCardsTarget && localStorage.getItem("auto:view") === "cards") this.#activateCards()
     else this.#activateTable()
   }
 
-  #load(url) {
-    this.unfetched = false
+  #load(url, sent) {
+    this.sent = sent
+    this.unfetched = null
     if (this.hasErrorTarget) this.errorTarget.classList.add("hidden")
     this.frameTarget.src = url
   }
