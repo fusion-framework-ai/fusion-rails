@@ -799,7 +799,7 @@ The other controllers come with the auto views and the layout, and your views ne
 
 ## Auto API
 
-An auto controller can serve its model as an API, on the same routes as its pages. `api: :simple` serves plain JSON, and `api: :jsonapi` serves [JSON:API](#jsonapi) documents. We recommend `api: :simple`, because any client can read and write plain JSON without a JSON:API library. Choose `api: :jsonapi` only when a client needs JSON:API. A client of either signs in with an access token, and the model's pages do not change. Declare the API on the model:
+An auto controller can serve its model as an API, on the same routes as its pages. `api: :simple` serves plain JSON, and `api: :jsonapi` serves [JSON:API](#jsonapi) documents. We recommend `api: :simple`, because any client can read and write plain JSON without a JSON:API library. Choose `api: :jsonapi` only when a client needs JSON:API. A reporting server that reads every record of a model needs neither: give it a [dataset](datasets.md). A client of either signs in with an access token, and the model's pages do not change. Declare the API on the model:
 
 ```ruby
 # app/models/invoice.rb

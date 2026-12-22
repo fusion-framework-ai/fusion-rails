@@ -88,10 +88,13 @@ module FusionRails
     # Eager-load models so has_auto_controller macros run before routes are drawn.
     # Guarded: a host without app/models (a bare harness, a stripped-down app) must
     # boot rather than trip Zeitwerk on a directory that isn't there.
+    # A dataset that gives away too much stops the application here, not its first reader.
     initializer "fusion_rails.to_prepare" do |app|
       app.config.to_prepare do
-        models = Rails.root.join("app/models")
-        Rails.autoloaders.main.eager_load_dir(models) if Dir.exist?(models)
+        [ Rails.root.join("app/models"), Rails.root.join("app/datasets") ].each do |folder|
+          Rails.autoloaders.main.eager_load_dir(folder) if Dir.exist?(folder)
+        end
+        FusionRails::Dataset.descendants.each(&:verify!)
       end
     end
 

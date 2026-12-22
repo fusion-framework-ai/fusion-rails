@@ -11,12 +11,14 @@ module Auto
     # controller: the class whose declarations shape the record — a nested controller
     # has its own key_attributes. Defaults to the model's registered root controller;
     # a model with none falls back to its columns.
+    # attributes: the attributes to read, in place of the ones the controller shows.
     # viewer: whose reading this is, so a field policy withholds a value here as on
     # the page. The signed-in person by default; the agent, which reads in jobs
     # where Current is unset, names the engager.
-    def initialize(record, controller: AutoController.controller_for_model(record.class), viewer: (Current.user if defined?(Current)))
+    def initialize(record, controller: AutoController.controller_for_model(record.class), attributes: nil, viewer: (Current.user if defined?(Current)))
       @record = record.respond_to?(:viewed_by) ? record.viewed_by(viewer) : record
       @controller = controller
+      @table_attributes = attributes
       @viewer = viewer
     end
 
@@ -82,11 +84,7 @@ module Auto
     # A model with no controller has no curation, so every column but the id, which
     # the caller already has.
     def table_attributes
-      if controller
-        controller.table_attributes.map(&:to_sym)
-      else
-        record.class.column_names.map(&:to_sym) - %i[ id ]
-      end
+      @table_attributes ||= controller ? controller.table_attributes.map(&:to_sym) : record.class.column_names.map(&:to_sym) - %i[ id ]
     end
   end
 end

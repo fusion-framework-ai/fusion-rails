@@ -20,6 +20,11 @@
       summary: Rails authentication with one time passcodes, and policies by role and relationship, down to the field.
       description: >
         Fusion extends standard Rails authentication with one time passcodes and highly flexible policy based declarative authorization that lets you secure access at both record and field level by role or the user's relationship with that record.
+    - name: Datasets
+      url: datasets.html
+      summary: Chosen columns of a model's records for a reporting server, by each user's own access.
+      description: >
+        A dataset gives a reporting server the records of one model, with only the columns you list. Each user who opens a report gets the records and the values that your policies let them see.
     - name: Action Mailer Extensions
       url: action_mailer_extensions.html
       summary: Every email the application sends, kept and shown on a page.

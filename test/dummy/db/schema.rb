@@ -29,6 +29,15 @@ ActiveRecord::Schema[8.1].define do
   add_index :session_access_tokens, :code_digest, unique: true
   add_index :session_access_tokens, :token_digest, unique: true
 
+  create_table :dataset_reads, force: true do |t|
+    t.string :dataset_name, null: false
+    t.references :user, foreign_key: { on_delete: :nullify }
+    t.string :companion_service_name, null: false
+    t.string :report
+    t.integer :records_count
+    t.timestamps
+  end
+
   create_table :user_access_tokens, force: true do |t|
     t.references :user, null: false
     t.string :name, null: false

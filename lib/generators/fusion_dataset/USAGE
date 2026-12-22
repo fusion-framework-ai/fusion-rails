@@ -1,0 +1,17 @@
+Description:
+    Lets a companion service read chosen columns of a model's records, as the user who
+    opened the service, and keeps a record of each read.
+
+    Run after fusion_companion_service. Safe to run again.
+
+Example:
+    bin/rails generate fusion_dataset
+
+    This will create:
+        app/datasets/application_dataset.rb
+        app/models/dataset_read.rb
+        db/migrate/TIMESTAMP_create_dataset_reads.rb
+        test/integration/dataset_reads_test.rb
+
+    And add to:
+        config/routes.rb    resources :datasets
