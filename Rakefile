@@ -60,6 +60,8 @@ namespace :test do
     run.("bin/rails", "generate", "model", "Invoice", "number:string", "status:integer", "--no-fixture", "--no-test-framework", chdir: app)
     run.("bin/rails", "generate", "model", "InvoiceLine", "invoice:references", "description:string", "--no-fixture", "--no-test-framework", chdir: app)
     run.("bin/rails", "generate", "model", "Reminder", "subject:references{polymorphic}", "note:string", "--no-fixture", "--no-test-framework", chdir: app)
+    # An application adds companion services itself; no new application has them.
+    run.("bin/rails", "generate", "fusion_companion_service", chdir: app)
     cp_r File.join(root, "test/app/overlay/."), app
     comment = File.join(app, "app/models/comment.rb")
     File.write(comment, File.read(comment).sub(/  # (has_nested_auto_controllers for_parents: )\[.*?\],\n  # /, "  \\1[ Invoice ],\n  "))

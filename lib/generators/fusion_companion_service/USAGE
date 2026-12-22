@@ -1,0 +1,22 @@
+Description:
+    Lets a companion service, such as a reporting server on its own hostname, sign a
+    user in through this application and read its data as that user. The service gets a
+    token that lasts one hour and ends when the user signs out.
+
+    Run after fusion_user. Safe to run again.
+
+Example:
+    bin/rails generate fusion_companion_service
+
+    This will create:
+        app/models/companion_service.rb
+        app/models/session/access_token.rb
+        app/controllers/companion_services/sign_ins_controller.rb
+        app/controllers/companion_services/access_tokens_controller.rb
+        db/migrate/TIMESTAMP_create_session_access_tokens.rb
+        test/integration/companion_service_test.rb
+
+    And add to:
+        app/models/session.rb                 has_many :access_tokens
+        config/initializers/fusion_user.rb    config.fusion_user.companion_services
+        config/routes.rb                      resources :companion_services

@@ -856,6 +856,8 @@ The client sends the token in every request as `Authorization: Bearer <token>`. 
 
 Fusion reads the token only on a JSON request. When a JSON request carries a token, `Current.user` is the token's user, and Fusion ignores the session cookie. When it carries none, the session cookie signs it in, so a Stimulus controller can fetch the same URLs without a token. A JSON request signed in by its session must send the authenticity token, or it gets a 422 response. These rules hold for every JSON request, including `format.json` in a controller of your own.
 
+A server of yours that people open in a browser, such as a reporting server, needs no token from this page. Its users [sign in through the application](users_and_access_control.md#signing-in-to-a-companion-service), and its access ends when they sign out.
+
 ### The Default Response for a Record
 
 Each record in a response holds its key attributes, a reference to each record it belongs to, and a URL for each of its collections. A response never lists a collection's records: the client follows its URL.
