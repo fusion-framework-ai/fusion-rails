@@ -14,6 +14,7 @@ Rails.application.routes.draw do
       resource :access_token, only: %i[ create update ]
     end
   end
+  resources :datasets, only: :show, param: :name, controller: "fusion_rails/datasets"
   AutoController.draw_routes(self)
   # The design system page is drawn in development only; the dummy draws it to test it.
   get "/design_system", to: "auto/design_system#index", as: :design_system unless Rails.env.development?

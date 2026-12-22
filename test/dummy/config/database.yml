@@ -1,3 +1,10 @@
+# Rails has a test read through its writing connection whatever the role, so the replica
+# needs no tables of its own.
 test:
-  adapter: sqlite3
-  database: ":memory:"
+  primary:
+    adapter: sqlite3
+    database: ":memory:"
+  primary_replica:
+    adapter: sqlite3
+    database: ":memory:"
+    replica: true

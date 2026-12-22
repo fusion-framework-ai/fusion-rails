@@ -32,6 +32,9 @@ if defined?(Rails::Railtie)
 end
 
 module FusionRails
+  # Loaded when first named, once Active Record is there.
+  autoload :Dataset, "fusion_rails/dataset"
+
   # The logo as a file on disk, for the one reader that cannot use the partial: email,
   # which carries no stylesheet and so cannot colour an inline svg. Mailers attach the
   # logo rather than link to it, so a path is what they need — an asset URL would be a

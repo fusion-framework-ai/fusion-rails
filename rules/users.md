@@ -1,5 +1,5 @@
 ---
-paths: app/models/user.rb, app/models/user/**, app/controllers/users_controller.rb, app/controllers/sessions_controller.rb, app/controllers/passwords_controller.rb, app/controllers/user/**, app/controllers/admin/**, app/views/users/**, app/views/sessions/**, config/initializers/fusion_user.rb
+paths: app/models/user.rb, app/models/user/**, app/controllers/users_controller.rb, app/controllers/sessions_controller.rb, app/controllers/passwords_controller.rb, app/controllers/user/**, app/controllers/admin/**, app/views/users/**, app/views/sessions/**, config/initializers/fusion_user.rb, app/datasets/**
 ---
 
 # Users: Fusion rules
@@ -47,6 +47,19 @@ user.destroy # when the person has only left
 ## Another server signs its users in as a companion service
 
 Give a reporting server, or any other server of the application's owner, its access with `bin/rails generate fusion_companion_service`. Never share the session cookie with it, which lets it do everything the user can, and never store a user's access token in it, which outlives the user's sign-out. (`users_and_access_control.md › Signing In to a Companion Service`)
+
+## A companion service reads the application's records from a dataset
+
+Generate the datasets with `bin/rails generate fusion_dataset`, then add a class to `app/datasets` that names a model and its columns. Write a controller for the service only when a dataset can't give what it needs, and never give the service the database. (`datasets.md › Declaring a Dataset`)
+
+```ruby
+class InvoicesDataset < ApplicationDataset
+  records Invoice, -> { where.not(status: :draft) }
+  columns :id, :number, :client_id, :status, :issued_at
+end
+```
+
+List an association's key and not a method that reads the other record, because the policy does not check what a method reads from another record. Name no column that identifies a person unless the report shows it. (`datasets.md › Declaring a Dataset`)
 
 ## The signed-in user is `Current.user`
 

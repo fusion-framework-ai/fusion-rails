@@ -215,7 +215,9 @@ A wrong secret, code or verifier gets the same 401 response, so a service that i
 
 #### What the Token Opens
 
-The application's pages and its [JSON](auto_controller.md#auto-api) refuse the token, so it opens only what you write a controller for. The service sends the token to that controller as `Authorization: Bearer <token>`. The controller finds the user with `Session::AccessToken.find_by_token(token)&.user`, which is `nil` once the token has ended, and applies the [policies](#enforcing-a-policy-in-a-controller) for that user. Give such a controller no action that writes.
+The token opens the application's [datasets](datasets.md), which give the service the columns you choose of the records its user may see. The application's pages and its [JSON](auto_controller.md#auto-api) refuse the token.
+
+For anything a dataset can't give, write a controller. The service sends the token to it as `Authorization: Bearer <token>`. The controller finds the user with `Session::AccessToken.find_by_token(token)&.user`, which is `nil` once the token has ended, and applies the [policies](#enforcing-a-policy-in-a-controller) for that user. Give such a controller no action that writes.
 
 ### User Dashboard
 
