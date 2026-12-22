@@ -14,4 +14,5 @@ class User < ApplicationRecord
   policy visible_to: :member
 
   def admin? = role_admin?
+  def name = [ first_name, last_name ].compact_blank.join(" ").presence || email_address
 end

@@ -19,6 +19,9 @@ module FusionRails
     config.fusion_user.enable_direct_sign_up = true
     config.fusion_user.enable_google_sign_in = true
     config.fusion_user.allowed_sign_up_email_domains = []
+    # The servers that sign a user in through the application (the
+    # fusion_companion_service generator).
+    config.fusion_user.companion_services = {}
 
     # The largest file a comment may carry (the fusion_comment generator).
     config.fusion_comment = ActiveSupport::OrderedOptions.new
@@ -40,6 +43,12 @@ module FusionRails
     # so a column such as postal_code was missing from every page and form.
     initializer "fusion_rails.filter_only_the_code_parameter", after: "google_sign_in.parameter_filters" do |app|
       app.config.filter_parameters.map! { |filter| filter == :code ? /\Acode\z/ : filter }
+    end
+
+    # A companion service proves with it that a sign-in is its own, and no name Rails
+    # filters matches it.
+    initializer "fusion_rails.filter_the_code_verifier" do |app|
+      app.config.filter_parameters += [ :code_verifier ]
     end
 
     initializer "fusion_rails.sensitive_attributes" do

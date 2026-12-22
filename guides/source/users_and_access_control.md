@@ -151,6 +151,72 @@ Delete a user only to erase their data. Their comments then show "Deleted user",
 
 `User`'s policy lets members, and the roles above them, see active users only, so a deactivated user is in no dropdown. The Users page checks for an admin itself and lists everyone.
 
+### Signing In to a Companion Service
+
+A companion service is another server of yours with its own hostname, such as a reporting server at `reports.example.com`. Its users sign in through the application, with no second password. The service gets a token that identifies the user, and the token ends when that user signs out.
+
+Generate the sign-in, and migrate the database:
+
+```bash
+$ bin/rails generate fusion_companion_service
+$ bin/rails db:migrate
+```
+
+Register each service with the address the browser returns to and a secret from `bin/rails secret`. The service's own server needs the same secret:
+
+```ruby
+# config/initializers/fusion_user.rb
+config.fusion_user.companion_services = {
+  reports: { return_to: ENV["REPORTS_RETURN_TO"], secret: ENV["REPORTS_SECRET"] }
+}
+```
+
+The application sends a browser back to `return_to` only, whatever a request asks for. A service without an address or a secret is off.
+
+#### How the Service Signs a User In
+
+The service follows OAuth's authorization code flow with [PKCE](https://www.rfc-editor.org/rfc/rfc7636):
+
+1. The service makes a random `code_verifier` for this browser and keeps it in a cookie the page's scripts can't read. It redirects the browser to `/companion_services/reports/sign_in?code_challenge=…`, where the challenge is the verifier's SHA-256 digest in unpadded URL-safe Base64. That is PKCE's `S256`, the only method there is, so the service doesn't name it.
+2. The application signs the user in, unless they already are, and redirects the browser to `return_to` with a `code`. A service that needs to know which page the user was opening can add a `state` parameter in step 1, and it comes back here.
+3. The service's server exchanges the code for a token, with its secret and the verifier from the cookie. The code works once, for one minute:
+
+   ```bash
+   $ curl -X POST -H "Authorization: Bearer $REPORTS_SECRET" -H "Content-Type: application/json" \
+       -d '{ "code": "…", "code_verifier": "…" }' https://app.example.com/companion_services/reports/access_token
+   ```
+
+   ```json
+   {
+     "token": "…",
+     "expires_at": "2026-12-22T11:05:00.000Z",
+     "user": { "id": "01a10cc6-550d-7beb-b6e0-7c0d6a8d6f05", "name": "Jane Doe", "roles": ["member", "readonly"] }
+   }
+   ```
+
+`roles` holds the user's role and the [roles below it](#role-hierarchies), so a service that wants a member checks for `member` and admits an admin too. `name` is `null` for a user who has none, and the service is never given the email address.
+
+WARNING: Exchange the code on the service's server, and keep the token there. Neither the secret nor the token may reach the browser.
+
+#### Renewing the Token
+
+A token lasts one hour. Before it ends, the service sends it to the address that issued it and gets the same JSON, with a new token and the user's roles as they are now:
+
+```bash
+$ curl -X PATCH -H "Authorization: Bearer $REPORTS_SECRET" -H "Content-Type: application/json" \
+    -d '{ "token": "…" }' https://app.example.com/companion_services/reports/access_token
+```
+
+The old token works until its own hour ends. Renewing one doesn't count as using the application, so a report left open doesn't keep a user signed in.
+
+A token ends at once when the user signs out or is deactivated, and when they haven't used the application for two weeks. The service learns this from the 401 response to its next request. It then ends its own session and sends the browser to sign in again.
+
+A wrong secret, code or verifier gets the same 401 response, so a service that is refused every time has the wrong secret. The `access_token` address answers 100 requests a minute from one IP address, exchanges and renewals together, and then responds with 429.
+
+#### What the Token Opens
+
+The application's pages and its [JSON](auto_controller.md#auto-api) refuse the token, so it opens only what you write a controller for. The service sends the token to that controller as `Authorization: Bearer <token>`. The controller finds the user with `Session::AccessToken.find_by_token(token)&.user`, which is `nil` once the token has ended, and applies the [policies](#enforcing-a-policy-in-a-controller) for that user. Give such a controller no action that writes.
+
 ### User Dashboard
 
 By default, after sign-in, the user is taken to the dashboard page (via the `user_url` and the `root_url`) or the page they were trying to open. You can change this either in `after_authentication_url` in `app/controllers/concerns/authentication.rb` or by changing the redirect in the `UsersController` `show` action.

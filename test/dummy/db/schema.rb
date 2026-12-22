@@ -4,6 +4,8 @@ ActiveRecord::Schema[8.1].define do
     t.string :email_address, null: false
     t.string :password_digest, null: false
     t.string :role, null: false, default: "member"
+    t.string :first_name
+    t.string :last_name
     t.timestamps
   end
   add_index :users, :email_address, unique: true
@@ -14,6 +16,18 @@ ActiveRecord::Schema[8.1].define do
     t.string :user_agent
     t.timestamps
   end
+
+  create_table :session_access_tokens, force: true do |t|
+    t.references :session, null: false, foreign_key: { on_delete: :cascade }
+    t.string :companion_service_name, null: false
+    t.string :code_digest
+    t.string :code_challenge
+    t.string :token_digest
+    t.datetime :expires_at, null: false
+    t.timestamps
+  end
+  add_index :session_access_tokens, :code_digest, unique: true
+  add_index :session_access_tokens, :token_digest, unique: true
 
   create_table :user_access_tokens, force: true do |t|
     t.references :user, null: false

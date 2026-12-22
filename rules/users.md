@@ -44,6 +44,10 @@ User.find_by(email_address: params[:email_address])
 user.destroy # when the person has only left
 ```
 
+## Another server signs its users in as a companion service
+
+Give a reporting server, or any other server of the application's owner, its access with `bin/rails generate fusion_companion_service`. Never share the session cookie with it, which lets it do everything the user can, and never store a user's access token in it, which outlives the user's sign-out. (`users_and_access_control.md › Signing In to a Companion Service`)
+
 ## The signed-in user is `Current.user`
 
 Read the user from `Current.user`. Do not pass the user down through method arguments to reach a model, and do not read it from the session yourself. A job, a mailer or the console has no `Current.user`; there, read a restricted field through `viewed_by(user)`. (`users_and_access_control.md › Field Level Policy Checks`)
