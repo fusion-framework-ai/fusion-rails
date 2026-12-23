@@ -1,6 +1,6 @@
 # fusion-agent Changelog
 
-## Unreleased
+## 0.1.0 (2026-12-23)
 
 * fusion-agent comes from RubyGems, with `gem "fusion-agent"` in the Gemfile and no `github:` source.
 * A `find_` tool and `find_anything` search as the resource's index does. They match the columns of a record the index names in `includes:`, so an invoice is found by its client's name, where only the invoice's own columns were matched. They do not match a column a field policy withholds from the engager's user, where an agent could find a record by a value its user may not read.

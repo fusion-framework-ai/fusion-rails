@@ -66,9 +66,14 @@ class ReleaseTest < ActiveSupport::TestCase
   private
     def within_copy(version)
       Dir.mktmpdir do |root|
-        (Release::VERSION_FILES + Release::CHANGELOGS.values).each do |file|
+        Release::VERSION_FILES.each do |file|
           FileUtils.mkdir_p(File.dirname(File.join(root, file)))
           FileUtils.cp(File.join(ROOT, file), File.join(root, file))
+        end
+        # Its own changelogs: on the commit of a release, the repository's have no
+        # unreleased section to name.
+        Release::CHANGELOGS.each do |name, file|
+          File.write(File.join(root, file), "# #{name} Changelog\n\n## Unreleased\n\n* Search finds a quoted phrase.\n")
         end
         File.write(File.join(root, Release::VERSION_FILE), "#{version}\n")
         yield root
