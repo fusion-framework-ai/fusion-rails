@@ -6,6 +6,7 @@ module FusionRails
   # changes, and under `### Upgrading`, the steps an application takes to move to it.
   class Changelog
     UNRELEASED = "Unreleased"
+    NO_CHANGES = "* No changes."
 
     Section = Data.define(:version, :body) do
       def unreleased? = version == UNRELEASED
@@ -39,12 +40,23 @@ module FusionRails
       steps.reject { |section| section.upgrading.empty? }.map { |section| [ section.version, section.upgrading ] }
     end
 
-    # Names the unreleased changes as the release.
+    # Names the unreleased changes as the release. A gem with no change of its own
+    # is still released, because the two gems share one version, and says so.
     def release(version, date)
       text = File.read(path)
       raise ArgumentError, "#{path} has no ## #{UNRELEASED} section" unless text.match?(/^## #{UNRELEASED}$/)
 
-      File.write(path, text.sub(/^## #{UNRELEASED}$/, "## #{version} (#{date.iso8601})"))
+      heading = "## #{version} (#{date.iso8601})"
+      heading += "\n\n#{NO_CHANGES}" if sections.find(&:unreleased?).body.strip.empty?
+      File.write(path, text.sub(/^## #{UNRELEASED}$/, heading))
+    end
+
+    # The changes of one release, as its section lists them.
+    def notes(version)
+      section = sections.find { |candidate| candidate.version == version.to_s }
+      raise ArgumentError, "#{path} has no ## #{version} section" unless section
+
+      section.body.strip
     end
 
     # Opens the section for the changes after a release.

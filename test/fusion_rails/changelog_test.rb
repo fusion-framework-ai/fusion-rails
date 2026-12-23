@@ -72,11 +72,27 @@ class ChangelogTest < ActiveSupport::TestCase
     end
   end
 
+  test "a release with nothing unreleased says so" do
+    with_changelog(CHANGELOG.sub(/(?<=^## Unreleased\n).*?(?=^## 0\.3\.0)/m, "\n")) do |changelog|
+      changelog.release("0.4.0", Date.new(2026, 12, 15))
+
+      assert_match(/^## 0\.4\.0 \(2026-12-15\)\n\n\* No changes\.\n\n## 0\.3\.0 /, File.read(changelog.path))
+      assert_equal "* No changes.", changelog.notes("0.4.0")
+    end
+  end
+
+  test "the notes of a release are its section, without the heading" do
+    with_changelog do |changelog|
+      assert_equal "* A search for a quoted phrase no longer fails.", changelog.notes("0.2.1")
+      assert_raises(ArgumentError) { changelog.notes("0.9.0") }
+    end
+  end
+
   private
-    def with_changelog
+    def with_changelog(text = CHANGELOG)
       Dir.mktmpdir do |dir|
         path = File.join(dir, "CHANGELOG.md")
-        File.write(path, CHANGELOG)
+        File.write(path, text)
         yield FusionRails::Changelog.new(path)
       end
     end

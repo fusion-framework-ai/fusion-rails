@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-require "bundler/gem_tasks"
+require "bundler"
 require "rake/testtask"
 
 Rake::TestTask.new(:test) do |t|
@@ -182,32 +182,88 @@ namespace :auto_controller do
   end
 end
 
-# A release, in two commits: release:prepare names the version, and release:next
-# moves main on to the edge of the one after. Both gems move together.
+# Both gems, built from this checkout into pkg/ and installed on this machine, with
+# the `fusion` command. Bundler's own gem tasks are not loaded: they know one gem, and
+# their `rake release` would tag and push it from this machine.
+require_relative "tasks/release"
+
+desc "Build fusion-rails and fusion-agent into pkg/"
+task :build do
+  release = Release.new(__dir__)
+  mkdir_p "pkg"
+  Release::GEMS.each do |name, directory|
+    sh "gem build #{name}.gemspec --output #{File.join(__dir__, release.gem_file(name))}", chdir: directory
+  end
+end
+
+desc "Build both gems and install them on this machine"
+task install: :build do
+  release = Release.new(__dir__)
+  sh "gem install #{Release::GEMS.keys.map { |name| release.gem_file(name) }.join(' ')}"
+end
+
+# A release starts with an edit to FUSION_VERSION. release:prepare names that version
+# in both gems, release:draft tags it and drafts its GitHub release, and publishing
+# the draft starts .github/workflows/release.yml, which runs release:push. Then
+# release:next moves main on to the edge of the version after.
 namespace :release do
-  require_relative "tasks/release"
+  release = Release.new(__dir__)
 
-  ensure_clean = -> { abort "The working tree has uncommitted changes." unless `git status --porcelain`.strip.empty? }
-
-  desc "Set both gems to VERSION, date their changelogs, build them and commit: rake release:prepare[0.2.0]"
-  task :prepare, [ :version ] do |_, args|
-    version = args[:version] or abort "Give the version: rake release:prepare[0.2.0]"
-    ensure_clean.call
-
-    Release.new(__dir__).prepare(version)
-    mkdir_p "pkg"
-    sh "gem build fusion-rails.gemspec --output pkg/fusion-rails-#{version}.gem"
-    sh "gem build fusion-agent.gemspec --output ../pkg/fusion-agent-#{version}.gem", chdir: "fusion-agent"
-    sh "git commit --all --message 'Release #{version}'"
+  # FUSION_VERSION is the one change a release task starts from.
+  ensure_clean = lambda do
+    changes = `git status --porcelain`.lines.reject { |line| line.end_with?(" #{Release::VERSION_FILE}\n") }
+    abort "The working tree has uncommitted changes." if changes.any?
   end
 
-  desc "Set main to the edge of the next version, open the changelogs and commit: rake release:next[0.3.0]"
-  task :next, [ :version ] do |_, args|
-    version = args[:version] or abort "Give the next version: rake release:next[0.3.0]"
+  desc "Name FUSION_VERSION as the release in both gems, date their changelogs, build them and commit"
+  task :prepare do
     ensure_clean.call
+    release.prepare
+    Rake::Task[:build].invoke
+    sh "git commit --all --message 'Release #{release.version}'"
+  end
 
-    Release.new(__dir__).start(version)
-    sh "git commit --all --message 'Main is #{version}.alpha'"
+  desc "Tag the release, signed, and draft its GitHub release from the changelogs"
+  task :draft do
+    ensure_clean.call
+    abort "#{Release::VERSION_FILE} holds #{release.version}, a prerelease. Only a release is tagged." if release.version.prerelease?
+    abort "The gems are at #{release.versions.uniq.join(' and ')}, not #{release.version}. Run rake release:prepare." unless release.versions.uniq == [ release.version.to_s ]
+
+    branch = `git branch --show-current`.strip
+    abort "A release is tagged on main or a stable branch, not #{branch}." unless branch.match?(/\A(main|\d+-\d+-stable)\z/)
+    sh "git fetch origin #{branch} --tags"
+    abort "#{branch} is not at origin/#{branch}. Pull, or push, first." unless `git rev-parse HEAD` == `git rev-parse origin/#{branch}`
+    abort "#{release.tag} exists already." unless `git tag --list #{release.tag}`.strip.empty?
+
+    require "tempfile"
+    Tempfile.create([ "notes", ".md" ]) do |notes|
+      notes.write(release.notes)
+      notes.flush
+      sh "git tag --sign --message '#{release.tag} release' #{release.tag}"
+      sh "git push origin #{release.tag}"
+      sh "gh release create #{release.tag} --verify-tag --draft --title #{release.version} --notes-file #{notes.path}"
+    end
+  end
+
+  # Run by the release workflow, with a RubyGems key that lasts fifteen minutes. A gem
+  # RubyGems already holds at this version is passed over, so a run that pushed one gem
+  # and then failed can be run again.
+  desc "Build both gems and push them to RubyGems"
+  task push: :build do
+    require "net/http"
+    Release::GEMS.each_key do |name|
+      held = Net::HTTP.get_response(URI("https://rubygems.org/api/v2/rubygems/#{name}/versions/#{release.version}.json"))
+      next puts("RubyGems holds #{name} #{release.version} already.") if held.is_a?(Net::HTTPSuccess)
+
+      sh "gem push #{release.gem_file(name)}"
+    end
+  end
+
+  desc "Name FUSION_VERSION, the edge of the next release, in both gems, open their changelogs and commit"
+  task :next do
+    ensure_clean.call
+    release.start
+    sh "git commit --all --message 'Main is #{release.version}'"
   end
 end
 

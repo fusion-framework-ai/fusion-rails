@@ -1,0 +1,40 @@
+# Pushes fusion-rails and fusion-agent to RubyGems when a GitHub release is published.
+# `rake release:draft` makes the tag and the draft; publishing the draft starts this.
+#
+# RubyGems trusts this workflow by its file name and by the `release` environment, so
+# neither can be renamed without changing the trusted publishers on rubygems.org. The
+# environment holds the run until a maintainer approves it.
+name: Release
+
+on:
+  release:
+    types: [ published ]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Push the gems to RubyGems
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      # No bundle: the gems are built from the checkout as it is, and a vendor/bundle
+      # beside it would mark the build as coming from a changed tree.
+      - uses: ruby/setup-ruby@v1
+      - name: Check the tag is the version in FUSION_VERSION
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: test "$TAG" = "v$(cat FUSION_VERSION)"
+      # `owner` is the RubyGems account that takes ownership of a gem on its first
+      # push. Once both gems exist on RubyGems it does nothing and can go.
+      - uses: rubygems/configure-rubygems-credentials@v2.2.0
+        with:
+          owner: "72306"
+      - run: rake release:push
+      - name: Wait for RubyGems to list both gems
+        run: gem exec rubygems-await pkg/*.gem

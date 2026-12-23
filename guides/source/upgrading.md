@@ -60,4 +60,6 @@ git "https://github.com/fusion-framework-ai/fusion-rails.git", branch: "main" do
 end
 ```
 
+To create a new application on edge, run `fusion new my_app --main`.
+
 Every commit on `main` has the same version, so on edge `fusion:update` prints every upgrading step not yet released, including any the application has applied already.

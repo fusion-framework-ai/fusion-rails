@@ -4,20 +4,15 @@ The Fusion platform for Rails, as one gem.
 
 ## Getting started
 
-You need Ruby 4.0 or newer, a running PostgreSQL, and a GitHub account that can
-read `fusion-framework-ai/fusion-rails`.
+You need Ruby 4.0 or newer and a running PostgreSQL.
 
-**1. Install the CLI** from a checkout:
+**1. Install the gem:**
 
 ```
-git clone https://github.com/fusion-framework-ai/fusion-rails.git
-cd fusion-rails
-bundle install
-bundle exec rake install
+gem install fusion-rails
 ```
 
-`fusion -v` names the commit it was built from. To update, pull and run
-`bundle exec rake install` again.
+This also installs Rails, unless Rails 8.1 or newer is already installed.
 
 **2. Create the app:**
 
@@ -25,7 +20,7 @@ bundle exec rake install
 fusion new myapp
 ```
 
-The app's Gemfile takes fusion-rails from the same GitHub repository.
+The app's Gemfile takes fusion-rails and fusion-agent from RubyGems, at the version you installed. To take both from `main` on GitHub instead, run `fusion new myapp --main`.
 
 That produces a complete Rails 8.1+ application: PostgreSQL, Tailwind, authentication,
 the Solid trio, and every Fusion capability installed and migrated — plus Fusion's
@@ -35,7 +30,7 @@ An existing app adopts the platform with one line and one generator:
 
 ```ruby
 # Gemfile
-gem "fusion-rails", github: "fusion-framework-ai/fusion-rails", branch: "main"
+gem "fusion-rails"
 ```
 
 ```
@@ -100,6 +95,7 @@ bundle exec rake test            # the Rails-free suite
 bundle exec rake test:requests   # the request suite, in test/dummy
 bundle exec rake test:app        # an application generated from the template, and its tests
 bundle exec rake test:agent      # fusion-agent's suite, on its own Gemfile
+bundle exec rake install         # build both gems and install them, with the fusion command
 FUSION_RAILS_PATH=$(pwd) exe/fusion new smoke_app   # generate an app against this checkout
 ```
 

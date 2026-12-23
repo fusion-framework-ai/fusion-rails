@@ -46,13 +46,12 @@ runtime, absent from its tree. The host's tree holds only its own personas
 
 ## Install
 
-Both gems come from the same GitHub repository, at the same revision:
+fusion-agent requires fusion-rails at its own version, so add both:
 
 ```ruby
 # Gemfile
-fusion_source = { github: "fusion-framework-ai/fusion-rails", branch: "main" }
-gem "fusion-rails", **fusion_source
-gem "fusion-agent", **fusion_source
+gem "fusion-rails"
+gem "fusion-agent"
 ```
 
 ```

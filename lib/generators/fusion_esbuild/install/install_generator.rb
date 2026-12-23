@@ -21,7 +21,9 @@ module FusionEsbuild
       return if File.read(File.join(destination_root, "Gemfile")).include?("jsbundling-rails")
 
       gem "jsbundling-rails"
-      run "bundle install --quiet"
+      # The generator runs inside the bundle as it was, which has no jsbundling-rails,
+      # and a command it starts would load that bundle first and stop there.
+      Bundler.with_unbundled_env { run "bundle install --quiet" }
     end
 
     # The bundle resolves ./controllers as a file; the import map resolved "controllers"

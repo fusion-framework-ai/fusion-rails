@@ -47,8 +47,10 @@ module FusionSystemTests
       gem "webmock", group: :test unless File.read(gemfile).match?(/^\s*gem ["']webmock["']/)
     end
 
+    # The generator runs inside the bundle as it was, which has no driver gem, and a
+    # command it starts would load that bundle first and stop there.
     def install_the_driver_gem
-      run "bundle install" unless options[:skip_bundle]
+      Bundler.with_unbundled_env { run "bundle install" } unless options[:skip_bundle]
     end
 
     # One line, because the configuration itself is the gem's. It used to be pasted in
