@@ -24,20 +24,27 @@ gem "dotenv-rails", groups: %i[development test]
 # half is the AI that pulls its levers.
 # `fusion new APP_NAME --skip-agent` leaves it out.
 # fusion-rails' railtie sets uuid primary keys as the generator default, which
-# every migration below relies on. FUSION_RAILS_PATH points the app at a local
+# every migration below relies on.
+#
+# Both gems come from RubyGems, at the version of the gem this template is in, as
+# `rails new` writes the installed Rails. `fusion new APP_NAME --main` takes them
+# from main on GitHub instead, and FUSION_RAILS_PATH points the app at a local
 # checkout when the gem itself is being developed.
 agent = ENV["FUSION_SKIP_AGENT"].blank?
 if ENV["FUSION_RAILS_PATH"]
   gem "fusion-rails", path: ENV["FUSION_RAILS_PATH"]
   gem "fusion-agent", path: ENV["FUSION_RAILS_PATH"] if agent
-else
-  # From GitHub until the gems are published. In a Rails template `git` is the Thor
-  # action (runs git commands), not the Gemfile DSL, so the source is attached
-  # per-gem. The explicit branch keeps `bundle config local.fusion-rails` usable for
-  # gem development.
+elsif ENV["FUSION_MAIN"].present?
+  # In a Rails template `git` is the Thor action (runs git commands), not the Gemfile
+  # DSL, so the source is attached per-gem. The explicit branch keeps
+  # `bundle config local.fusion-rails` usable for gem development.
   fusion_source = { github: "fusion-framework-ai/fusion-rails", branch: "main" }
   gem "fusion-rails", **fusion_source
   gem "fusion-agent", **fusion_source if agent
+else
+  require File.expand_path("../fusion_rails/version", __dir__)
+  gem "fusion-rails", "~> #{FusionRails::VERSION}"
+  gem "fusion-agent", "~> #{FusionRails::VERSION}" if agent
 end
 
 
@@ -187,22 +194,6 @@ after_bundle do
 
   gsub_file "Procfile.dev", /^worker:.*\n/, "" if File.exist?("Procfile.dev")
   gsub_file "Procfile", /^worker:.*\n/, "" if File.exist?("Procfile")
-
-  # Step 6a: CI reads fusion-rails from a private GitHub repository, so bundle install
-  # needs a token there. rails new writes the workflow knowing nothing of it, so the
-  # one line that connects them goes in here, or the first build fails at bundle
-  # install. The env var name is Bundler's, derived from the host.
-  if File.exist?(".github/workflows/ci.yml")
-    inject_into_file ".github/workflows/ci.yml", before: "jobs:\n" do
-      <<~YAML
-        # fusion-rails comes from a private GitHub repository. Set the secret once with:
-        #   gh secret set FUSION_GITHUB_TOKEN --body "x-access-token:<a token that can read it>"
-        env:
-          BUNDLE_GITHUB__COM: ${{ secrets.FUSION_GITHUB_TOKEN }}
-
-      YAML
-    end
-  end
 
   # Step 6: env files
   inject_into_file ".gitignore", "!/.env.example\n", after: "/.env*\n"

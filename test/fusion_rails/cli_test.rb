@@ -4,9 +4,10 @@ require "fusion_rails/cli"
 class CLITest < ActiveSupport::TestCase
   # Records the command `rails new` would run, instead of running it.
   class RecordingCLI < FusionRails::CLI
-    attr_reader :command
+    attr_reader :command, :commands
 
     def system(*command, **)
+      (@commands ||= []) << command
       @command = command
       true
     end
@@ -33,4 +34,31 @@ class CLITest < ActiveSupport::TestCase
 
     assert_equal({ "FUSION_SKIP_CLAUDE_RULES" => "1" }, cli.command.first)
   end
+
+  test "--main tells the template to take both gems from main on GitHub" do
+    cli = RecordingCLI.new("my_app", main: true)
+    cli.send(:generate_new_rails_app)
+
+    assert_equal({ "FUSION_MAIN" => "1" }, cli.command.first)
+  end
+
+  test "only --main checks that GitHub can be reached" do
+    without_checkout_path do
+      released = RecordingCLI.new("my_app")
+      released.send(:verify_repository_access!)
+      assert_nil released.commands
+
+      main = RecordingCLI.new("my_app", main: true)
+      main.send(:verify_repository_access!)
+      assert_equal [ "git", "ls-remote", "--heads", FusionRails::CLI::REPOSITORY ], main.command
+    end
+  end
+
+  private
+    def without_checkout_path
+      path = ENV.delete("FUSION_RAILS_PATH")
+      yield
+    ensure
+      ENV["FUSION_RAILS_PATH"] = path if path
+    end
 end

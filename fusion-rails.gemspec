@@ -1,12 +1,15 @@
 require_relative "lib/fusion_rails/version"
 
+version = File.read(File.expand_path("FUSION_VERSION", __dir__)).strip
+repository = "https://github.com/fusion-framework-ai/fusion-rails"
+
 Gem::Specification.new do |spec|
   spec.name = "fusion-rails"
-  spec.version = FusionRails::VERSION
+  spec.version = version
   spec.required_ruby_version = FusionRails::MINIMUM_RUBY_VERSION
   spec.authors = ["Craig Davidson"]
-  spec.email = ["craigmdavidson@gmail.com"]
-  spec.homepage = "https://github.com/fusion-framework-ai/fusion-rails"
+  spec.email = ["craig@fusionframework.ai"]
+  spec.homepage = "https://fusionrails.org"
   spec.summary = "The Fusion Rails platform: one gem, one new-app command."
   spec.description = <<~DESC
     fusion-rails is the consolidated Fusion platform for Rails 8.1+ applications:
@@ -19,8 +22,13 @@ Gem::Specification.new do |spec|
 
   spec.license = "MIT"
 
-  spec.metadata["homepage_uri"]    = spec.homepage
-  spec.metadata["source_code_uri"] = spec.homepage
+  spec.metadata = {
+    "bug_tracker_uri"       => "#{repository}/issues",
+    "changelog_uri"         => "#{repository}/blob/v#{version}/CHANGELOG.md",
+    "documentation_uri"     => "https://guides.fusionrails.org/v#{version.split('.').first(2).join('.')}/",
+    "source_code_uri"       => "#{repository}/tree/v#{version}",
+    "rubygems_mfa_required" => "true"
+  }
 
   # Every commit on main between two releases carries the same .alpha version, so
   # the build is stamped with its commit, which `fusion -v` reports. A build from a
@@ -34,7 +42,7 @@ Gem::Specification.new do |spec|
   spec.files = IO.popen(%w[git ls-files -z], chdir: __dir__, err: IO::NULL) do |ls|
     ls.readlines("\x0", chomp: true).reject do |f|
       (f == gemspec) ||
-        f.start_with?(*%w[.git .github .claude .ruby-lsp Gemfile.lock test/ tasks/ fusion-agent/]) ||
+        f.start_with?(*%w[.git .github .claude .ruby-lsp Gemfile.lock RELEASING.md test/ tasks/ fusion-agent/]) ||
         (f.start_with?("guides/") && !f.match?(%r{\Aguides/(README\.md|source/[^/]+\.(md|yaml))\z}))
     end
   end
