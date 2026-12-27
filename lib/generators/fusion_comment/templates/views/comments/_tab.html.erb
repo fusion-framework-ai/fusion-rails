@@ -12,6 +12,6 @@
     <%= render "comments/form", parent: parent %>
   <% end %>
 <% else %>
-  <div class="peer divide-y divide-base-200"><%= render partial: "comments/comment", collection: parent.public_send(association.name) %></div>
+  <div class="peer divide-y divide-base-200"><%= render partial: "comments/comment", collection: association_records_for(parent, association) %></div>
   <p class="hidden peer-empty:block py-6 text-center text-base-content/50 italic">No comments yet.</p>
 <% end %>

@@ -40,6 +40,30 @@ class AutoController
       end
     end
 
+    # The records of a parent's collection the user may see, which its tab lists.
+    def self.visible_children(parent, association, user = Current.user)
+      visible(parent.public_send(association.name), association.klass, user)
+    end
+
+    # How many those are, which its tab counts. A counter cache on the parent holds
+    # them all, so it answers only for a user who may see them all.
+    def self.visible_children_count(parent, association, user = Current.user)
+      counter = "#{association.name}_count"
+      return parent.public_send(counter) if parent.class.column_names.include?(counter) && sees_all?(association.klass, user)
+
+      # An association that groups counts each group: one for each of its rows.
+      size = visible_children(parent, association, user).size
+      size.is_a?(Hash) ? size.size : size
+    end
+
+    def self.sees_all?(model, user)
+      return false unless policy_defined?(model)
+
+      permitted = permitted_records(model, user)
+      !permitted.null_relation? && unconditional?(permitted)
+    end
+    private_class_method :sees_all?
+
     # The records the policy shows the user, as a set: its order and its columns say
     # nothing of which records those are, and PostgreSQL refuses a subquery that orders
     # distinct ids by another column. With a limit, the order chooses the records. The

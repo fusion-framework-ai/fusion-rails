@@ -84,13 +84,13 @@ module AutoHelper
     viewable_has_many_associations.any? || key_info_provided? || field_groups_provided?
   end
 
+  # The records a tab lists, and how many: those the child's own policy shows the user.
+  def association_records_for(resource, association)
+    AutoController::Authorizable.visible_children(resource, association)
+  end
+
   def association_count_for(resource, association)
-    counter_col = "#{association.name}_count"
-    if resource.class.column_names.include?(counter_col)
-      resource.public_send(counter_col)
-    else
-      resource.public_send(association.name).size
-    end
+    AutoController::Authorizable.visible_children_count(resource, association)
   end
 
   # --- fusion-policy authorization (soft) -----------------------------------

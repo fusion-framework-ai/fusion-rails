@@ -22,9 +22,9 @@
   <% else %>
     <% collection_partial = collection_partial_for(association) %>
     <% if lookup_context.exists?(collection_partial, [], true) %>
-      <%= render partial: collection_partial, collection: resource.public_send(association.name) %>
+      <%= render partial: collection_partial, collection: association_records_for(resource, association) %>
     <% else %>
-      <%= render "collection", model: association.klass, records: resource.public_send(association.name), attribute_names: child_attribute_names_for(association), parent: resource %>
+      <%= render "collection", model: association.klass, records: association_records_for(resource, association), attribute_names: child_attribute_names_for(association), parent: resource %>
     <% end %>
   <% end %>
 <% end %>

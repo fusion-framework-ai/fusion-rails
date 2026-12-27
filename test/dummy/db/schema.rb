@@ -27,6 +27,7 @@ ActiveRecord::Schema[8.1].define do
   create_table :organizations, force: true do |t|
     t.string :name, null: false
     t.string :postal_code
+    t.integer :loans_count, null: false, default: 0
     t.timestamps
   end
 
@@ -71,6 +72,13 @@ ActiveRecord::Schema[8.1].define do
     t.references :organization, null: false
     t.string :name, null: false
     t.string :status, null: false, default: "draft"
+    t.timestamps
+  end
+
+  create_table :loans, force: true do |t|
+    t.references :organization, null: false
+    t.references :owner, null: false
+    t.string :name, null: false
     t.timestamps
   end
 

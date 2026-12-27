@@ -113,7 +113,7 @@ Every test has these, from `require "fusion_rails/testing"` and `require "fusion
 | `assert_response_success with_title:, and_link:, to:` | A successful response headed by the title; an index's heading matches on the title alone, without its count. With `and_link:` and `to:`, the page has that link. Each frame that loads after the page, such as a tab's rows, loads too. |
 | `assert_table_row text, with:` | A row of the index whose first cell is the text, with the other cells in `with:`, in order. |
 | `assert_no_table_row text` | No row whose first cell is the text. |
-| `assert_child_tab label, count:` | A tab on a record's page, with the count of records it holds. |
+| `assert_child_tab label, count:` | A tab on a record's page, with the count of records in it that the signed-in user may see. |
 | `assert_link text, to:` | A link to the path, anywhere on the page. |
 | `assert_no_link text, to:` | No link to the path. |
 | `assert_sidebar_link text, to:` | A link to the path in the sidebar. |

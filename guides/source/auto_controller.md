@@ -111,7 +111,7 @@ The buttons at the right of the search bar switch the index between the table an
 
 ### The Default Show Page
 
-The show page lists the record's attributes in a panel. Below it, the collapsed System Information panel holds the id and the timestamps. Below that is a tab for each `has_many` association the user may [view](#authorization-with-a-policy). The Changes tab comes from [Change Tracking](active_record_extensions.md#change-tracking), and the Comments tab from [Comments](active_record_extensions.md#comments).
+The show page lists the record's attributes in a panel. Below it, the collapsed System Information panel holds the id and the timestamps. Below that is a tab for each `has_many` association the user may [view](#authorization-with-a-policy). A tab lists and counts the records the child's policy shows the user. The Changes tab comes from [Change Tracking](active_record_extensions.md#change-tracking), and the Comments tab from [Comments](active_record_extensions.md#comments).
 
 ![The show page of invoice INV-1041: its attributes in a panel, the collapsed System Information panel, and a tab for each association, with Changes open on the invoice's history: issued by jack@example.com, approved by priya@example.com](../assets/images/auto_show.png)
 
@@ -371,13 +371,15 @@ A parent's `has_many` tab renders the same partial, so the records look the same
 
 ### Replacing a Tab
 
-To draw a model's tab on its parents' show pages yourself, add a `_tab` partial to the model's folder. It replaces the tab's heading, its New button and its list, and has the parent record as `parent`:
+To draw a model's tab on its parents' show pages yourself, add a `_tab` partial to the model's folder. It replaces the tab's heading, its New button and its list, and has the parent record as `parent` and the `has_many` as `association`:
 
 ```erb
 <%# app/views/line_items/_tab.html.erb %>
 <h3 class="font-bold text-lg mb-3">Line items</h3>
-<%= render parent.line_items %>
+<%= render association_records_for(parent, association) %>
 ```
+
+`association_records_for` returns the line items the policy shows the user. `parent.line_items` returns them all.
 
 The comment generator uses one to show a record's comments as a conversation.
 
@@ -942,7 +944,8 @@ A `show` response has an `ETag` header. When a client sends that value back in `
 * the record;
 * a record it references;
 * the user;
-* the records in one of its collections.
+* the number of records in one of its collections;
+* on the page, the records a tab lists itself, for a child with no nested controller.
 
 WARNING: The `ETag` does not change when the template changes. After an edit to `_invoice.json.jbuilder`, a client with an old `ETag` gets a 304 response until the record changes.
 

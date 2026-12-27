@@ -75,6 +75,54 @@ class Fusion::Agent::RecordToolsTest < ActiveSupport::TestCase
     assert_empty Workspace::Vault.new(reader_role: :reader).find_anything(query: "zaphod")
   end
 
+  FusionPolicy.define_check :vault_filed, ruby: ->(user) { name.start_with?("Filed") }, sql: ->(user) { where("people.name LIKE 'Filed%'") }
+
+  # A record whose children each have a policy of their own, or none.
+  class Workspace::Vault::Shelf < ApplicationRecord
+    self.table_name = "users"
+    policy visible_to: :vault_reader
+
+    class Paper < ApplicationRecord
+      self.table_name = "people"
+      policy visible_to: [ :vault_filed, :vault_manager ]
+    end
+
+    class Key < ApplicationRecord
+      self.table_name = "people"
+      policy visible_to: :vault_manager
+    end
+
+    class Stray < ApplicationRecord
+      self.table_name = "people"
+    end
+
+    has_many :papers, class_name: "Workspace::Vault::Shelf::Paper", foreign_key: :user_id
+    has_many :keys, class_name: "Workspace::Vault::Shelf::Key", foreign_key: :user_id
+    has_many :strays, class_name: "Workspace::Vault::Shelf::Stray", foreign_key: :user_id
+
+    def name = email_address
+  end
+
+  class Workspace::Vault
+    provides_agent_tool_crud_access_to :shelves, scope: -> { Shelf.all }, class_name: "Workspace::Vault::Shelf", only: %i[ index show ]
+  end
+
+  test "a show tool lists and counts the children their own policy shows the engager's user" do
+    shelf = Workspace::Vault::Shelf.create!(email_address: "shelf@apple.example")
+    shelf.papers.create!(name: "Filed deed")
+    shelf.papers.create!(name: "Loose will")
+
+    related = Workspace::Vault.new(reader_role: :reader).show_shelf(id: shelf.id)[:related]
+    assert_equal [ :papers ], related.keys
+    assert_equal 1, related[:papers][:count]
+    assert_equal 1, related[:papers][:records].size
+    assert_match "Filed deed", related[:papers][:records].first
+
+    related = Workspace::Vault.new(reader_role: :manager).show_shelf(id: shelf.id)[:related]
+    assert_equal [ :papers, :keys ], related.keys
+    assert_equal 2, related[:papers][:count]
+  end
+
   test "the proposal tools need a conversation" do
     error = assert_raises(ArgumentError) do
       Class.new(ApplicationRecord) do

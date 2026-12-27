@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+* A record's tab lists and counts only the records the child's policy shows the user. Before, the tab of a child with no nested controller listed every record of the parent, and the count beside any tab was of every record, whether or not the user could open them. `association_count_for` counts the same records, so it is 0 for a child with no policy, and with no user. A counter cache, such as `line_items_count`, is read only for a user who may see every record of the child; for anyone else the tab counts the records it lists. The column itself is an attribute of the parent, still shown on its page and in its JSON: withhold it with a field policy where the number should not be known. An application's own copy of `_child_tab.html.erb`, of `comments/_tab.html.erb`, or any `_tab` partial of its own, must take `association_records_for(parent, association)` where it reads `parent.public_send(association.name)`.
+* The `ETag` of a record's page covers the records a tab draws with the page. Before, it held only their number, so a page that listed other records, or a renamed one, was confirmed as current.
 * An index keeps to its parent and to its controller's `scope:` whatever the model's policy filters by. Before, a policy that filtered by a column the page filters by too replaced the page's own condition. Where a user could see the people of two organizations, `/organizations/1/people` listed both organizations' people, on the page and in its JSON, and a controller with `scope: -> { Contract.signed }` listed drafts too. The search, the typeahead and a form's choices read the same way, so each keeps to its own conditions. A policy now only decides which records are shown: an `order` in its `sql:` no longer orders the index, so put it in the controller's `scope:`, and a `limit` there is kept, where the page's own replaced it. A policy whose `sql:` returns another model's records raises `FusionPolicy::Error`.
 * `fusion new` writes a Gemfile that takes fusion-rails and fusion-agent from RubyGems, at the version of the installed gem, as in `gem "fusion-rails", "~> 0.1.0"`. Before, every new application took both from `main` on GitHub. `fusion new my_app --main` still does.
 * `fusion new` adds no `FUSION_GITHUB_TOKEN` to the new application's CI workflow. The repository is public, so `bundle install` needs no token there.
@@ -60,6 +62,7 @@
 
 ### Upgrading
 
+* If the application has comments, open `app/views/comments/_tab.html.erb` and replace `parent.public_send(association.name)` with `association_records_for(parent, association)`. Do the same in any `_tab` partial of your own, and in your copy of `_child_tab.html.erb`, where the parent is `resource`. Until then, that tab lists records the user may not see.
 * Look for an `order` in the `sql:` of your policies. It no longer orders the index. Move it to the controller's `scope:`, or to the model.
 The templates named below are in the fusion-rails gem, under `$(bundle show fusion-rails)/lib/generators/`. Where the application has changed its own copy of a file, merge the gem's changes into it by hand.
 

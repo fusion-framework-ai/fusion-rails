@@ -129,11 +129,11 @@ class AutoController < ApplicationController
     # The record and the records it names: a renamed parent changes the page and
     # the body, though not the record's own timestamp. The viewer too: a field
     # policy makes the page theirs, so another viewer's tag must not validate it.
-    # And the size of each collection, which the tabs count: a child added or
-    # removed does not touch the record.
+    # And what the tabs show of each collection: a child added, removed or changed
+    # does not touch the record.
     if perform_caching || api_request?
       records = [ resource, *Auto::Representation.new(resource, controller: self.class).references.values.compact, Current.user ]
-      fresh_when etag: [ records, collection_sizes ], last_modified: records.compact.filter_map { it.try(:updated_at) }.max
+      fresh_when etag: [ records, collection_versions ], last_modified: records.compact.filter_map { it.try(:updated_at) }.max
     end
   end
 
@@ -247,9 +247,16 @@ class AutoController < ApplicationController
 
   private
 
-  def collection_sizes
-    Auto::ModelIntrospection.collections_on(model, ignoring: self.class.ignore_has_many.map(&:to_sym))
-      .map { |association| resource.public_send(association.name).size }
+  # What the page shows of each collection: how many records it holds, which a partial
+  # of the application's own may count, how many of them the user may see, which its
+  # tab counts, and those records themselves, where the tab draws them with the page.
+  def collection_versions
+    Auto::ModelIntrospection.collections_on(model, ignoring: self.class.ignore_has_many.map(&:to_sym)).map do |association|
+      drawn = !api_request? && helpers.nested_index_path_for(resource, association).nil?
+
+      [ resource.public_send(association.name).size, Authorizable.visible_children_count(resource, association),
+        (Authorizable.visible_children(resource, association).to_a if drawn) ]
+    end
   end
 
   def pagination

@@ -168,16 +168,18 @@ module Fusion::Agent::Engagable::RecordTools
     end
 
     # The show page's tabs, as data: each has_many the resource's controller doesn't
-    # ignore, as references capped at the first ten with the true count alongside —
-    # enough to answer relationship questions without flooding the context.
+    # ignore and the engager's user may view, as references capped at the first ten,
+    # with the count of all that user may see alongside — enough to answer
+    # relationship questions without flooding the context.
     AGENT_TOOL_CHILDREN_LIMIT = 10
 
     def agent_tool_record_children(record)
       controller = AutoController.controller_for_model(record.class)
       ignored = controller ? controller.ignore_has_many.map(&:to_sym) : []
       children = Auto::ModelIntrospection.collections_on(record.class, ignoring: ignored)
+        .select { |reflection| AutoController::Authorizable.policy_defined?(reflection.klass) && reflection.klass.viewable_by?(user) }
         .index_with do |reflection|
-          related = record.public_send(reflection.name)
+          related = AutoController::Authorizable.visible_children(record, reflection, user)
           { count: related.count,
             records: related.first(AGENT_TOOL_CHILDREN_LIMIT).map { |child| agent_tool_record_display(child) } }
         end.transform_keys(&:name)
