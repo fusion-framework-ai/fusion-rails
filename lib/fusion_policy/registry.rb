@@ -14,13 +14,27 @@ module FusionPolicy
     visible: :visible_to, editable: :editable_by, destroyable: :destroyable_by
   }.freeze
 
+  # How a request for a record the user may not see is answered.
+  HIDDEN_RECORDS = %i[forbidden not_found].freeze
+
   @checks = {}
   @owner_method = :owner
+  @hidden_records = :forbidden
 
   class << self
     # The association/attribute the :owner atom resolves against (default :owner).
     attr_accessor :owner_method
-    attr_reader :checks
+    attr_reader :checks, :hidden_records
+
+    # :forbidden (the default) says the user may not see the record. :not_found answers
+    # as for a record that does not exist, so the answer does not say that it does.
+    def hidden_records=(answer)
+      unless HIDDEN_RECORDS.include?(answer)
+        raise ArgumentError, "FusionPolicy.hidden_records is one of #{HIDDEN_RECORDS.map(&:inspect).join(', ')}, not #{answer.inspect}"
+      end
+
+      @hidden_records = answer
+    end
 
     # Register an app-defined role atom. With no user, as outside a request, a check
     # fails without being asked, unless it is declared `anonymous: true`.
@@ -54,6 +68,33 @@ module FusionPolicy
       rule = record.class.respond_to?(:fusion_policy_rule) ? record.class.fusion_policy_rule(verb) : nil
       Result.new(authorized: authorized, record: record, action: action, verb: verb, rule: rule)
     end
+
+    # The error a refused check raises. Only a saved record can be hidden: an index
+    # and a new record name none, so refusing them gives nothing away. The error for a
+    # hidden one reads as Rails' own does for an id from the request, which is a string.
+    def refusal(result, user)
+      record = saved_record(result.record) if hidden_records == :not_found
+      return NotAuthorized.new(result) if record.nil? || visible?(record, user)
+
+      model = record.class.respond_to?(:base_class) ? record.class.base_class : record.class
+      key = model.respond_to?(:primary_key) ? model.primary_key : 'id'
+      id = record.id.to_s
+      ActiveRecord::RecordNotFound.new("Couldn't find #{model.name} with '#{key}'=#{id.inspect}", model.name, key, id)
+    end
+
+    # The record as the database holds it. A refused update holds the values submitted,
+    # which must not decide whether the user may see the record.
+    def saved_record(record)
+      return unless record.respond_to?(:persisted?) && record.persisted?
+
+      record = record.to_model if record.respond_to?(:to_model)
+      record.class.respond_to?(:unscoped) ? record.class.unscoped.find(record.id_in_database) : record
+    end
+
+    def visible?(record, user)
+      record.respond_to?(:visible_to?) && record.visible_to?(user)
+    end
+    private :saved_record, :visible?
 
     # Ruby side of a rule: any-of over the atoms, or the escape-hatch lambda.
     def evaluate_rule(record, rule, user)

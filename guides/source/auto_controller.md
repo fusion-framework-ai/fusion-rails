@@ -910,7 +910,7 @@ A client follows the `Link` header until a response has none.
 * `400`: for a body that is not JSON, or a value under the model's key that is not an object.
 * `401`: for no token, an unknown or revoked token, or a Read token on a write.
 * `403`: the model's policy does not let the user see or change the collection or the record. The body is `{ "error": "You don't have permission to do that." }`.
-* `404`: for no record with that `id` in the controller's [scope](#scoping-the-records-to-a-user-or-an-account).
+* `404`: for no record with that `id` in the controller's [scope](#scoping-the-records-to-a-user-or-an-account). An application can have [a record the user may not see](users_and_access_control.md#hiding-that-a-record-exists) answer this too.
 * `406`: for a model without `api:`, or the `new` or `edit` action.
 * `422`: the record did not save, and the body holds its errors, or a session request had no authenticity token.
 

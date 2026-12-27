@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* An application can answer 404 for a record the user may not see, as for an `id` that no record has, with `FusionPolicy.hidden_records = :not_found` in an initializer. It covers every action on the record, the pages nested under it, its JSON, and `authorize!` in the application's own controllers. The default is still 403, which tells the user that the record exists.
 * `fusion new` writes a Gemfile that takes fusion-rails and fusion-agent from RubyGems, at the version of the installed gem, as in `gem "fusion-rails", "~> 0.1.0"`. Before, every new application took both from `main` on GitHub. `fusion new my_app --main` still does.
 * `fusion new` adds no `FUSION_GITHUB_TOKEN` to the new application's CI workflow. The repository is public, so `bundle install` needs no token there.
 * `fusion new` works on a machine that has never installed the `capybara-playwright-driver` gem. Before, it stopped at "Could not find gem 'capybara-playwright-driver'". `bin/rails generate fusion_esbuild:install` had the same fault with `jsbundling-rails`.

@@ -330,6 +330,24 @@ In development and test, Fusion raises `FusionPolicy::MissingAuthorization` if a
 
 In your own code, a policy is only applied when you call it. `Post.all` returns every post, so use `Post.for_user(user)` to load only the posts that the user can see.
 
+### Hiding That a Record Exists
+
+A request for a record the user may not see answers 403 Forbidden, which tells them that the record exists. To answer 404 Not Found instead, as for an `id` that no record has, set this in an initializer:
+
+```ruby
+# config/initializers/fusion_policy.rb
+FusionPolicy.hidden_records = :not_found
+```
+
+It applies to every action on the record, to the pages nested under it, to its JSON, and to `authorize!` in your own controllers. A user who may see a record and not change it still gets 403, with the reason. So does a user who may see no record of the model at all, on its index.
+
+For a hidden record, `authorize!` raises `ActiveRecord::RecordNotFound` in place of `FusionPolicy::NotAuthorized`. Code of yours that rescues `NotAuthorized`, to log refusals for example, does not see it. If you rescue `RecordNotFound` yourself, answer in your own words: Rails' message for a missing record can name the query that looked for it, which the message for a hidden one does not.
+
+Two answers still tell a hidden record from a missing one:
+
+- A form that takes the key of another record, such as `review[product_id]`, says that the product must exist when there is none, and says nothing for one the user may not see.
+- A conversation with an agent answers 403 to a user who may see its engager and not the conversation.
+
 ### Creating Derived Policy Roles
 
 A derived role is worked out from the user and the record, not stored on the user. Define it with `FusionPolicy.define_check` and two lambdas, each given the user. The `ruby:` lambda runs on one record, so it can read the record's attributes. The `sql:` lambda runs on the model class and returns the records that pass:

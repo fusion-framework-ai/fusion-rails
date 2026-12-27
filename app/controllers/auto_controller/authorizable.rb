@@ -55,11 +55,11 @@ class AutoController
 
     def authorize_record!(record, action)
       unless Authorizable.policy_defined?(record.class)
-        raise FusionPolicy::NotAuthorized, refusal(record, action, FusionPolicy.verb_for(action))
+        raise FusionPolicy.refusal(refusal(record, action, FusionPolicy.verb_for(action)), Current.user)
       end
 
       result = FusionPolicy.check(Current.user, record, action)
-      raise FusionPolicy::NotAuthorized, result unless result.authorized?
+      raise FusionPolicy.refusal(result, Current.user) unless result.authorized?
     end
 
     def refusal(record, action, verb)

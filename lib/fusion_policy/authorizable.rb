@@ -27,7 +27,7 @@ module FusionPolicy
     def authorize!(record, action: action_name, user: Current.user)
       @_fusion_authorized = true
       result = FusionPolicy.check(user, record, action)
-      raise FusionPolicy::NotAuthorized, result unless result.authorized?
+      raise FusionPolicy.refusal(result, user) unless result.authorized?
 
       result
     end
