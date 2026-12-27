@@ -67,6 +67,13 @@ ActiveRecord::Schema[8.1].define do
     t.timestamps
   end
 
+  create_table :contracts, force: true do |t|
+    t.references :organization, null: false
+    t.string :name, null: false
+    t.string :status, null: false, default: "draft"
+    t.timestamps
+  end
+
   create_table :secrets, force: true do |t|
     t.string :name, null: false
     t.timestamps

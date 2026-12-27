@@ -367,7 +367,11 @@ A query runs the `sql:` lambda:
 Project.for_user(user)      # a teammate: the projects WHERE team_id = the user's team
 ```
 
-An auto controller uses both: its index loads `Project.for_user(user)`, and each page checks its record with `visible_to?` or `editable_by?`.
+An auto controller uses both: its index loads the records of `Project.for_user(user)`, and each page checks its record with `visible_to?` or `editable_by?`.
+
+The `sql:` lambda only decides which records are shown. The index keeps its own conditions, such as the parent in its URL and its `scope:`, and its own order, so an `order` in the lambda has no effect there. The lambda must return records of the model itself: one that returns another model's raises `FusionPolicy::Error`. For a model without a single primary key column, such as a database view, it may hold conditions but no join.
+
+If the model has a `default_scope`, the lambda starts from it. A controller whose `scope:` lifts it, to list archived records for example, shows nothing until the lambda lifts it too, with `unscoped`.
 
 The two lambdas state one rule twice, so test that they agree. See [Testing Policies](testing.md#testing-policies).
 

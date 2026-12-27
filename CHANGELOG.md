@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+* An index keeps to its parent and to its controller's `scope:` whatever the model's policy filters by. Before, a policy that filtered by a column the page filters by too replaced the page's own condition. Where a user could see the people of two organizations, `/organizations/1/people` listed both organizations' people, on the page and in its JSON, and a controller with `scope: -> { Contract.signed }` listed drafts too. The search, the typeahead and a form's choices read the same way, so each keeps to its own conditions. A policy now only decides which records are shown: an `order` in its `sql:` no longer orders the index, so put it in the controller's `scope:`, and a `limit` there is kept, where the page's own replaced it. A policy whose `sql:` returns another model's records raises `FusionPolicy::Error`.
 * `fusion new` writes a Gemfile that takes fusion-rails and fusion-agent from RubyGems, at the version of the installed gem, as in `gem "fusion-rails", "~> 0.1.0"`. Before, every new application took both from `main` on GitHub. `fusion new my_app --main` still does.
 * `fusion new` adds no `FUSION_GITHUB_TOKEN` to the new application's CI workflow. The repository is public, so `bundle install` needs no token there.
 * `fusion new` works on a machine that has never installed the `capybara-playwright-driver` gem. Before, it stopped at "Could not find gem 'capybara-playwright-driver'". `bin/rails generate fusion_esbuild:install` had the same fault with `jsbundling-rails`.
@@ -59,6 +60,7 @@
 
 ### Upgrading
 
+* Look for an `order` in the `sql:` of your policies. It no longer orders the index. Move it to the controller's `scope:`, or to the model.
 The templates named below are in the fusion-rails gem, under `$(bundle show fusion-rails)/lib/generators/`. Where the application has changed its own copy of a file, merge the gem's changes into it by hand.
 
 * To give an application that has comments the rich text editor, mentions and files, run `bin/rails generate fusion_comment`, then `bin/rails db:migrate`. The generator asks before it replaces a file the application has changed. In `app/models/comment.rb`, take the new file and put the application's `has_nested_auto_controllers` line back. The migration renames the `body` column of `comments` to `plain_text_body` and gives each comment its body as rich text, so in the application's own code a query on `comments.body` reads `comments.plain_text_body`, and `comment.body` is rich text. If `app/views/layouts/_navbar.html.erb` has no `<%= render "layouts/theme_picker" %>` line, add `<%= render "mentions/bell" if authenticated? %>` to it where the bell belongs.

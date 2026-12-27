@@ -19,9 +19,46 @@ class AutoController
     end
 
     # The records of a relation the user may see: none when the model has no policy.
+    # The policy's records are matched by primary key, so they narrow the relation
+    # whatever columns the policy filters by. Merged instead, a condition of the
+    # policy's replaces the relation's own condition on the same column, such as the
+    # parent of a nested index, and records of another parent are listed.
     def self.visible(relation, model = relation.klass, user = Current.user)
-      policy_defined?(model) ? relation.merge(model.for_user(user)) : relation.none
+      return relation.none unless policy_defined?(model)
+
+      permitted = permitted_records(model, user)
+      return relation.none if permitted.null_relation?
+      return relation if unconditional?(permitted)
+
+      if model.primary_key.is_a?(String)
+        relation.where(model.primary_key => permitted.select(model.arel_table[model.primary_key]))
+      else
+        # No single column names a record of a view, or of a composite key, so the two
+        # sets of conditions are both asked. `and` raises on a policy that holds more
+        # than conditions, such as a join.
+        relation.and(relation.unscope(:where).merge(permitted))
+      end
     end
+
+    # The records the policy shows the user, as a set: its order and its columns say
+    # nothing of which records those are, and PostgreSQL refuses a subquery that orders
+    # distinct ids by another column. With a limit, the order chooses the records. The
+    # ids of another model's records would match this one's by chance, so they are refused.
+    def self.permitted_records(model, user)
+      permitted = model.for_user(user)
+      unless permitted.klass.table_name == model.table_name
+        raise FusionPolicy::Error, "The policy of #{model.name} returns records of #{permitted.klass.name} from its sql: it must return records of #{model.name}"
+      end
+
+      permitted = permitted.except(:order, :reordering) unless permitted.limit_value || permitted.offset_value
+      permitted.except(:select)
+    end
+    private_class_method :permitted_records
+
+    # The whole model, as for :anyone, or for an admin under `:owner, :admin`, whose
+    # condition is there and empty: a policy with nothing to narrow by.
+    def self.unconditional?(permitted) = permitted.values.values.all?(&:blank?)
+    private_class_method :unconditional?
 
     # Whether the user may see this one record, asked of the record's own policy. A
     # record of a model with no policy is hidden, as its pages are refused.
