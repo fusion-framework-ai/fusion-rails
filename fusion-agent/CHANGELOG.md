@@ -1,5 +1,7 @@
 # fusion-agent Changelog
 
+## Unreleased
+
 ## 0.1.0 (2026-12-29)
 
 * fusion-agent comes from RubyGems, with `gem "fusion-agent"` in the Gemfile and no `github:` source.
