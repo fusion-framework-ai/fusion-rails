@@ -1,5 +1,7 @@
 # fusion-rails Changelog
 
+## Unreleased
+
 ## 0.1.0 (2026-12-29)
 
 * `fusion new` writes a Gemfile that takes fusion-rails and fusion-agent from RubyGems, at the version of the installed gem, as in `gem "fusion-rails", "~> 0.1.0"`. Before, every new application took both from `main` on GitHub. `fusion new my_app --main` still does.
