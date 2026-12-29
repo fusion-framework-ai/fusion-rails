@@ -2,6 +2,9 @@
 
 The Fusion platform for Rails, as one gem.
 
+* Website: [fusionrails.org](https://fusionrails.org)
+* Guides: [guides.fusionrails.org](https://guides.fusionrails.org)
+
 ## Getting started
 
 You need Ruby 4.0 or newer and a running PostgreSQL.
