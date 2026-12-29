@@ -36,5 +36,4 @@ jobs:
         with:
           owner: "72306"
       - run: rake release:push
-      - name: Wait for RubyGems to list both gems
-        run: gem exec rubygems-await pkg/*.gem
+      - run: rake release:await
