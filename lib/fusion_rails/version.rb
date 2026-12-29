@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 module FusionRails
-  VERSION = "0.1.0.alpha"
+  VERSION = "0.1.0"
   MINIMUM_RUBY_VERSION = ">= 4.0"
 
   # Releases are numbered, but an application on edge takes main from GitHub, where
