@@ -259,29 +259,6 @@ namespace :release do
     end
   end
 
-  # Run by the release workflow after release:push. RubyGems accepts a gem a little
-  # before it lists it, and `bundle install` finds a gem only once it is listed.
-  desc "Wait until RubyGems lists both gems at FUSION_VERSION and serves their files"
-  task :await do
-    require "net/http"
-    listed = lambda do |name|
-      index = Net::HTTP.get_response(URI("https://rubygems.org/info/#{name}"))
-      file = Net::HTTP.start("rubygems.org", use_ssl: true) { |http| http.head("/gems/#{name}-#{release.version}.gem") }
-      index.is_a?(Net::HTTPSuccess) && index.body.lines.any? { |line| line.start_with?("#{release.version} ") } && file.is_a?(Net::HTTPSuccess)
-    end
-
-    deadline = Time.now + Integer(ENV.fetch("WAIT", 300))
-    waiting = Release::GEMS.keys
-    loop do
-      waiting = waiting.reject(&listed)
-      break if waiting.empty?
-      abort "RubyGems does not list #{waiting.join(' or ')} at #{release.version}." if Time.now > deadline
-
-      sleep 10
-    end
-    puts "RubyGems lists #{Release::GEMS.keys.join(' and ')} at #{release.version}."
-  end
-
   desc "Name FUSION_VERSION, the edge of the next release, in both gems, open their changelogs and commit"
   task :next do
     ensure_clean.call
