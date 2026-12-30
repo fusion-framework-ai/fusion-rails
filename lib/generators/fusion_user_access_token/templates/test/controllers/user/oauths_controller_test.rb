@@ -24,21 +24,21 @@ class User::OauthsControllerTest < ActionDispatch::IntegrationTest
     code = URI.decode_www_form(URI.parse(response.location).query).to_h.fetch("code")
 
     assert_difference -> { users(:one).access_tokens.count }, 1 do
-      post token_user_oauth_path, params: swap(code)
+      post user_oauth_access_token_path, params: swap(code)
     end
     assert_response :ok
     access_token = users(:one).access_tokens.find_by!(token: response.parsed_body["access_token"])
     assert_equal [ "Claude", "write" ], [ access_token.name, access_token.permission ]
 
     assert_no_difference -> { User::AccessToken.count } do
-      post token_user_oauth_path, params: swap(code)
+      post user_oauth_access_token_path, params: swap(code)
     end
     assert_response :bad_request
   end
 
   test "the record of the sign-in goes with its token, however the token is deleted" do
     post user_oauth_path, params: request_from_the_client
-    post token_user_oauth_path, params: swap(URI.decode_www_form(URI.parse(response.location).query).to_h.fetch("code"))
+    post user_oauth_access_token_path, params: swap(URI.decode_www_form(URI.parse(response.location).query).to_h.fetch("code"))
 
     assert_difference -> { User::Oauth.count }, -1 do
       users(:one).access_tokens.delete_all
@@ -50,7 +50,7 @@ class User::OauthsControllerTest < ActionDispatch::IntegrationTest
     code = URI.decode_www_form(URI.parse(response.location).query).to_h.fetch("code")
 
     assert_no_difference -> { User::AccessToken.count } do
-      post token_user_oauth_path, params: swap(code).merge(code_verifier: "another-verifier")
+      post user_oauth_access_token_path, params: swap(code).merge(code_verifier: "another-verifier")
     end
     assert_response :bad_request
   end

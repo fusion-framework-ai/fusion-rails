@@ -7,7 +7,7 @@
 
 ### Upgrading
 
-* To let an OAuth client sign in, run `bin/rails generate fusion_user_access_token` again and `bin/rails db:migrate`. The generator adds `User::Oauth`, its controller, pages, routes and migration, and changes no file the application already has except `app/models/user.rb` and `config/routes.rb`.
+* To let an OAuth client sign in, run `bin/rails generate fusion_user_access_token` again and `bin/rails db:migrate`. The generator adds `User::Oauth`, its controllers, pages, routes and migration. In the files the application already has, it adds one association to `app/models/user.rb`, the routes to `config/routes.rb`, and one method, `find_access_token_by_authorization_header`, to `app/controllers/concerns/authentication.rb`. An application that declares `mcp:` needs that method.
 
 ## 0.1.0 (2026-12-29)
 

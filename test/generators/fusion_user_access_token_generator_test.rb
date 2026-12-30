@@ -38,7 +38,10 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
     run_generator
 
     assert_file 'app/models/user/oauth.rb', /has_secure_token :code/
-    assert_file 'app/controllers/user/oauths_controller.rb', /User::Oauth\.swap/
+    assert_file 'app/controllers/user/oauths_controller.rb', /send_back code: @oauth\.code/
+    assert_file 'app/controllers/user/oauth/access_tokens_controller.rb', /User::Oauth\.swap/
+    assert_file 'app/controllers/user/oauth/authorization_servers_controller.rb'
+    assert_file 'app/controllers/user/oauth/protected_resources_controller.rb'
     assert_file 'app/views/user/oauths/new.html.erb', /Connect <%= @oauth\.client_name %>\?/
     assert_file 'app/views/user/oauths/error.html.erb'
     assert_file 'test/controllers/user/oauths_controller_test.rb'
@@ -46,7 +49,7 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
     assert_file 'app/models/user.rb', /has_many :oauths, class_name: "User::Oauth", dependent: :destroy/
     assert_file 'config/routes.rb' do |routes|
       assert_operator routes.index('resource :oauth'), :<, routes.index('AutoController.draw_routes')
-      assert_includes routes, 'get ".well-known/oauth-protected-resource(/*path)", to: "user/oauths#protected_resource", as: :oauth_protected_resource, format: false'
+      assert_includes routes, 'get ".well-known/oauth-protected-resource(/*path)", to: "user/oauth/protected_resources#show", as: :oauth_protected_resource, format: false'
     end
   end
 
@@ -72,6 +75,9 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
       app/models/user/oauth.rb
       app/controllers/user/access_tokens_controller.rb
       app/controllers/user/oauths_controller.rb
+      app/controllers/user/oauth/access_tokens_controller.rb
+      app/controllers/user/oauth/authorization_servers_controller.rb
+      app/controllers/user/oauth/protected_resources_controller.rb
       app/views/user/oauths/new.html.erb
       app/views/user/oauths/error.html.erb
       app/views/user/access_tokens/index.html.erb
@@ -109,6 +115,19 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
     assert_file 'app/models/user.rb' do |user|
       assert_no_match(/access_tokens/, user)
     end
+  end
+
+  test 'an app whose concern an earlier run patched gains the lookup of a token on its own' do
+    run_generator
+    concern = File.join(destination_root, 'app/controllers/concerns/authentication.rb')
+    earlier, now = FusionUserAccessTokenGenerator.access_token_lookup_rewrites.first
+    File.write(concern, File.read(concern).sub(now, earlier))
+    assert_no_match(/find_access_token_by_authorization_header/, File.read(concern))
+
+    run_generator
+
+    assert_file 'app/controllers/concerns/authentication.rb', /def find_access_token_by_authorization_header/
+    assert_equal File.read(File.expand_path('../dummy/app/controllers/concerns/authentication.rb', __dir__)), File.read(concern)
   end
 
   test 'an app without the authentication files is told what to run first' do

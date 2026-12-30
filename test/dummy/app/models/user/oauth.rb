@@ -1,9 +1,6 @@
 require "net/http"
 require "resolv"
 
-# One sign-in of an OAuth client, such as Claude, by a user. The user's browser carries
-# the code back to the client, and the client swaps the code for an access token, which
-# signs it in as any client of the API. The record then names the token it produced.
 class User::Oauth < ApplicationRecord
   CODE_LIFETIME = 5.minutes
   LOOPBACK_HOSTS = %w[ localhost 127.0.0.1 ::1 ].freeze
@@ -18,7 +15,6 @@ class User::Oauth < ApplicationRecord
   before_validation :read_the_client_document
   validates :code_challenge, presence: true
 
-  # The access token, when the client proves it began this sign-in. A code works once.
   def self.swap(code:, client_id:, redirect_uri:, code_verifier:)
     oauth = where(created_at: CODE_LIFETIME.ago..).find_by(code: code, client_id: client_id, redirect_uri: redirect_uri) if code.present?
     return unless oauth&.began_by?(code_verifier)
@@ -30,9 +26,8 @@ class User::Oauth < ApplicationRecord
     end
   end
 
-  # A client names itself by the https address of a document that gives its name and
-  # the addresses a user's browser may be sent back to. The application fetches that
-  # address itself, so one inside its own network is refused.
+  # The application fetches an address a stranger chose, so one inside its own network is refused,
+  # and the request goes to the address that was checked.
   def self.client_document(client_id)
     uri = URI.parse(client_id.to_s)
     return unless uri.is_a?(URI::HTTPS) && uri.path.length > 1
@@ -40,7 +35,8 @@ class User::Oauth < ApplicationRecord
     addresses = Resolv.getaddresses(uri.host).map { |address| IPAddr.new(address) }
     return if addresses.empty? || addresses.any? { |address| address.private? || address.loopback? || address.link_local? }
 
-    response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, open_timeout: 3, read_timeout: 3) { |http| http.get(uri.request_uri, "Accept" => "application/json") }
+    http = Net::HTTP.new(uri.host, uri.port).tap { |http| http.use_ssl, http.ipaddr, http.open_timeout, http.read_timeout = true, addresses.first.to_s, 3, 3 }
+    response = http.get(uri.request_uri, "Accept" => "application/json")
     JSON.parse(response.body) if response.is_a?(Net::HTTPOK) && response.body.bytesize <= 64.kilobytes
   rescue URI::InvalidURIError, JSON::ParserError, SocketError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError
     nil

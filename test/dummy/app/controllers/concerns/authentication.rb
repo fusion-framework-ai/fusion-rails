@@ -64,13 +64,17 @@ module Authentication
     end
 
     def authenticate_by_bearer_token
-      @authenticated_by_bearer_token ||= authenticate_with_http_token do |token, _options|
-        access_token = User::AccessToken.find_by(token: token)
+      @authenticated_by_bearer_token ||= find_access_token_by_authorization_header.then do |access_token|
         next unless access_token&.allows?(request.request_method)
 
         Current.user = access_token.user
         true
       end
+    end
+
+    # Auto::McpController needs the token before it knows the method of the call: every MCP message is a POST.
+    def find_access_token_by_authorization_header
+      authenticate_with_http_token { |token, _options| User::AccessToken.find_by(token: token) }
     end
 
     # Forgery is the borrowing of a session. A token request rode no session, and a

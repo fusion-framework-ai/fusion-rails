@@ -2,9 +2,6 @@
 
 require "dummy_helper"
 
-# An OAuth client signs a user in and ends with one of the user's access tokens. The
-# pages are the generator's, as the dummy carries them (the generator test holds the
-# two copies equal).
 class UserOauthTest < ActionDispatch::IntegrationTest
   CLAUDE = "https://claude.example/oauth/client-metadata"
   CALLBACK = "https://claude.example/callback"
@@ -32,7 +29,7 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     get "/.well-known/oauth-authorization-server"
     server = response.parsed_body
     assert_equal "https://www.example.com/user/oauth/new", server["authorization_endpoint"]
-    assert_equal "https://www.example.com/user/oauth/token", server["token_endpoint"]
+    assert_equal "https://www.example.com/user/oauth/access_token", server["token_endpoint"]
     assert_equal %w[ S256 ], server["code_challenge_methods_supported"]
     assert server["client_id_metadata_document_supported"]
 
@@ -80,23 +77,23 @@ class UserOauthTest < ActionDispatch::IntegrationTest
 
     assert_no_difference "User::AccessToken.count" do
       [ { code_verifier: "another-verifier" }, { client_id: "https://other.example/client" }, { redirect_uri: "https://other.example/callback" } ].each do |wrong|
-        post token_user_oauth_path, params: swap(connect).merge(wrong)
+        post user_oauth_access_token_path, params: swap(connect).merge(wrong)
         assert_response :bad_request
         assert_equal({ "error" => "invalid_grant" }, response.parsed_body)
       end
 
       code = connect
       travel 6.minutes do
-        post token_user_oauth_path, params: swap(code)
+        post user_oauth_access_token_path, params: swap(code)
         assert_response :bad_request
       end
     end
 
     code = connect
-    post token_user_oauth_path, params: swap(code)
+    post user_oauth_access_token_path, params: swap(code)
     assert_response :ok
     assert_no_difference "User::AccessToken.count" do
-      post token_user_oauth_path, params: swap(code)
+      post user_oauth_access_token_path, params: swap(code)
       assert_response :bad_request
     end
   end
@@ -106,7 +103,7 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     get new_user_oauth_path, params: request_from_the_client(scope: "read")
     assert_includes response.body, "It cannot create, change or delete a record."
 
-    post token_user_oauth_path, params: swap(connect(scope: "read"))
+    post user_oauth_access_token_path, params: swap(connect(scope: "read"))
     assert_equal "read", response.parsed_body["scope"]
     assert @user.access_tokens.sole.permission_read?
   end
@@ -161,7 +158,7 @@ class UserOauthTest < ActionDispatch::IntegrationTest
 
   test "the record of the sign-in goes with its token, however the token is deleted" do
     sign_in
-    post token_user_oauth_path, params: swap(connect)
+    post user_oauth_access_token_path, params: swap(connect)
 
     assert_difference "User::Oauth.count", -1 do
       @user.access_tokens.delete_all

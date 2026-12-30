@@ -39,7 +39,6 @@ class AutoController
       class_attribute :auto_actions, instance_writer: false, default: nil
       # nil means HTML only. :simple answers JSON on the same routes (see Api).
       class_attribute :api, instance_writer: false, default: nil
-      # The actions offered to an MCP client, which Auto::McpController serves at /mcp.
       class_attribute :mcp_actions, instance_writer: false, default: []
     end
 

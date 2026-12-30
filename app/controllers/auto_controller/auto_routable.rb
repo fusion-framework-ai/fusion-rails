@@ -39,8 +39,7 @@ class AutoController
         router.instance_exec do
           get "/fusion_global_search", to: "auto/search#index", as: :fusion_global_search
           get "/fusion_typeahead", to: "auto/typeahead#index", as: :fusion_typeahead
-          # Where an MCP client calls the actions that models offer with mcp:. JSON whatever
-          # the client's Accept header says, so a refusal is JSON too.
+          # JSON whatever the client's Accept header says, so a refusal is JSON too.
           if AutoController.descendants.any? { |controller| controller.mcp_actions.any? }
             match "/mcp", to: "auto/mcp#create", via: :post, as: :mcp, format: false, defaults: { format: :json }
             get "/mcp", to: "auto/mcp#show", format: false, defaults: { format: :json }

@@ -136,9 +136,6 @@ module AutoControllable
 
     MCP_SHORTHANDS = { read_only: %i[ index show ], write_only: %i[ create update ], read_write: %i[ index show create update ] }.freeze
 
-    # The actions a resource offers an MCP client. A shorthand offers those of
-    # its actions the controller has; an action named in only: must be one of them.
-    # Anything else is refused at boot.
     def auto_mcp_actions(mcp, only)
       return [] if mcp.nil? || mcp == false
 

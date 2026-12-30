@@ -2,8 +2,6 @@
 
 require "dummy_helper"
 
-# An MCP client at /mcp, with one of a user's access tokens, as the dummy's models offer
-# themselves with mcp:.
 class McpTest < ActionDispatch::IntegrationTest
   setup do
     @member = sign_up

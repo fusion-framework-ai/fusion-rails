@@ -19,6 +19,9 @@ Example:
         app/views/user/access_tokens/new.html.erb
         app/models/user/oauth.rb
         app/controllers/user/oauths_controller.rb
+        app/controllers/user/oauth/access_tokens_controller.rb
+        app/controllers/user/oauth/authorization_servers_controller.rb
+        app/controllers/user/oauth/protected_resources_controller.rb
         app/views/user/oauths/new.html.erb
         app/views/user/oauths/error.html.erb
         db/migrate/TIMESTAMP_create_user_access_tokens.rb

@@ -1,6 +1,5 @@
 require "test_helper"
 
-# An MCP client, with one of a user's access tokens, at /mcp.
 class McpTest < ActionDispatch::IntegrationTest
   setup do
     @token = users(:one).access_tokens.create!(name: "Claude", permission: :write).token
