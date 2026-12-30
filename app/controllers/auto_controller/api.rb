@@ -11,6 +11,7 @@ class AutoController
 
     included do
       before_action :refuse_json_without_api, :fold_flat_body
+      helper_method :serves_json?
     end
 
     private
@@ -24,10 +25,13 @@ class AutoController
     # any query or check: 406, rather than the gem's generic template answering for
     # a model that never asked. Authentication has already run by now.
     def refuse_json_without_api
-      return unless api_request?
+      head :not_acceptable if api_request? && !serves_json?
+    end
 
+    # Whether this action answers the request's JSON style. The JSON templates ask too.
+    def serves_json?
       style = request.format.symbol == :jsonapi ? :jsonapi : :simple
-      head :not_acceptable unless self.class.api == style && action_name.in?(ACTIONS)
+      self.class.api == style && action_name.in?(ACTIONS)
     end
 
     # A flat body is the keyed body without its key. It is folded under the model's

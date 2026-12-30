@@ -36,15 +36,17 @@ module AutoControllable
       has_auto_controller(**options, only: only, sidebar: false, _skip_route_registration: true, _parent_model: parent_model)
     end
 
-    def has_auto_controller(model: self, name: nil, submit_label: nil, scope: nil, parent_scope: nil, authorized_by_parent: nil, permit: nil, key_attributes: [], includes: [], field_groups: nil, render_as_badge: [], ignore_has_many: [], ignore_belongs_to: [], typeahead_belongs_to: [], allow_unauthenticated: [], after_save_redirect_to: :show, sidebar: true, searchable: false, scoped_views: false, include_concerns: [], controller_name: nil, layout: nil, path: nil, only: nil, api: nil, _skip_route_registration: false, _parent_model: nil)
+    def has_auto_controller(model: self, name: nil, submit_label: nil, scope: nil, parent_scope: nil, authorized_by_parent: nil, permit: nil, key_attributes: [], includes: [], field_groups: nil, render_as_badge: [], ignore_has_many: [], ignore_belongs_to: [], typeahead_belongs_to: [], allow_unauthenticated: [], after_save_redirect_to: :show, sidebar: true, searchable: false, scoped_views: false, include_concerns: [], controller_name: nil, layout: nil, path: nil, only: nil, api: nil, mcp: nil, _skip_route_registration: false, _parent_model: nil)
       custom_controller_name = controller_name.present?
       controller_name ||= "#{model.name.pluralize}Controller"
       api = auto_api_style(api)
+      mcp_actions = auto_mcp_actions(mcp, only)
       typeahead_belongs_to = Auto::ModelIntrospection.typeahead_associations(model, typeahead_belongs_to, parent_model: _parent_model)
 
       controller_class = Class.new(AutoController) do
         self.model = model
         self.api = api
+        self.mcp_actions = mcp_actions
         # Rails' own wrapper folds a flat JSON body by column name, which loses an
         # aggregation (a money column) and any virtual attribute. Api folds by what
         # the form permits instead.
@@ -130,6 +132,47 @@ module AutoControllable
       when *AutoController::API_STYLES then api
       else raise ArgumentError, "#{name}: api: takes true, :simple or :jsonapi, not #{api.inspect}"
       end
+    end
+
+    MCP_SHORTHANDS = { read_only: %i[ index show ], write_only: %i[ create update ], read_write: %i[ index show create update ] }.freeze
+
+    # The actions a resource offers an MCP client as tools. A shorthand offers those of
+    # its actions the controller has; an action named in only: must be one of them.
+    # Anything else is refused at boot, and so is a declaration with no gem to serve it.
+    def auto_mcp_actions(mcp, only)
+      return [] if mcp.nil? || mcp == false
+
+      offerable = AutoController::Api::ACTIONS.map(&:to_sym)
+      routed = only ? only.map(&:to_sym) & offerable : offerable
+      actions =
+        case mcp
+        when *MCP_SHORTHANDS.keys then MCP_SHORTHANDS.fetch(mcp) & routed
+        when Hash then auto_mcp_actions_named(mcp, offerable, routed)
+        else raise ArgumentError, "#{name}: mcp: takes :read_only, :read_write, :write_only or { only: [ ... ] }, not #{mcp.inspect}"
+        end
+
+      raise ArgumentError, "#{name}: mcp: #{mcp.inspect} offers no action, because only: leaves the controller none of them" if actions.empty?
+      unless defined?(FusionMcp::Railtie)
+        raise ArgumentError, %(#{name}: mcp: needs the fusion-mcp gem. Add gem "fusion-mcp" to the Gemfile.)
+      end
+
+      actions
+    end
+
+    def auto_mcp_actions_named(mcp, offerable, routed)
+      unless mcp.keys == [ :only ]
+        raise ArgumentError, "#{name}: mcp: takes :read_only, :read_write, :write_only or { only: [ ... ] }, not #{mcp.inspect}"
+      end
+
+      named = Array(mcp[:only]).map(&:to_sym)
+      unless (pages = named - offerable).empty?
+        raise ArgumentError, "#{name}: mcp: offers #{offerable.to_sentence}, not #{pages.to_sentence}"
+      end
+      unless (missing = named - routed).empty?
+        raise ArgumentError, "#{name}: mcp: offers #{missing.to_sentence}, which the controller's only: leaves out"
+      end
+
+      named
     end
   end
 end

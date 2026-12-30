@@ -1,0 +1,15 @@
+source "https://rubygems.org"
+
+gemspec
+
+# In the monorepo, fusion-rails is the sibling directory, not a released gem.
+gem "fusion-rails", path: ".."
+
+# What fusion-rails' test application loads, which this suite boots.
+group :test do
+  gem "sqlite3"
+  gem "bcrypt"
+  gem "turbo-rails"
+  gem "vcr"
+  gem "webmock"
+end
