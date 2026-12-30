@@ -12,4 +12,3 @@ Gemfile.lock
 /guides/output/
 /guides/site/
 /.claude/worktrees/
-/fusion-mcp/test/tmp/

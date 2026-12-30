@@ -72,9 +72,6 @@ module FusionRails
       # in a path or git source, and the gemspec's require_relative defines
       # FusionAgent::VERSION even in apps that never bundle the gem.
       generate "fusion_agent:install", "--force", *("--skip-claude-rules" if options[:skip_claude_rules]) if defined?(FusionAgent::Railtie)
-
-      # So is MCP, which an app bundles when it offers its models to an MCP client.
-      generate "fusion_mcp:install", "--force", *("--skip-claude-rules" if options[:skip_claude_rules]) if defined?(FusionMcp::Railtie)
     end
 
     private

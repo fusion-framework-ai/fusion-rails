@@ -136,9 +136,9 @@ module AutoControllable
 
     MCP_SHORTHANDS = { read_only: %i[ index show ], write_only: %i[ create update ], read_write: %i[ index show create update ] }.freeze
 
-    # The actions a resource offers an MCP client as tools. A shorthand offers those of
+    # The actions a resource offers an MCP client. A shorthand offers those of
     # its actions the controller has; an action named in only: must be one of them.
-    # Anything else is refused at boot, and so is a declaration with no gem to serve it.
+    # Anything else is refused at boot.
     def auto_mcp_actions(mcp, only)
       return [] if mcp.nil? || mcp == false
 
@@ -152,10 +152,6 @@ module AutoControllable
         end
 
       raise ArgumentError, "#{name}: mcp: #{mcp.inspect} offers no action, because only: leaves the controller none of them" if actions.empty?
-      unless defined?(FusionMcp::Railtie)
-        raise ArgumentError, %(#{name}: mcp: needs the fusion-mcp gem. Add gem "fusion-mcp" to the Gemfile.)
-      end
-
       actions
     end
 

@@ -6,12 +6,11 @@ require_relative "../lib/fusion_rails/cli"
 
 def usage
   warn "Usage:"
-  warn "  fusion new APP_NAME [--skip-agent] [--skip-mcp] [--skip-claude-rules] [--main]"
+  warn "  fusion new APP_NAME [--skip-agent] [--skip-claude-rules] [--main]"
   warn "  fusion -v"
 end
 
 skip_agent = !ARGV.delete("--skip-agent").nil?
-skip_mcp = !ARGV.delete("--skip-mcp").nil?
 skip_claude_rules = !ARGV.delete("--skip-claude-rules").nil?
 main = !ARGV.delete("--main").nil?
 
@@ -40,7 +39,7 @@ else
 end
 
 begin
-  FusionRails::CLI.run(app_name, skip_agent: skip_agent, skip_mcp: skip_mcp, skip_claude_rules: skip_claude_rules, main: main)
+  FusionRails::CLI.run(app_name, skip_agent: skip_agent, skip_claude_rules: skip_claude_rules, main: main)
 rescue FusionRails::Error => e
   abort "Error: #{e.message}"
 end

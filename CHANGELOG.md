@@ -2,10 +2,6 @@
 
 ## Unreleased
 
-* `has_auto_controller` takes `mcp:`, which offers the model's actions to an MCP client, such as Claude, as tools. `mcp: :read_only` offers `index` and `show`, `mcp: :read_write` offers `index`, `show`, `create` and `update`, `mcp: :write_only` offers `create` and `update`, and `mcp: { only: %i[ show destroy ] }` offers the actions it names. The new fusion-mcp gem serves them, and a model that declares `mcp:` in an application without the gem stops the application from starting, with a message that says to add it. `has_nested_auto_controller` takes `mcp:` too.
-* `fusion new` adds fusion-mcp to the new application and installs it. `fusion new my_app --skip-mcp` leaves it out.
-* `bin/rails fusion:update` prints fusion-mcp's upgrading steps too.
-
 ## 0.1.0 (2026-12-29)
 
 * `fusion new` writes a Gemfile that takes fusion-rails and fusion-agent from RubyGems, at the version of the installed gem, as in `gem "fusion-rails", "~> 0.1.0"`. Before, every new application took both from `main` on GitHub. `fusion new my_app --main` still does.

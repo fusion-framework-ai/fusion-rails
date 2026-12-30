@@ -6,5 +6,5 @@ class Organization::Approval < ApplicationRecord
 
   policy everything: :anyone
 
-  has_nested_auto_controller Organization, only: %i[ create ], permit: []
+  has_nested_auto_controller Organization, only: %i[ create ], permit: [], mcp: :write_only
 end

@@ -11,7 +11,7 @@ class Note < ApplicationRecord
   # Saves its parent, as a child that keeps a total on it does.
   after_create_commit { product&.update!(updated_at: Time.current) }
 
-  has_auto_controller sidebar: false, key_attributes: [ :name, :owner, :product ]
+  has_auto_controller sidebar: false, key_attributes: [ :name, :owner, :product ], mcp: :read_only
   has_nested_auto_controller Product,
-    parent_scope: ->(products) { products.active }, authorized_by_parent: :annotatable_by
+    parent_scope: ->(products) { products.active }, authorized_by_parent: :annotatable_by, mcp: :read_write
 end

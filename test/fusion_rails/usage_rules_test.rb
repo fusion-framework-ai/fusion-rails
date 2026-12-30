@@ -11,13 +11,12 @@ require "prism"
 class UsageRulesTest < ActiveSupport::TestCase
   ROOT = File.expand_path("../..", __dir__)
   # Each gem's rules folder, by the name the installer copies it under.
-  RULE_SETS = { "fusion-rails" => File.join(ROOT, "rules"), "fusion-agent" => File.join(ROOT, "fusion-agent/rules"),
-    "fusion-mcp" => File.join(ROOT, "fusion-mcp/rules") }.freeze
-  GUIDES = [ File.join(ROOT, "guides/source"), File.join(ROOT, "fusion-agent/guides"), File.join(ROOT, "fusion-mcp/guides") ].freeze
+  RULE_SETS = { "fusion-rails" => File.join(ROOT, "rules"), "fusion-agent" => File.join(ROOT, "fusion-agent/rules") }.freeze
+  GUIDES = [ File.join(ROOT, "guides/source"), File.join(ROOT, "fusion-agent/guides") ].freeze
   SPECIAL = %w[ INDEX.md PRECEDENCE.md ].freeze
 
   # Where a Fusion name a rule mentions must still appear.
-  CODE = %w[ lib app fusion-agent/lib fusion-agent/app fusion-mcp/lib fusion-mcp/app ].flat_map do |dir|
+  CODE = %w[ lib app fusion-agent/lib fusion-agent/app ].flat_map do |dir|
     Dir.glob(File.join(ROOT, dir, "**/*.{rb,erb,rake}"))
   end.map { |path| File.read(path) }.join("\n").freeze
 
@@ -45,7 +44,7 @@ class UsageRulesTest < ActiveSupport::TestCase
   end
 
   test "every bin/rails task a rule names exists" do
-    tasks = Dir.glob(File.join(ROOT, "{lib,fusion-agent/lib,fusion-mcp/lib}/tasks/*.rake")).flat_map { |path| rake_tasks(File.read(path)) }
+    tasks = Dir.glob(File.join(ROOT, "{lib,fusion-agent/lib}/tasks/*.rake")).flat_map { |path| rake_tasks(File.read(path)) }
     named = rule_files.flat_map { |file| File.read(file).scan(/bin\/rails ([a-z_]+:[a-z_]+)/).flatten }.uniq
     assert_empty named - tasks
   end

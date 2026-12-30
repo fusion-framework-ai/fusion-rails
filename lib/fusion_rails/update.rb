@@ -9,7 +9,7 @@ module FusionRails
   # version it was on is the one the last `fusion_skills:install` recorded, unless
   # FROM gives it.
   class Update
-    GEMS = %w[ fusion-rails fusion-agent fusion-mcp ].freeze
+    GEMS = %w[ fusion-rails fusion-agent ].freeze
 
     def initialize(root, from: nil, specs: Gem.loaded_specs)
       @root = root

@@ -10,12 +10,6 @@
       summary: Pages, forms and search for a model from one line; customize or extend them when you need to.
       description: >
         When you make a model auto controlled, you avoid writing its controllers, views and searches, and when you need to customize or extend them, you can.
-    - name: MCP
-      url: mcp.html
-      summary: The application's models, offered to a user's own assistant, such as Claude, as that user.
-      source: ../../fusion-mcp/guides/mcp.md
-      description: >
-        fusion-mcp lets a user connect an assistant of their own, such as Claude, to the application's records over the Model Context Protocol (MCP). You choose the models and the actions with one option of `has_auto_controller`, and each tool runs the model's own controller action as that user.
     - name: Active Record Extensions
       url: active_record_extensions.html
       summary: UUIDv7 keys and a change log on every model; money, comments and sensitive attributes in one line.
@@ -44,9 +38,9 @@
         A test in a Fusion application walks a workflow the way a user does: open the page, see what is offered, do it, and see where it lands. It reads as the workflow, step by step, and runs over HTTP, without a browser.
     - name: Upgrading Fusion
       url: upgrading.html
-      summary: Every Fusion gem at one version, and the steps to move an application to the next.
+      summary: Both gems at one version, and the steps to move an application to the next.
       description: >
-        fusion-rails, fusion-agent and fusion-mcp are released together, at one version, and each release lists the steps an application takes to move to it.
+        fusion-rails and fusion-agent are released together, at one version, and each release lists the steps an application takes to move to it.
 - name: Contributing
   documents:
     - name: Contributing to Fusion Rails

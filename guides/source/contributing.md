@@ -48,7 +48,6 @@ While you work, run the suite your change touches:
 * `bundle exec rake test:requests` runs the request tests against the small Rails application in `test/dummy`.
 * `bundle exec rake test:app` generates an application from Fusion's template into `tmp/fusion_app` and runs that application's tests. It uses SQLite; to use PostgreSQL, set `DB=postgresql`.
 * `bundle exec rake test:agent` runs fusion-agent's suite, in `fusion-agent/` on its own Gemfile. It needs PostgreSQL and ffmpeg.
-* `bundle exec rake test:mcp` runs fusion-mcp's suite, in `fusion-mcp/` on its own Gemfile, against the application in `test/dummy`.
 
 To run one file of the first suite, name it in `TEST`:
 
@@ -66,7 +65,7 @@ CI runs every suite on each pull request, and runs `test:app` on both SQLite and
 
 ## Changing the Guides
 
-The guides are markdown files in `guides/source/`, the agent guide is in `fusion-agent/guides/`, and the MCP guide is in `fusion-mcp/guides/`. Each guide has an entry in `guides/source/documents.yaml`, with its name, URL, summary and description. Write them in US English. Everyone in an example or a picture has a generic name, such as Jane Doe at jane.doe@example.com.
+The guides are markdown files in `guides/source/`, and the agent guide is in `fusion-agent/guides/`. Each guide has an entry in `guides/source/documents.yaml`, with its name, URL, summary and description. Write them in US English. Everyone in an example or a picture has a generic name, such as Jane Doe at jane.doe@example.com.
 
 Build the site, then open `guides/output/index.html` in a browser:
 
@@ -94,7 +93,7 @@ It fails on any of these:
 
 Branch from `main`, and open the pull request against `main`. Keep one change in one pull request.
 
-If the pull request changes what an application gets, add an entry to `CHANGELOG.md` under `## Unreleased`. A change to fusion-agent goes in `fusion-agent/CHANGELOG.md`, and a change to fusion-mcp in `fusion-mcp/CHANGELOG.md`. The entry says what an application now does, as its developer sees it, not how the code changed:
+If the pull request changes what an application gets, add an entry to `CHANGELOG.md` under `## Unreleased`. A change to fusion-agent goes in `fusion-agent/CHANGELOG.md`. The entry says what an application now does, as its developer sees it, not how the code changed:
 
 ```markdown
 * The invitations list shows the date each invitation was sent, and no longer shows an expired invitation as pending.

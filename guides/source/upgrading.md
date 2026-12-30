@@ -1,19 +1,17 @@
 # Upgrading Fusion
 
-fusion-rails, fusion-agent and fusion-mcp are released together, at one version, and each release lists the steps an application takes to move to it.
+fusion-rails and fusion-agent are released together, at one version, and each release lists the steps an application takes to move to it.
 
 --------------------------------------------------------------------------------
 
 ## Upgrading an Application
 
-Update the Fusion gems together, because fusion-agent and fusion-mcp each require fusion-rails at their own version. Then run `fusion:update`:
+Update both gems together, because each requires the other at its own version. Then run `fusion:update`:
 
 ```bash
 $ bundle update fusion-rails fusion-agent
 $ bin/rails fusion:update
 ```
-
-If the application bundles fusion-mcp, name it in `bundle update` too.
 
 `fusion:update` prints the upgrading steps of every release since the application last ran it, then installs the new version's usage rules for Claude Code into `.claude/rules/`. Apply each step it prints. Then migrate the database and run the tests:
 
@@ -52,7 +50,7 @@ config.active_support.deprecation = :raise
 
 ## Following Edge
 
-`main` in the fusion-rails repository holds the next release, with a version such as `0.5.0.alpha`. To build against it, take the gems from GitHub:
+`main` in the fusion-rails repository holds the next release, with a version such as `0.5.0.alpha`. To build against it, take both gems from GitHub:
 
 ```ruby
 # Gemfile
@@ -61,8 +59,6 @@ git "https://github.com/fusion-framework-ai/fusion-rails.git", branch: "main" do
   gem "fusion-agent"
 end
 ```
-
-If the application bundles fusion-mcp, add `gem "fusion-mcp"` to the block.
 
 To create a new application on edge, run `fusion new my_app --main`.
 

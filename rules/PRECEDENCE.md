@@ -19,6 +19,5 @@ The Fusion guides ship in the gems. Read them from the installed copy, which mat
 
 - fusion-rails: `$(bundle show fusion-rails)/guides/source/<guide>.md`
 - fusion-agent: `$(bundle show fusion-agent)/guides/agent.md`
-- fusion-mcp: `$(bundle show fusion-mcp)/guides/mcp.md`
 
 A rule cites a guide by its file and section, such as `auto_controller.md › Declaring a Nested Auto Controller`.

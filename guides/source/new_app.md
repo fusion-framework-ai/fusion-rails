@@ -69,7 +69,7 @@ Make the production encryption keys once and keep them: an attribute encrypted w
 
 `fusion new` adds these gems to the Gemfile that `rails new` writes:
 
-* `fusion-rails`, `fusion-agent` and `fusion-mcp`. To leave out the [agent layer](../../fusion-agent/guides/agent.md), create the application with `fusion new my_app --skip-agent`. To leave out [MCP](../../fusion-mcp/guides/mcp.md), create it with `fusion new my_app --skip-mcp`.
+* `fusion-rails` and `fusion-agent`. To leave out the [agent layer](../../fusion-agent/guides/agent.md), create the application with `fusion new my_app --skip-agent`.
 * [`mission_control-jobs`](https://github.com/rails/mission_control-jobs), mounted at `/jobs`.
 * [`letter_opener`](https://github.com/ryanb/letter_opener), in development.
 * [`dotenv-rails`](https://github.com/bkeepers/dotenv), in development and test.

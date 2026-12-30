@@ -22,21 +22,18 @@ gem "dotenv-rails", groups: %i[development test]
 # comment, money, user, email tracking), Fusion's usage rules for Claude Code, and
 # the agent layer as its own gem — bundled by default, because a fusion app's other
 # half is the AI that pulls its levers.
-# `fusion new APP_NAME --skip-agent` leaves it out. fusion-mcp, which offers the app's
-# models to an MCP client, is a third gem: `fusion new APP_NAME --skip-mcp` leaves it out.
+# `fusion new APP_NAME --skip-agent` leaves it out.
 # fusion-rails' railtie sets uuid primary keys as the generator default, which
 # every migration below relies on.
 #
-# The gems come from RubyGems, at the version of the gem this template is in, as
+# Both gems come from RubyGems, at the version of the gem this template is in, as
 # `rails new` writes the installed Rails. `fusion new APP_NAME --main` takes them
 # from main on GitHub instead, and FUSION_RAILS_PATH points the app at a local
 # checkout when the gem itself is being developed.
 agent = ENV["FUSION_SKIP_AGENT"].blank?
-mcp = ENV["FUSION_SKIP_MCP"].blank?
 if ENV["FUSION_RAILS_PATH"]
   gem "fusion-rails", path: ENV["FUSION_RAILS_PATH"]
   gem "fusion-agent", path: ENV["FUSION_RAILS_PATH"] if agent
-  gem "fusion-mcp", path: ENV["FUSION_RAILS_PATH"] if mcp
 elsif ENV["FUSION_MAIN"].present?
   # In a Rails template `git` is the Thor action (runs git commands), not the Gemfile
   # DSL, so the source is attached per-gem. The explicit branch keeps
@@ -44,12 +41,10 @@ elsif ENV["FUSION_MAIN"].present?
   fusion_source = { github: "fusion-framework-ai/fusion-rails", branch: "main" }
   gem "fusion-rails", **fusion_source
   gem "fusion-agent", **fusion_source if agent
-  gem "fusion-mcp", **fusion_source if mcp
 else
   require File.expand_path("../fusion_rails/version", __dir__)
   gem "fusion-rails", "~> #{FusionRails::VERSION}"
   gem "fusion-agent", "~> #{FusionRails::VERSION}" if agent
-  gem "fusion-mcp", "~> #{FusionRails::VERSION}" if mcp
 end
 
 

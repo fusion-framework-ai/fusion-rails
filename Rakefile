@@ -31,7 +31,7 @@ end
 # `rails new` from this checkout and the app's own tests are run, the way railties
 # tests the Rails app generator (railties/test/isolation/abstract_unit.rb). The app
 # runs on test/app/Gemfile, which carries every gem `rails new` and the template add
-# and takes the fusion gems from this checkout; the app's own Gemfile is written
+# and takes both fusion gems from this checkout; the app's own Gemfile is written
 # but never resolved. DB=postgresql runs it on Postgres instead of SQLite. (DATABASE
 # is Rails' own switch for db: tasks, so it cannot be the harness's.) The app lives in
 # tmp/, as Rails' does: test/tmp is the generator tests' destination and they clear it.
@@ -80,15 +80,6 @@ namespace :test do
     env = { "BUNDLE_GEMFILE" => File.join(agent, "Gemfile") }
     unbundled_run(env, "bundle", "install", "--quiet", chdir: agent)
     unbundled_run(env, "bundle", "exec", "rake", "test", chdir: agent)
-  end
-
-  # fusion-mcp's own suite, on its own Gemfile, in fusion-rails' test application.
-  desc "Run fusion-mcp's suite on its own Gemfile"
-  task :mcp do
-    mcp = File.join(__dir__, "fusion-mcp")
-    env = { "BUNDLE_GEMFILE" => File.join(mcp, "Gemfile") }
-    unbundled_run(env, "bundle", "install", "--quiet", chdir: mcp)
-    unbundled_run(env, "bundle", "exec", "rake", "test", chdir: mcp)
   end
 end
 
@@ -140,10 +131,7 @@ namespace :guides do
     generate.(__dir__, "edge")
     releases.each do |version|
       Dir.mktmpdir do |tree|
-        # A release from before a gem existed has no guides of that gem's.
-        paths = %w[ guides fusion-agent/guides fusion-mcp/guides lib/fusion_rails/version.rb ]
-          .select { |path| system("git", "cat-file", "-e", "v#{version}:#{path}", err: File::NULL) }
-        sh "git archive v#{version} #{paths.join(' ')} | tar -x -C #{tree}"
+        sh "git archive v#{version} guides fusion-agent/guides lib/fusion_rails/version.rb | tar -x -C #{tree}"
         generate.(tree, folder.(version))
       end
     end
@@ -194,12 +182,12 @@ namespace :auto_controller do
   end
 end
 
-# The gems, built from this checkout into pkg/ and installed on this machine, with
+# Both gems, built from this checkout into pkg/ and installed on this machine, with
 # the `fusion` command. Bundler's own gem tasks are not loaded: they know one gem, and
 # their `rake release` would tag and push it from this machine.
 require_relative "tasks/release"
 
-desc "Build fusion-rails, fusion-agent and fusion-mcp into pkg/"
+desc "Build fusion-rails and fusion-agent into pkg/"
 task :build do
   release = Release.new(__dir__)
   mkdir_p "pkg"
@@ -208,14 +196,14 @@ task :build do
   end
 end
 
-desc "Build the gems and install them on this machine"
+desc "Build both gems and install them on this machine"
 task install: :build do
   release = Release.new(__dir__)
   sh "gem install #{Release::GEMS.keys.map { |name| release.gem_file(name) }.join(' ')}"
 end
 
 # A release starts with an edit to FUSION_VERSION. release:prepare names that version
-# in each gem, release:draft tags it and drafts its GitHub release, and publishing
+# in both gems, release:draft tags it and drafts its GitHub release, and publishing
 # the draft starts .github/workflows/release.yml, which runs release:push. Then
 # release:next moves main on to the edge of the version after.
 namespace :release do
@@ -227,7 +215,7 @@ namespace :release do
     abort "The working tree has uncommitted changes." if changes.any?
   end
 
-  desc "Name FUSION_VERSION as the release in each gem, date their changelogs, build them and commit"
+  desc "Name FUSION_VERSION as the release in both gems, date their changelogs, build them and commit"
   task :prepare do
     ensure_clean.call
     release.prepare
@@ -260,7 +248,7 @@ namespace :release do
   # Run by the release workflow, with a RubyGems key that lasts fifteen minutes. A gem
   # RubyGems already holds at this version is passed over, so a run that pushed one gem
   # and then failed can be run again.
-  desc "Build the gems and push them to RubyGems"
+  desc "Build both gems and push them to RubyGems"
   task push: :build do
     require "net/http"
     Release::GEMS.each_key do |name|
@@ -271,7 +259,7 @@ namespace :release do
     end
   end
 
-  desc "Name FUSION_VERSION, the edge of the next release, in each gem, open their changelogs and commit"
+  desc "Name FUSION_VERSION, the edge of the next release, in both gems, open their changelogs and commit"
   task :next do
     ensure_clean.call
     release.start
@@ -279,4 +267,4 @@ namespace :release do
   end
 end
 
-task default: [ :test, "test:requests", "test:app", "test:agent", "test:mcp" ]
+task default: [ :test, "test:requests", "test:app", "test:agent" ]

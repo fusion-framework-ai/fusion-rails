@@ -1,10 +1,9 @@
-# The five suites and the guides: the Rails-free unit suite, the dummy-app request suite, the
-# generated-app suite on each database, fusion-agent's own suite and fusion-mcp's own suite. The
+# The four suites and the guides: the Rails-free unit suite, the dummy-app request suite, the
+# generated-app suite on each database, and fusion-agent's own suite. The
 # generated-app jobs share nothing with the first two but a checkout: they bundle
 # test/app/Gemfile, the Gemfile a generated app runs on, and the rake task does the
 # rest (see the Rakefile). fusion-agent bundles its own Gemfile in its own
-# directory and needs Postgres and ffmpeg, which its test helper assumes. fusion-mcp
-# bundles its own Gemfile too, and runs in the dummy app.
+# directory and needs Postgres and ffmpeg, which its test helper assumes.
 name: CI
 
 on:
@@ -101,19 +100,6 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           working-directory: fusion-agent
-          bundler-cache: true
-      - run: bundle exec rake test
-
-  test-mcp:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: fusion-mcp
-    steps:
-      - uses: actions/checkout@v4
-      - uses: ruby/setup-ruby@v1
-        with:
-          working-directory: fusion-mcp
           bundler-cache: true
       - run: bundle exec rake test
 

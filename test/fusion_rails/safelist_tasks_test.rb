@@ -10,11 +10,10 @@ require "rake"
 class SafelistTasksTest < ActiveSupport::TestCase
   ROOT = File.expand_path("../..", __dir__)
 
-  RAKE_FILES = %w[ lib/tasks/fusion_logo.rake lib/tasks/fusion_skills.rake fusion-agent/lib/tasks/fusion_agent.rake fusion-mcp/lib/tasks/fusion_mcp.rake ]
+  RAKE_FILES = %w[ lib/tasks/fusion_logo.rake lib/tasks/fusion_skills.rake fusion-agent/lib/tasks/fusion_agent.rake ]
   SAFELISTS = %w[
     lib/generators/auto_controller/templates/tailwind/fusion-auto-controller.html
     fusion-agent/lib/generators/fusion_agent/install/templates/fusion-agent.html
-    fusion-mcp/lib/generators/fusion_mcp/install/templates/fusion-mcp.html
   ]
 
   test "an application has no safelist task" do
@@ -35,8 +34,7 @@ class SafelistTasksTest < ActiveSupport::TestCase
 
   # A class a view uses and the shipped safelist lacks is never built in an
   # application. Each task rebuilds its file in place; the committed copy is put back.
-  { "Rakefile" => "auto_controller:safelist", "fusion-agent/Rakefile" => "fusion_agent:safelist",
-    "fusion-mcp/Rakefile" => "fusion_mcp:safelist" }
+  { "Rakefile" => "auto_controller:safelist", "fusion-agent/Rakefile" => "fusion_agent:safelist" }
     .zip(SAFELISTS).each do |(rakefile, task), safelist|
       test "the shipped #{File.basename(safelist)} is the one #{task} builds" do
         target = File.join(ROOT, safelist)

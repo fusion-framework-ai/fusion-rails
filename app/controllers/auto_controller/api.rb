@@ -11,7 +11,7 @@ class AutoController
 
     included do
       before_action :refuse_json_without_api, :fold_flat_body
-      helper_method :serves_json?
+      helper_method :mcp_call?
     end
 
     private
@@ -23,15 +23,19 @@ class AutoController
     # A resource with no api:, a request for the style it did not declare, or an
     # action with no JSON (new, edit), refuses before
     # any query or check: 406, rather than the gem's generic template answering for
-    # a model that never asked. Authentication has already run by now.
+    # a model that never asked. Authentication has already run by now. An action the
+    # model offers with mcp: answers an MCP client's call whatever api: says.
     def refuse_json_without_api
-      head :not_acceptable if api_request? && !serves_json?
+      return unless api_request?
+
+      style = request.format.symbol == :jsonapi ? :jsonapi : :simple
+      head :not_acceptable unless (self.class.api == style && action_name.in?(ACTIONS)) || mcp_call?
     end
 
-    # Whether this action answers the request's JSON style. The JSON templates ask too.
-    def serves_json?
-      style = request.format.symbol == :jsonapi ? :jsonapi : :simple
-      self.class.api == style && action_name.in?(ACTIONS)
+    # Auto::McpController marks the request it hands on, in the Rack environment, where
+    # no header a client sends can reach.
+    def mcp_call?
+      request.env[Auto::McpController::CALL] == true && request.format.json? && action_name.to_sym.in?(self.class.mcp_actions)
     end
 
     # A flat body is the keyed body without its key. It is folded under the model's
