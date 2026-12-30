@@ -6,15 +6,15 @@ class User::OauthsControllerTest < ActionDispatch::IntegrationTest
   VERIFIER = "a-code-verifier-of-at-least-forty-three-characters"
 
   setup do
-    # No test fetches a client's document.
-    @fetch = User::Oauth.method(:client_document)
-    User::Oauth.define_singleton_method(:client_document) do |client_id|
+    # No test fetches a client's metadata.
+    User::Oauth.alias_method :fetched_client_metadata, :client_metadata
+    User::Oauth.define_method(:client_metadata) do
       { "client_id" => CLAUDE, "client_name" => "Claude", "redirect_uris" => [ CALLBACK ] } if client_id == CLAUDE
     end
     sign_in_as users(:one)
   end
 
-  teardown { User::Oauth.define_singleton_method(:client_document, @fetch) }
+  teardown { User::Oauth.alias_method :client_metadata, :fetched_client_metadata }
 
   test "a client the user authorizes exchanges its code for one of the user's access tokens, once" do
     get new_user_oauth_path, params: request_from_the_client

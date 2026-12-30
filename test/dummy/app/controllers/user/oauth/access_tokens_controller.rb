@@ -15,7 +15,5 @@ class User::Oauth::AccessTokensController < ApplicationController
   end
 
   private
-    def oauth_params
-      params.permit(:code, :client_id, :redirect_uri, :code_verifier).to_h.symbolize_keys
-    end
+    def oauth_params = params.permit(:code, :client_id, :redirect_uri, :code_verifier).to_h.symbolize_keys
 end
