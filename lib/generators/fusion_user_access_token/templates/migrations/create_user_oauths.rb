@@ -10,7 +10,6 @@ class CreateUserOauths < ActiveRecord::Migration[<%= ActiveRecord::Migration.cur
       t.string :client_name, null: false
       t.string :redirect_uri, null: false
       t.string :code_challenge, null: false
-      t.string :permission, null: false, default: "read"
       t.string :code
 
       t.timestamps

@@ -12,6 +12,6 @@ class User::Oauth::AccessTokensController < ApplicationController
     return render(json: { error: "invalid_grant" }, status: :bad_request) unless access_token
 
     response.headers["Cache-Control"] = "no-store"
-    render json: { access_token: access_token.token, token_type: "Bearer", scope: access_token.permission_write? ? "read write" : "read" }
+    render json: { access_token: access_token.token, token_type: "Bearer" }
   end
 end

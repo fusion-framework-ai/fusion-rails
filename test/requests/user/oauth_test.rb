@@ -24,7 +24,7 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
     get response.headers["WWW-Authenticate"][/resource_metadata="([^"]+)"/, 1]
     assert_equal({ "resource" => "https://www.example.com/mcp", "authorization_servers" => [ "https://www.example.com" ],
-      "scopes_supported" => %w[ read write ], "bearer_methods_supported" => %w[ header ] }, response.parsed_body)
+      "bearer_methods_supported" => %w[ header ] }, response.parsed_body)
 
     get "/.well-known/oauth-authorization-server"
     server = response.parsed_body
@@ -41,7 +41,7 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     get server["authorization_endpoint"], params: request_from_the_client
     assert_response :ok
     assert_select "h1", "Connect Claude?"
-    assert_includes response.body, "It can create and change the records you can"
+    assert_includes response.body, "and can do what you can"
     assert_includes response.body, "claude.example"
 
     # The user clicks Connect, and the browser carries a code back to the client.
@@ -61,7 +61,7 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     assert_response :ok
     assert_equal "no-store", response.headers["Cache-Control"]
     token = response.parsed_body
-    assert_equal [ "Bearer", "read write" ], token.values_at("token_type", "scope")
+    assert_equal "Bearer", token["token_type"]
 
     access_token = @user.access_tokens.find_by!(token: token["access_token"])
     assert_equal [ "Claude", "write" ], [ access_token.name, access_token.permission ]
@@ -96,16 +96,6 @@ class UserOauthTest < ActionDispatch::IntegrationTest
       post user_oauth_access_token_path, params: swap(code)
       assert_response :bad_request
     end
-  end
-
-  test "a client that asks only to read gets a token that only reads" do
-    sign_in
-    get new_user_oauth_path, params: request_from_the_client(scope: "read")
-    assert_includes response.body, "It cannot create, change or delete a record."
-
-    post user_oauth_access_token_path, params: swap(connect(scope: "read"))
-    assert_equal "read", response.parsed_body["scope"]
-    assert @user.access_tokens.sole.permission_read?
   end
 
   test "a user who cancels sends the client back with nothing" do

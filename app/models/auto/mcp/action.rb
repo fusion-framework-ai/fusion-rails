@@ -14,17 +14,38 @@ module Auto
       CARRIED = %w[ HTTP_AUTHORIZATION HTTP_HOST SERVER_NAME SERVER_PORT rack.url_scheme HTTPS REMOTE_ADDR HTTP_X_FORWARDED_FOR
         HTTP_X_FORWARDED_HOST HTTP_X_FORWARDED_PORT HTTP_X_FORWARDED_PROTO HTTP_X_FORWARDED_SSL action_dispatch.request_id ].freeze
 
+      Resource = Data.define(:name, :controller, :parent, :actions) do
+        def self.all
+          routed.group_by { |route, controller| [ controller, (route.required_parts - [ :id ]).first ] }.filter_map do |(controller, parent), routes|
+            offered = routes.map { |route, _| route.defaults[:action].to_sym }.uniq & controller.mcp_actions
+            named = routes.map(&:first).select(&:name)
+            name = (named.find { |route| route.defaults[:action].in?(%w[ index create ]) } || named.first)&.name
+            new(name: name, controller: controller, parent: parent, actions: offered) if name && offered.any?
+          end
+        end
+
+        def self.routed
+          Rails.application.routes.routes.filter_map do |route|
+            controller = "#{route.defaults[:controller]}_controller".camelize.safe_constantize if route.defaults[:controller]
+            action = route.defaults[:action]&.to_sym
+            [ route, controller ] if controller.is_a?(Class) && controller < AutoController && route.verb == VERBS[action]
+          end
+        end
+        private_class_method :routed
+
+        def offers?(action) = actions.include?(action)
+
+        def path_to(action, id: nil, parent_id: nil, **query)
+          Rails.application.routes.url_for(controller: "/#{controller.controller_path}", action: action, format: :json, only_path: true,
+            params: query.compact, **{ id: id, parent => parent_id }.compact.transform_values(&:to_s))
+        end
+      end
+
       attr_reader :name, :resources
 
-      class << self
-        def offered_to(access_token)
-          offered.select { |action| access_token.permission_write? || !action.writes? }
-        end
-
-        def offered
-          resources = Resource.all
-          VERBS.keys.map { |name| new(name, resources.select { |resource| resource.offers?(name) }) }.select { |action| action.resources.any? }
-        end
+      def self.offered
+        resources = Resource.all
+        VERBS.keys.map { |name| new(name, resources.select { |resource| resource.offers?(name) }) }.select { |action| action.resources.any? }
       end
 
       def initialize(name, resources)

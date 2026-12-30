@@ -26,10 +26,10 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal "INV-1001-A", @invoice.reload.number
   end
 
-  test "a token that may only read is offered no action that writes" do
-    read = users(:one).access_tokens.create!(name: "Script").token
+  test "a token that may only read is refused, as it is for any POST" do
+    mcp("tools/list", token: users(:one).access_tokens.create!(name: "Script").token)
 
-    assert_equal %w[ index show ], mcp("tools/list", token: read).dig("result", "tools").pluck("name")
+    assert_response :unauthorized
   end
 
   private

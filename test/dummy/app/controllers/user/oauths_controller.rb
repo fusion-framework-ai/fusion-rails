@@ -23,7 +23,6 @@ class User::OauthsController < ApplicationController
     # until they are, the return address is a stranger's word.
     def set_oauth
       @oauth = Current.user.oauths.new(params.permit(:client_id, :redirect_uri, :code_challenge))
-      @oauth.permission = :write if params[:scope].to_s.split.include?("write")
       @oauth.validate
 
       if @oauth.errors.include?(:client_id) || @oauth.errors.include?(:redirect_uri)

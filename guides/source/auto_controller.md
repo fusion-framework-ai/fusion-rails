@@ -858,9 +858,9 @@ Fusion reads the token only on a JSON request. When a JSON request carries a tok
 
 ### Signing a Client In with OAuth
 
-A client that supports OAuth, such as Claude, needs no token from the user. The client opens the application in the user's browser. The user signs in if they are not signed in, and the Connect page names the client, says what the client can do, and shows the address the browser returns to. When the user clicks **Connect**, the application issues an access token to the client.
+A client that supports OAuth, such as Claude, needs no token from the user. The client opens the application in the user's browser. The user signs in if they are not signed in, and the Connect page names the client, says that it will act as the user, and shows the address the browser returns to. When the user clicks **Connect**, the application issues an access token to the client.
 
-The token is one of the user's access tokens, named for the client. It appears on the Access tokens page, it does not expire, and the user revokes it there to disconnect the client. A client that asks only to read receives a Read token.
+The token is one of the user's access tokens, named for the client. It appears on the Access tokens page, it does not expire, and the user revokes it there to disconnect the client.
 
 The sign-in follows OAuth 2.1 with PKCE, as the [MCP authorization specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization) requires:
 
@@ -1137,7 +1137,7 @@ A call that fails answers an error that the client can read, and changes nothing
 
 ### Connecting a Client
 
-A client signs in with one of the user's [access tokens](#signing-in-with-an-access-token), so it acts as that user. A Read token is offered `index` and `show`. A Read and write token is also offered `create`, `update` and `destroy`.
+A client signs in with one of the user's [access tokens](#signing-in-with-an-access-token), so it acts as that user and can do what the user can. The token must be a Read and write token, because every MCP message is a `POST`.
 
 A client that supports OAuth needs only the address. The user [signs it in from the browser](#signing-a-client-in-with-oauth). In Claude Code:
 

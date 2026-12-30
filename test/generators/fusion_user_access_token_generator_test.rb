@@ -117,16 +117,14 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
     end
   end
 
-  test 'an app whose concern an earlier run patched gains the bearer methods added since' do
+  test 'an app whose concern an earlier run patched gains the header that an OAuth client reads' do
     run_generator
     concern = File.join(destination_root, 'app/controllers/concerns/authentication.rb')
-    earlier, now = FusionUserAccessTokenGenerator.bearer_method_rewrites.first
-    File.write(concern, File.read(concern).sub(now, earlier))
-    assert_no_match(/find_access_token_by_authorization_header/, File.read(concern))
+    File.write(concern, File.read(concern).sub(/\n    # An OAuth client learns.*?^    end\n/m, ''))
+    assert_no_match(/resource_metadata/, File.read(concern))
 
     run_generator
 
-    assert_file 'app/controllers/concerns/authentication.rb', /def find_access_token_by_authorization_header/
     assert_equal File.read(File.expand_path('../dummy/app/controllers/concerns/authentication.rb', __dir__)), File.read(concern)
   end
 

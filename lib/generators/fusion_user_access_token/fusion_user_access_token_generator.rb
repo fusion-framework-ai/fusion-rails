@@ -29,9 +29,7 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
     end
 
     rewritable? "app/models/current.rb", CURRENT_REWRITES, done_when: "attribute :user"
-    unless rewritable? "app/controllers/concerns/authentication.rb", AUTHENTICATION_REWRITES, done_when: "authenticate_by_bearer_token"
-      rewritable? "app/controllers/concerns/authentication.rb", self.class.bearer_method_rewrites, done_when: "find_access_token_by_authorization_header", written_by: "an earlier fusion_user_access_token"
-    end
+    rewritable? "app/controllers/concerns/authentication.rb", AUTHENTICATION_REWRITES, done_when: "authenticate_by_bearer_token"
   end
 
   def copy_access_token_model
@@ -93,24 +91,6 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
       "    def request_authentication\n      return request_http_token_authentication if request.format.symbol.in?(%i[ json jsonapi ])\n\n      session[:return_to_after_authenticating] = request.url\n"
   }.freeze
 
-  # An application that ran this generator before 0.2 has this method, and not the three that follow it now.
-  EARLIER_AUTHENTICATE_BY_BEARER_TOKEN = <<-RUBY
-    def authenticate_by_bearer_token
-      @authenticated_by_bearer_token ||= authenticate_with_http_token do |token, _options|
-        access_token = User::AccessToken.find_by(token: token)
-        next unless access_token&.allows?(request.request_method)
-
-        Current.user = access_token.user
-        true
-      end
-    end
-  RUBY
-
-  def self.bearer_method_rewrites
-    methods = File.read(File.join(source_root, "controllers/concerns/authentication_bearer_methods.rb"))
-    { EARLIER_AUTHENTICATE_BY_BEARER_TOKEN => methods[/^    def authenticate_by_bearer_token\n.*?^    def request_http_token_authentication\(\*\)\n.*?^    end\n/m] }
-  end
-
   # A browser's user is its session's. A token's user has no session, so Current
   # holds a user in its own right and reads the session's only when nothing set one.
   def patch_current_for_a_user_without_a_session
@@ -120,12 +100,18 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
   # Three lines of Rails' concern change and a block of methods joins it.
   def patch_authentication_for_bearer_tokens
     concern = "app/controllers/concerns/authentication.rb"
-    if rewrite(concern, AUTHENTICATION_REWRITES, done_when: "authenticate_by_bearer_token")
-      inject_into_file concern, File.read(File.join(self.class.source_root, "controllers/concerns/authentication_bearer_methods.rb")),
-        before: /^end\s*\z/
-    else
-      rewrite concern, self.class.bearer_method_rewrites, done_when: "find_access_token_by_authorization_header", written_by: "an earlier fusion_user_access_token"
-    end
+    return unless rewrite(concern, AUTHENTICATION_REWRITES, done_when: "authenticate_by_bearer_token")
+
+    inject_into_file concern, File.read(File.join(self.class.source_root, "controllers/concerns/authentication_bearer_methods.rb")),
+      before: /^end\s*\z/
+  end
+
+  def patch_authentication_for_oauth_clients
+    concern = "app/controllers/concerns/authentication.rb"
+    return if File.read(File.join(destination_root, concern)).include?("resource_metadata")
+
+    inject_into_file concern, File.read(File.join(self.class.source_root, "controllers/concerns/authentication_oauth_methods.rb")),
+      before: /^end\s*\z/
   end
 
   def copy_access_tokens_controller
@@ -187,21 +173,21 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
     # recognise — edited by hand, or written by a Rails this generator does not
     # know — is left whole and named, rather than half rewritten. Returns false
     # when the file was patched on an earlier run.
-    def rewritable?(path, rewrites, done_when:, written_by: "rails generate authentication")
+    def rewritable?(path, rewrites, done_when:)
       content = File.read(File.join(destination_root, path))
       return false if content.include?(done_when)
 
       missing = rewrites.keys.reject { |target| content.include?(target) }
       if missing.any?
-        raise Thor::Error, "#{path} is not as #{written_by} wrote it, so nothing was written. " \
+        raise Thor::Error, "#{path} is not as rails generate authentication wrote it, so nothing was written. " \
                            "Could not find:\n\n#{missing.join("\n")}\nApply the change by hand, or restore the file and run again."
       end
 
       true
     end
 
-    def rewrite(path, rewrites, done_when:, **options)
-      return false unless rewritable?(path, rewrites, done_when: done_when, **options)
+    def rewrite(path, rewrites, done_when:)
+      return false unless rewritable?(path, rewrites, done_when: done_when)
 
       rewrites.each { |from, to| gsub_file path, from, to }
       true

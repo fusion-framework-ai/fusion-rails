@@ -20,10 +20,6 @@ module Auto
     end
 
     private
-      # Every MCP message is a POST, which a token that may only read may not send. The
-      # auto controller that answers a call asks what the token may send.
-      def access_token_allows_request?(access_token) = true
-
       def answer(method, params)
         case method
         when "initialize" then { result: { protocolVersion: protocol_version(params["protocolVersion"]), capabilities: { tools: {} }, serverInfo: server_info } }
@@ -37,7 +33,7 @@ module Auto
       end
 
       def actions
-        @actions ||= Mcp::Action.offered_to(find_access_token_by_authorization_header)
+        @actions ||= Mcp::Action.offered
       end
 
       def protocol_version(asked)

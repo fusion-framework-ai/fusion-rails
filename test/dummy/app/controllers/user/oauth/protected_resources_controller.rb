@@ -5,6 +5,6 @@ class User::Oauth::ProtectedResourcesController < ApplicationController
 
   def show
     render json: { resource: [ request.base_url, params[:path] ].compact.join("/"), authorization_servers: [ request.base_url ],
-      scopes_supported: %w[ read write ], bearer_methods_supported: %w[ header ] }
+      bearer_methods_supported: %w[ header ] }
   end
 end

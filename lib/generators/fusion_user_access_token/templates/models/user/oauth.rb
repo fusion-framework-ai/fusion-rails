@@ -10,8 +10,6 @@ class User::Oauth < ApplicationRecord
 
   has_secure_token :code
 
-  enum :permission, { read: "read", write: "write" }, default: :read, prefix: true
-
   before_validation :read_the_client_document
   validates :code_challenge, presence: true
 
@@ -22,7 +20,7 @@ class User::Oauth < ApplicationRecord
     transaction do
       next unless where(id: oauth.id).where.not(code: nil).update_all(code: nil) == 1
 
-      oauth.user.access_tokens.create!(name: oauth.client_name, permission: oauth.permission).tap { |access_token| oauth.update!(access_token: access_token) }
+      oauth.user.access_tokens.create!(name: oauth.client_name, permission: :write).tap { |access_token| oauth.update!(access_token: access_token) }
     end
   end
 

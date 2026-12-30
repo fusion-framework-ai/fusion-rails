@@ -44,8 +44,8 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal(-32700, response.parsed_body.dig("error", "code"))
   end
 
-  test "a token that may write is offered the five actions, each with the resources that offer it by route name" do
-    tools = mcp("tools/list", permission: :write).dig("result", "tools").to_h { |tool| [ tool["name"], tool ] }
+  test "a client is offered the five actions, each with the resources that offer it by route name" do
+    tools = mcp("tools/list").dig("result", "tools").to_h { |tool| [ tool["name"], tool ] }
 
     assert_equal %w[ index show create update destroy ], tools.keys
     assert_equal %w[ notes organization_people organizations product_notes products ], resources_of(tools["index"])
@@ -60,12 +60,10 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal({ "readOnlyHint" => false, "destructiveHint" => true }, tools["destroy"]["annotations"])
   end
 
-  test "a token that may only read is offered no action that writes, and cannot call one" do
-    assert_equal %w[ index show ], mcp("tools/list").dig("result", "tools").pluck("name")
+  test "a token that may only read is refused, as it is for any POST" do
+    post mcp_path, params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json, headers: token_headers(@member, permission: :read)
 
-    assert_no_difference "Organization.count" do
-      assert_equal "Unknown tool: create", mcp("tools/call", name: "create", arguments: { resource: "organizations", attributes: { name: "Harrisongs" } }).dig("error", "message")
-    end
+    assert_response :unauthorized
   end
 
   test "index finds a resource's records a page at a time" do
@@ -82,23 +80,23 @@ class McpTest < ActionDispatch::IntegrationTest
   test "show, create and update run the auto controller's own actions" do
     assert_equal organization_url(@apple), call("show", resource: "organizations", id: @apple.id)["url"]
 
-    created = call("create", permission: :write, resource: "organizations", attributes: { name: "Harrisongs" })
+    created = call("create", resource: "organizations", attributes: { name: "Harrisongs" })
     assert_equal "Harrisongs", Organization.find(created["id"]).name
 
-    call("update", permission: :write, resource: "organizations", id: @apple.id, attributes: { name: "Apple" })
+    call("update", resource: "organizations", id: @apple.id, attributes: { name: "Apple" })
     assert_equal "Apple", @apple.reload.name
     assert_not @failed
   end
 
   test "the model's policy decides, and a refusal changes nothing" do
     assert_no_difference "Product.count" do
-      refusal = call("destroy", permission: :write, resource: "products", id: @product.id)
+      refusal = call("destroy", resource: "products", id: @product.id)
       assert @failed
       assert_match(/permission/, refusal["error"])
     end
 
     assert_difference "Product.count", -1 do
-      assert_equal({ "destroyed" => true }, call("destroy", user: @admin, permission: :write, resource: "products", id: @product.id))
+      assert_equal({ "destroyed" => true }, call("destroy", user: @admin, resource: "products", id: @product.id))
     end
   end
 
@@ -107,7 +105,7 @@ class McpTest < ActionDispatch::IntegrationTest
     assert @failed
 
     assert_no_difference "Product.count" do
-      errors = call("create", user: @admin, permission: :write, resource: "products", attributes: { name: "Let It Be" })["errors"]
+      errors = call("create", user: @admin, resource: "products", attributes: { name: "Let It Be" })["errors"]
       assert_equal [ "must exist" ], errors["organization"]
       assert @failed
     end
@@ -121,7 +119,7 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal "index of organization_people needs parent_id.", call("index", resource: "organization_people")["error"]
 
     assert_difference -> { @apple.approvals.count }, 1 do
-      call("create", permission: :write, resource: "organization_approvals", parent_id: @apple.id)
+      call("create", resource: "organization_approvals", parent_id: @apple.id)
     end
   end
 
@@ -137,7 +135,7 @@ class McpTest < ActionDispatch::IntegrationTest
 
     assert_no_difference "Note.count" do
       assert_equal "There is no such product, or you may not see it.",
-        call("create", user: @admin, permission: :write, resource: "product_notes", parent_id: draft.id, attributes: { name: "Mix" })["error"]
+        call("create", user: @admin, resource: "product_notes", parent_id: draft.id, attributes: { name: "Mix" })["error"]
     end
   end
 
@@ -156,22 +154,22 @@ class McpTest < ActionDispatch::IntegrationTest
   end
 
   test "a resource that does not offer the action is refused, naming the ones that do" do
-    assert_equal "destroy takes one of these resources: products.", call("destroy", permission: :write, resource: "organizations", id: @apple.id)["error"]
+    assert_equal "destroy takes one of these resources: products.", call("destroy", resource: "organizations", id: @apple.id)["error"]
     assert Organization.exists?(@apple.id)
   end
 
   private
-    def token_headers(user, permission: :read)
+    def token_headers(user, permission: :write)
       bearer(user, permission: permission).merge("Content-Type" => "application/json", "Accept" => "application/json, text/event-stream")
     end
 
-    def mcp(method, user: @member, permission: :read, **params)
+    def mcp(method, user: @member, permission: :write, **params)
       post mcp_path, params: { jsonrpc: "2.0", id: 1, method: method, params: params.presence }.compact.to_json, headers: token_headers(user, permission: permission)
       assert_response :ok
       response.parsed_body
     end
 
-    def call(action, user: @member, permission: :read, **arguments)
+    def call(action, user: @member, permission: :write, **arguments)
       result = mcp("tools/call", user: user, permission: permission, name: action, arguments: arguments).fetch("result")
       @failed = result["isError"]
       JSON.parse(result.dig("content", 0, "text"))

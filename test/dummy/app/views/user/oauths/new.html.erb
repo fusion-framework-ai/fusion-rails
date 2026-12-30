@@ -6,17 +6,8 @@
 
     <div class="bg-base-100 rounded-box shadow-[0_2px_8px_0_rgba(0,0,0,0.04)] p-8">
       <p class="text-sm text-base-content/60 mb-4">
-        It will use this application as you, <%= Current.user.email_address %>.
+        It will use this application as you, <%= Current.user.email_address %>, and can do what you can.
       </p>
-
-      <ul class="list-disc pl-5 space-y-1 text-sm mb-4">
-        <li>It can find and read the records you can see.</li>
-        <% if @oauth.permission_write? %>
-          <li>It can create and change the records you can, and delete one where the application allows it.</li>
-        <% else %>
-          <li>It cannot create, change or delete a record.</li>
-        <% end %>
-      </ul>
 
       <%# The host is where the sign-in is sent, and all that tells one client from a copy of it. %>
       <p class="text-sm text-base-content/60 mb-6">
