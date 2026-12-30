@@ -25,6 +25,12 @@ module FusionMcp
       Fusion::Mcp::ToolSet.reset
     end
 
+    # Two controllers that offer one tool name stop the boot where the code is loaded
+    # whole, and not a client's first request.
+    config.after_initialize do |app|
+      Fusion::Mcp::ToolSet.tools if app.config.eager_load
+    end
+
     # After the application's initializers, so nothing there leaves Doorkeeper with settings
     # weaker than these. Last here, because a railtie's initializers run in the order written.
     initializer "fusion_mcp.authorization_server", after: :load_config_initializers do
