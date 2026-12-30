@@ -25,9 +25,11 @@ module FusionMcp
       Fusion::Mcp::ToolSet.reset
     end
 
-    # Two controllers that offer one tool name stop the boot where the code is loaded
-    # whole, and not a client's first request.
-    config.after_initialize do |app|
+    # The tools are read from the routes, so they are read again when the routes load.
+    # Where the code is loaded whole, they are read at once: two controllers that offer
+    # one tool name then stop the boot, and not a client's first request.
+    config.after_routes_loaded do |app|
+      Fusion::Mcp::ToolSet.reset
       Fusion::Mcp::ToolSet.tools if app.config.eager_load
     end
 
