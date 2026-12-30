@@ -7,7 +7,7 @@
 
 ### Upgrading
 
-* To let an OAuth client sign in, run `bin/rails generate fusion_user_access_token` again and `bin/rails db:migrate`. The generator adds `User::Oauth`, its controller, pages, routes and migration, and asks before it replaces `app/models/user/access_token.rb`, which gains one line: `has_one :oauth, class_name: "User::Oauth", dependent: :destroy`.
+* To let an OAuth client sign in, run `bin/rails generate fusion_user_access_token` again and `bin/rails db:migrate`. The generator adds `User::Oauth`, its controller, pages, routes and migration, and changes no file the application already has except `app/models/user.rb` and `config/routes.rb`.
 
 ## 0.1.0 (2026-12-29)
 

@@ -159,12 +159,12 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     assert_response :not_acceptable
   end
 
-  test "revoking the token removes the record of the sign-in" do
+  test "the record of the sign-in goes with its token, however the token is deleted" do
     sign_in
     post token_user_oauth_path, params: swap(connect)
 
     assert_difference "User::Oauth.count", -1 do
-      @user.access_tokens.sole.destroy!
+      @user.access_tokens.delete_all
     end
   end
 

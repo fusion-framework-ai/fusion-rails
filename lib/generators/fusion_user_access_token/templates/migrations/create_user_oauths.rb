@@ -4,7 +4,8 @@ class CreateUserOauths < ActiveRecord::Migration[<%= ActiveRecord::Migration.cur
 
     create_table :user_oauths, id: primary_key_type do |t|
       t.references :user, null: false, foreign_key: true, type: foreign_key_type
-      t.references :access_token, foreign_key: { to_table: :user_access_tokens }, type: foreign_key_type
+      # Deactivating a user deletes their tokens without loading them, so the database removes the row with its token.
+      t.references :access_token, foreign_key: { to_table: :user_access_tokens, on_delete: :cascade }, type: foreign_key_type
       t.string :client_id, null: false
       t.string :client_name, null: false
       t.string :redirect_uri, null: false

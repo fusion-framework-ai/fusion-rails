@@ -36,6 +36,15 @@ class User::OauthsControllerTest < ActionDispatch::IntegrationTest
     assert_response :bad_request
   end
 
+  test "the record of the sign-in goes with its token, however the token is deleted" do
+    post user_oauth_path, params: request_from_the_client
+    post token_user_oauth_path, params: swap(URI.decode_www_form(URI.parse(response.location).query).to_h.fetch("code"))
+
+    assert_difference -> { User::Oauth.count }, -1 do
+      users(:one).access_tokens.delete_all
+    end
+  end
+
   test "a code is not swapped without the client's proof" do
     post user_oauth_path, params: request_from_the_client
     code = URI.decode_www_form(URI.parse(response.location).query).to_h.fetch("code")

@@ -1,7 +1,5 @@
 class User::AccessToken < ApplicationRecord
   belongs_to :user
-  # The OAuth sign-in that produced the token, when a client was signed in that way.
-  has_one :oauth, class_name: "User::Oauth", dependent: :destroy
 
   has_secure_token :token
 

@@ -36,6 +36,7 @@ ActiveRecord::Schema[8.1].define do
     t.timestamps
   end
   add_index :user_oauths, :code, unique: true
+  add_foreign_key :user_oauths, :user_access_tokens, column: :access_token_id, on_delete: :cascade
 
   create_table :organizations, force: true do |t|
     t.string :name, null: false
