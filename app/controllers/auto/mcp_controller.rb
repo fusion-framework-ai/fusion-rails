@@ -3,6 +3,10 @@ module Auto
     skip_after_action :verify_fusion_authorization, raise: false
     before_action :forbid_dns_rebinding
 
+    rescue_from ActionDispatch::Http::Parameters::ParseError do
+      render json: { jsonrpc: "2.0", id: nil, error: { code: -32700, message: "Parse error" } }, status: :bad_request
+    end
+
     def create
       message = Mcp::Message.from_request(request)
 
@@ -11,8 +15,6 @@ module Auto
       else
         render json: message.response, status: message.http_status
       end
-    rescue JSON::ParserError
-      render json: Mcp::Message::PARSE_ERROR, status: :bad_request
     end
 
     # A client of an earlier MCP revision opens a stream with GET, which this server does not offer.

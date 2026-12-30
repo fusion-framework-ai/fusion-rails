@@ -4,23 +4,22 @@ module Auto
       PROTOCOL_VERSION = "2026-07-28".freeze
       PROTOCOL_VERSION_META_KEY = "io.modelcontextprotocol/protocolVersion".freeze
       HTTP_STATUS_OF_ERROR_CODE = { -32020 => :bad_request, -32022 => :bad_request, -32602 => :bad_request, -32601 => :not_found }.freeze
-      PARSE_ERROR = { jsonrpc: "2.0", id: nil, error: { code: -32700, message: "Parse error" } }.freeze
       CACHEABLE_FOR_ANY_USER = { ttlMs: 5.minutes.in_milliseconds, cacheScope: "public" }.freeze
 
-      def self.from_request(request) = new(JSON.parse(request.raw_post), request.env)
+      def self.from_request(request) = new(request.request_parameters, request)
 
-      def initialize(json_rpc_message, client_request_env)
-        @json_rpc_message, @client_request_env = json_rpc_message, client_request_env
+      def initialize(json_rpc_message, client_request)
+        @json_rpc_message, @client_request = json_rpc_message, client_request
       end
 
-      def notification? = !(@json_rpc_message.is_a?(Hash) && @json_rpc_message.key?("id"))
+      def notification? = !@json_rpc_message.key?("id")
       def response = @response ||= { jsonrpc: "2.0", id: @json_rpc_message["id"] }.merge(header_error || result_or_error)
       def http_status = response.key?(:error) ? HTTP_STATUS_OF_ERROR_CODE.fetch(response.dig(:error, :code)) : :ok
 
       private
         def requested_method = @json_rpc_message["method"]
         def params = @json_rpc_message["params"] || {}
-        def header(name) = @client_request_env["HTTP_#{name.upcase.tr("-", "_")}"]
+        def header(name) = @client_request.headers[name]
 
         def header_error
           version_in_header = header("MCP-Protocol-Version")
@@ -44,16 +43,16 @@ module Auto
           case requested_method
           when "server/discover" then complete_result(supportedVersions: [ PROTOCOL_VERSION ], capabilities: { tools: {} }, _meta: { "io.modelcontextprotocol/serverInfo" => server_info }, **CACHEABLE_FOR_ANY_USER)
           when "tools/list" then complete_result(tools: Action.offered, **CACHEABLE_FOR_ANY_USER)
-          when "tools/call" then result_of_calling_the_action
+          when "tools/call" then action_result
           else { error: { code: -32601, message: "Method not found" } }
           end
         end
 
-        def result_of_calling_the_action
+        def action_result
           action = Action.offered.find { |offered_action| offered_action.name.to_s == params["name"] }
           return { error: { code: -32602, message: "Unknown tool: #{params["name"]}" } } unless action
 
-          complete_result(**action.call(params["arguments"] || {}, @client_request_env))
+          complete_result(**action.call(params["arguments"] || {}, @client_request))
         end
 
         def complete_result(**result) = { result: { resultType: "complete", **result } }

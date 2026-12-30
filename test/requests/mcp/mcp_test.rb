@@ -50,9 +50,14 @@ class McpTest < ActionDispatch::IntegrationTest
     get mcp_path, headers: token_headers(@member)
     assert_response :method_not_allowed
 
-    post mcp_path, params: "not json", headers: token_headers(@member)
-    assert_response :bad_request
-    assert_equal(-32700, response.parsed_body.dig("error", "code"))
+    [ false, true ].each do |forgery_protection|
+      ActionController::Base.allow_forgery_protection = forgery_protection
+      post mcp_path, params: "not json", headers: token_headers(@member)
+      assert_response :bad_request
+      assert_equal(-32700, response.parsed_body.dig("error", "code"))
+    end
+  ensure
+    ActionController::Base.allow_forgery_protection = false
   end
 
   test "a client is offered the five actions, each with the resources that offer it by route name" do
