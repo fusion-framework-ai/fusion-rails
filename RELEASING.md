@@ -21,7 +21,7 @@ $ cd tryout
 $ bin/rails test
 ```
 
-Open a pull request for the branch and merge it. Then pull `main` and tag the release:
+Open a pull request for the branch and merge it. The merge starts a guides deploy on `main`. Wait for that deploy to finish: one still running when the tag is pushed shows the new version's guides before its gems exist. Then pull `main` and tag the release:
 
 ```bash
 $ bundle exec rake release:draft
