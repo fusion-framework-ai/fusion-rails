@@ -99,7 +99,9 @@ namespace :guides do
 
   # The site as deployed: edge from this checkout at /edge/, each minor release's
   # latest tag at /vMAJOR.MINOR/, and the latest release at the root. Before the
-  # first release the root is edge. Each version is built from its own guides and
+  # first release the root is edge. A tag counts once its GitHub release is published:
+  # the tag is pushed first, and until then its gems are not on RubyGems. So the task
+  # asks GitHub, with GH_TOKEN if it is set. Each version is built from its own guides and
   # pictures, in this checkout's layout, styles and scripts, so every version has the
   # same header and its version menu lists them all.
   desc "Build every version of the guides into guides/site"
@@ -109,7 +111,16 @@ namespace :guides do
     site = File.join(__dir__, "guides/site")
     rm_rf site
 
-    tags = `git tag --list 'v*'`.split.filter_map { |tag| Gem::Version.new(tag.delete_prefix("v")) rescue nil }.reject(&:prerelease?)
+    require "json"
+    require "net/http"
+    repository = ENV.fetch("GITHUB_REPOSITORY", "fusion-framework-ai/fusion-rails")
+    request = Net::HTTP::Get.new(URI("https://api.github.com/repos/#{repository}/releases?per_page=100"))
+    request["Authorization"] = "Bearer #{ENV['GH_TOKEN']}" if ENV["GH_TOKEN"]
+    response = Net::HTTP.start(request.uri.host, request.uri.port, use_ssl: true) { |http| http.request(request) }
+    abort "GitHub did not list the releases of #{repository}: #{response.code} #{response.message}." unless response.is_a?(Net::HTTPSuccess)
+    published = JSON.parse(response.body).reject { |release| release["draft"] }.map { |release| release["tag_name"] }
+
+    tags = (`git tag --list 'v*'`.split & published).filter_map { |tag| Gem::Version.new(tag.delete_prefix("v")) rescue nil }.reject(&:prerelease?)
     releases = tags.group_by { |version| version.segments.first(2) }.values.map(&:max).sort.reverse
     folder = ->(version) { "v#{version.segments.first(2).join('.')}" }
     menu = [ { label: "Edge", folder: "edge" } ] + releases.map { |version| { label: version.to_s, folder: folder.(version) } }

@@ -122,7 +122,8 @@ jobs:
   # Every version of the guides, deployed to guides.fusionrails.org on every commit to
   # main and when a release is published: edge at /edge/, each minor release at
   # /vMAJOR.MINOR/, and the latest release at the root (see rake guides:site). A tag
-  # alone deploys nothing: it is pushed before its gems are.
+  # alone deploys nothing, and the site leaves out a tag whose release is not yet
+  # published: the tag is pushed before its gems are.
   deploy-guides:
     if: github.event_name == 'release' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     needs: guides
@@ -136,6 +137,8 @@ jobs:
         with:
           bundler-cache: true
       - run: bundle exec rake guides:site
+        env:
+          GH_TOKEN: ${{ github.token }}
       - uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
