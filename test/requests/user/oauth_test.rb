@@ -67,8 +67,8 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     assert_equal [ "Claude", "write" ], [ access_token.name, access_token.permission ]
     assert_equal access_token, @user.oauths.sole.access_token
 
-    post mcp_path, params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json,
-      headers: { "Content-Type" => "application/json", "Authorization" => "Bearer #{token["access_token"]}" }
+    post mcp_path, params: { jsonrpc: "2.0", id: 1, method: "tools/list", params: { _meta: { "io.modelcontextprotocol/protocolVersion" => "2026-07-28" } } }.to_json,
+      headers: { "Content-Type" => "application/json", "Authorization" => "Bearer #{token["access_token"]}", "MCP-Protocol-Version" => "2026-07-28", "Mcp-Method" => "tools/list" }
     assert_equal %w[ index show create update destroy ], response.parsed_body.dig("result", "tools").pluck("name")
   end
 

@@ -34,8 +34,9 @@ class McpTest < ActionDispatch::IntegrationTest
 
   private
     def mcp(method, token: @token, **params)
-      post mcp_path, params: { jsonrpc: "2.0", id: 1, method: method, params: params.presence }.compact.to_json,
-        headers: { "Content-Type" => "application/json", "Accept" => "application/json, text/event-stream", "Authorization" => "Bearer #{token}" }
+      post mcp_path, params: { jsonrpc: "2.0", id: 1, method: method, params: params.merge(_meta: { "io.modelcontextprotocol/protocolVersion" => "2026-07-28" }) }.to_json,
+        headers: { "Content-Type" => "application/json", "Accept" => "application/json, text/event-stream", "Authorization" => "Bearer #{token}",
+          "MCP-Protocol-Version" => "2026-07-28", "Mcp-Method" => method, "Mcp-Name" => params[:name] }.compact
       response.parsed_body
     end
 

@@ -19,20 +19,31 @@ class McpTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a client is told what the server is when it connects" do
-    result = mcp("initialize", protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "Claude" })["result"]
+  test "a client discovers what the server is and which protocol version it speaks" do
+    result = mcp("server/discover")["result"]
 
-    assert_equal "2025-06-18", result["protocolVersion"]
-    assert_equal({ "tools" => {} }, result["capabilities"])
-    assert_equal "Dummy", result.dig("serverInfo", "title")
+    assert_equal [ "complete", [ "2026-07-28" ], { "tools" => {} } ], result.values_at("resultType", "supportedVersions", "capabilities")
+    assert_equal "Dummy", result.dig("_meta", "io.modelcontextprotocol/serverInfo", "title")
+    assert_equal [ 300_000, "public" ], result.values_at("ttlMs", "cacheScope")
+  end
 
-    assert_equal "2025-11-25", mcp("initialize", protocolVersion: "1999-01-01")["result"]["protocolVersion"]
-    assert_equal({}, mcp("ping")["result"])
-    assert_equal(-32601, mcp("resources/list").dig("error", "code"))
+  test "a request for another protocol version, or whose headers do not match its body, is refused" do
+    assert_equal [ -32020, [ "2026-07-28" ] ], refusal(:bad_request, "initialize", { "MCP-Protocol-Version" => nil }).then { |error| [ error["code"], error.dig("data", "supported") ] }
+    assert_equal({ "supported" => [ "2026-07-28" ], "requested" => "2025-11-25" }, refusal(:bad_request, "tools/list", { "MCP-Protocol-Version" => "2025-11-25" })["data"])
+    assert_equal(-32020, refusal(:bad_request, "tools/list", { "Mcp-Method" => "tools/call" })["code"])
+    assert_equal(-32020, refusal(:bad_request, "tools/call", { "Mcp-Name" => "destroy" }, name: "index", arguments: { resource: "organizations" })["code"])
+    assert_equal(-32601, refusal(:not_found, "resources/list")["code"])
+    assert_equal(-32602, refusal(:bad_request, "tools/call", name: "archive")["code"])
+  end
+
+  test "a request from a page on another site is refused" do
+    post mcp_path, params: body("tools/list"), headers: token_headers(@member, "tools/list").merge("Origin" => "https://evil.example")
+
+    assert_response :forbidden
   end
 
   test "a notification is accepted with nothing to say, and there is no stream of the server's own messages" do
-    post mcp_path, params: { jsonrpc: "2.0", method: "notifications/initialized" }.to_json, headers: token_headers(@member)
+    post mcp_path, params: { jsonrpc: "2.0", method: "notifications/cancelled" }.to_json, headers: token_headers(@member)
     assert_response :accepted
     assert_empty response.body
 
@@ -61,7 +72,7 @@ class McpTest < ActionDispatch::IntegrationTest
   end
 
   test "a token that may only read is refused, as it is for any POST" do
-    post mcp_path, params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json, headers: token_headers(@member, permission: :read)
+    post mcp_path, params: body("tools/list"), headers: token_headers(@member, "tools/list", permission: :read)
 
     assert_response :unauthorized
   end
@@ -159,14 +170,25 @@ class McpTest < ActionDispatch::IntegrationTest
   end
 
   private
-    def token_headers(user, permission: :write)
-      bearer(user, permission: permission).merge("Content-Type" => "application/json", "Accept" => "application/json, text/event-stream")
+    def token_headers(user, method = nil, name = nil, permission: :write)
+      bearer(user, permission: permission).merge("Content-Type" => "application/json", "Accept" => "application/json, text/event-stream",
+        "MCP-Protocol-Version" => "2026-07-28", "Mcp-Method" => method, "Mcp-Name" => name).compact
+    end
+
+    def body(method, **params)
+      { jsonrpc: "2.0", id: 1, method: method, params: params.merge(_meta: { "io.modelcontextprotocol/protocolVersion" => "2026-07-28" }) }.to_json
     end
 
     def mcp(method, user: @member, permission: :write, **params)
-      post mcp_path, params: { jsonrpc: "2.0", id: 1, method: method, params: params.presence }.compact.to_json, headers: token_headers(user, permission: permission)
+      post mcp_path, params: body(method, **params), headers: token_headers(user, method, params[:name], permission: permission)
       assert_response :ok
       response.parsed_body
+    end
+
+    def refusal(status, method, headers = {}, **params)
+      post mcp_path, params: body(method, **params), headers: token_headers(@member, method, params[:name]).merge(headers).compact
+      assert_response status
+      response.parsed_body.fetch("error")
     end
 
     def call(action, user: @member, permission: :write, **arguments)
