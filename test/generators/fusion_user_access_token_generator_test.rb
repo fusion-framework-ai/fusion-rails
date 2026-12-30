@@ -34,7 +34,7 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
     assert_migration 'db/migrate/create_user_access_tokens.rb', /add_index :user_access_tokens, :token, unique: true/
   end
 
-  test 'copies the OAuth record, its Connect page, its test and a migration' do
+  test 'copies the OAuth record, its authorization page, its test and a migration' do
     run_generator
 
     assert_file 'app/models/user/oauth.rb', /has_secure_token :code/
@@ -42,7 +42,7 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
     assert_file 'app/controllers/user/oauth/access_tokens_controller.rb', /User::Oauth\.swap/
     assert_file 'app/controllers/user/oauth/authorization_servers_controller.rb'
     assert_file 'app/controllers/user/oauth/protected_resources_controller.rb'
-    assert_file 'app/views/user/oauths/new.html.erb', /Connect <%= @oauth\.client_name %>\?/
+    assert_file 'app/views/user/oauths/new.html.erb', /Authorize <%= @oauth\.client_name %>/
     assert_file 'app/views/user/oauths/error.html.erb'
     assert_file 'test/controllers/user/oauths_controller_test.rb'
     assert_migration 'db/migrate/create_user_oauths.rb', /add_index :user_oauths, :code, unique: true/

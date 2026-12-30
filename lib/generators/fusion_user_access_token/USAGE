@@ -4,7 +4,7 @@ Description:
     under /user/access_tokens to issue and revoke them, and patches the
     Authentication concern and Current that `rails generate authentication` wrote.
 
-    Adds User::Oauth too, with a Connect page under /user/oauth/new, so an OAuth
+    Adds User::Oauth too, with an authorization page under /user/oauth/new, so an OAuth
     client, such as Claude, signs a user in and receives one of their access tokens.
 
     Run after fusion_user. Safe to run again.

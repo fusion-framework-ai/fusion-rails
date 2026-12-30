@@ -33,18 +33,18 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     assert_equal %w[ S256 ], server["code_challenge_methods_supported"]
     assert server["client_id_metadata_document_supported"]
 
-    # The client sends the user's browser to the Connect page. A visitor signs in first.
+    # The client sends the user's browser to the authorization page. A visitor signs in first.
     get server["authorization_endpoint"], params: request_from_the_client
     assert_redirected_to new_session_path
 
     sign_in
     get server["authorization_endpoint"], params: request_from_the_client
     assert_response :ok
-    assert_select "h1", "Connect Claude?"
-    assert_includes response.body, "and can do what you can"
+    assert_select "h1", "Authorize Claude"
+    assert_includes response.body, "will be able to view and change the same records as you"
     assert_includes response.body, "claude.example"
 
-    # The user clicks Connect, and the browser carries a code back to the client.
+    # The user clicks Authorize, and the browser carries a code back to the client.
     assert_difference -> { @user.oauths.count }, 1 do
       post user_oauth_path, params: request_from_the_client
     end
@@ -140,7 +140,7 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the Connect page is not served as JSON, which an access token could sign in for" do
+  test "the authorization page is not served as JSON, which an access token could sign in for" do
     get new_user_oauth_path, params: request_from_the_client, headers: bearer(@user, permission: :write), as: :json
 
     assert_response :not_acceptable
@@ -166,7 +166,7 @@ class UserOauthTest < ActionDispatch::IntegrationTest
         resource: "https://www.example.com/mcp" }.merge(changes)
     end
 
-    # The code the browser carries back when the user clicks Connect.
+    # The code the browser carries back when the user clicks Authorize.
     def connect(**changes)
       post user_oauth_path, params: request_from_the_client(**changes)
       URI.decode_www_form(URI.parse(response.location).query).to_h.fetch("code")

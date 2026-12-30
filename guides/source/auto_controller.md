@@ -858,7 +858,7 @@ Fusion reads the token only on a JSON request. When a JSON request carries a tok
 
 ### Signing a Client In with OAuth
 
-A client that supports OAuth, such as Claude, needs no token from the user. The client opens the application in the user's browser. The user signs in if they are not signed in, and the Connect page names the client, says that it will act as the user, and shows the address the browser returns to. When the user clicks **Connect**, the application issues an access token to the client.
+A client that supports OAuth, such as Claude, needs no token from the user. The client opens the application in the user's browser, and the user signs in if they are not signed in. A page then names the client and the account, and shows the address the browser returns to. When the user clicks **Authorize**, the application issues an access token to the client.
 
 The token is one of the user's access tokens, named for the client. It appears on the Access tokens page, it does not expire, and the user revokes it there to disconnect the client.
 

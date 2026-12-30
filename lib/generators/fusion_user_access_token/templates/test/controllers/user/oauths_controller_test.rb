@@ -16,9 +16,9 @@ class User::OauthsControllerTest < ActionDispatch::IntegrationTest
 
   teardown { User::Oauth.define_singleton_method(:client_document, @fetch) }
 
-  test "a client the user connects swaps its code for one of the user's access tokens, once" do
+  test "a client the user authorizes swaps its code for one of the user's access tokens, once" do
     get new_user_oauth_path, params: request_from_the_client
-    assert_select "h1", "Connect Claude?"
+    assert_select "h1", "Authorize Claude"
 
     post user_oauth_path, params: request_from_the_client
     code = URI.decode_www_form(URI.parse(response.location).query).to_h.fetch("code")
