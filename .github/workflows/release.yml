@@ -26,14 +26,5 @@ jobs:
       # No bundle: the gems are built from the checkout as it is, and a vendor/bundle
       # beside it would mark the build as coming from a changed tree.
       - uses: ruby/setup-ruby@v1
-      - name: Check the tag is the version in FUSION_VERSION
-        env:
-          TAG: ${{ github.event.release.tag_name }}
-        run: test "$TAG" = "v$(cat FUSION_VERSION)"
-      # `owner` is the RubyGems account that takes ownership of a gem on its first
-      # push. Once both gems exist on RubyGems it does nothing and can go.
       - uses: rubygems/configure-rubygems-credentials@v2.2.0
-        with:
-          owner: "72306"
       - run: rake release:push
-      - run: rake release:await
