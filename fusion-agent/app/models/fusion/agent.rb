@@ -139,22 +139,7 @@ module Fusion::Agent
             # Named for what it retries rather than what it produces
             resource :failure_retry, controller: "engagement/failure_retries", only: :create
           end
-          # An endpoint for each agent that offers its record tools. JSON whatever the
-          # client's Accept header says, so a refusal is JSON too.
-          resource :mcp, path: "mcp/:agent", controller: "mcp", only: %i[ create show ], format: false, defaults: { format: :json }
         end
-      end
-
-      # Where an MCP client signs a user in. Drawn at the root, where a client looks for
-      # the documents that describe it, and there only while an agent offers its tools.
-      constraints ->(_request) { Fusion::Agent::Base.offered_over_mcp.any? } do
-        use_doorkeeper do
-          controllers authorizations: "fusion/agent/oauth/authorizations",
-            authorized_applications: "fusion/agent/oauth/authorized_applications"
-          skip_controllers :applications, :token_info
-        end
-        get ".well-known/oauth-protected-resource/agent/mcp/:agent", to: "fusion/agent/oauth/resource_metadata#show",
-          as: :fusion_agent_oauth_resource_metadata, format: false, defaults: { format: :json }
       end
     end
   end

@@ -66,8 +66,7 @@ end
 
 class ApplicationJob < ActiveJob::Base; end
 
-# Turbo renders stream broadcasts through the host's ApplicationController, and the
-# OAuth pages inherit from it for the host's sign-in, which the session stands in for.
+# Turbo renders stream broadcasts through the host's ApplicationController.
 class ApplicationController < ActionController::Base
   before_action { Current.user = User.find_by(id: session[:user_id]) }
 end
@@ -110,8 +109,7 @@ ActiveRecord::Base.connection.tap do |connection|
       ruby_llm_usages ruby_llm_tool_calls ruby_llm_batches ruby_llm_models
       ruby_llm_mcp_credentials ruby_llm_provider_files ruby_llm_queued_messages ruby_llm_chat_files
       active_storage_variant_records active_storage_attachments active_storage_blobs
-      oauth_access_tokens oauth_access_grants oauth_applications
-      people user_access_tokens users workspaces ].each do |table|
+      people users workspaces ].each do |table|
     connection.drop_table(table, if_exists: true, force: :cascade)
   end
 end
@@ -131,22 +129,12 @@ ActiveRecord::Schema.define do
     t.string :email_address, null: false
     t.string :role, null: false, default: "staff"
     t.references :workspace, type: :uuid
-    t.datetime :deactivated_at
     t.timestamps
   end
 
   create_table :people, id: :uuid do |t|
     t.string :name, null: false
     t.references :user, type: :uuid
-    t.timestamps
-  end
-
-  # As bin/rails generate fusion_user_access_token writes it.
-  create_table :user_access_tokens, id: :uuid do |t|
-    t.references :user, null: false, type: :uuid
-    t.string :name, null: false
-    t.string :permission, null: false, default: "read"
-    t.string :token, null: false
     t.timestamps
   end
 
@@ -176,13 +164,6 @@ ActiveRecord::Schema.define do
     t.index [ :blob_id, :variation_digest ], name: :index_active_storage_variant_records_uniqueness, unique: true
   end
 end
-
-# Doorkeeper's tables, from the template bin/rails fusion_agent:oauth renders. After
-# the harness's own, as a signed-in client's token names a user.
-oauth_template = File.expand_path(
-  "../lib/generators/fusion_agent/oauth/templates/migration/create_oauth_tables.rb.tt", __dir__)
-eval ERB.new(File.read(oauth_template)).result, binding, oauth_template # rubocop:disable Security/Eval
-CreateOauthTables.migrate(:up)
 
 class Workspace < ApplicationRecord; end
 
@@ -217,15 +198,6 @@ class ChatAgent < Fusion::Agent::Base
   has_job "answer briefly"
   uses_auto_tools :find_people, :show_person, :new_person, :edit_person
   uses_auto_tool :conclude_conversation, "End the conversation once the user has what they came for."
-  offers_record_tools_over_mcp to: :staff
-end
-
-# A second agent, which a customer's client may use and a member of staff's may not.
-class DirectoryAgent < Fusion::Agent::Base
-  has_role "You are the harness's directory"
-  has_job "look people up"
-  uses_auto_tools :find_people, :show_person
-  offers_record_tools_over_mcp "Look people up", to: :customer
 end
 
 class User < ApplicationRecord
@@ -234,30 +206,18 @@ class User < ApplicationRecord
   provides_agent_tool_crud_access_to :people
 
   belongs_to :workspace, optional: true
-  has_many :access_tokens
 
   # Only staff have the session chat, as in a host whose customers sign in too.
   def conversation_visible_to?(viewer) = viewer == self && staff?
   def conversation_editable_by?(viewer) = viewer == self && staff?
   def staff? = role == "staff"
-  # A host's roles also hold the roles below them; the harness's two do not.
-  def has_role?(name) = role == name.to_s # rubocop:disable Naming/PredicatePrefix
-  # As fusion_user writes it. Deactivating deletes a user's access tokens there, and
-  # knows nothing of the tokens Doorkeeper keeps.
-  def deactivated? = deactivated_at.present?
   def user = self
   def cost_center = workspace
 end
 
-# The host's signed-in user, and the token an API client signs in with, as
-# fusion_user and fusion_user_access_token write them.
+# The host's signed-in user, as fusion_user writes it.
 class Current < ActiveSupport::CurrentAttributes
   attribute :user
-end
-
-class User::AccessToken < ApplicationRecord
-  belongs_to :user
-  has_secure_token :token
 end
 
 # The app-wide answers, as a host's initializer would set them. Tool scoping here is

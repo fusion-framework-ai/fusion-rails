@@ -50,18 +50,10 @@ class Fusion::Mcp::ToolCallTest < ActionDispatch::IntegrationTest
 
   test "a client the user signed in with OAuth runs the same tools" do
     https!
-    oauth_token = issue_oauth_token(@member, scopes: "read write")
+    oauth_token = oauth_token(@member, scopes: "read write")
 
     assert_equal "Rooftop concert", call_tool("show_project", id: @project.id, token: oauth_token)["name"]
     assert_equal "Get Back", call_tool("create_project", name: "Get Back", organization_id: @organization.id, token: oauth_token)["name"]
     assert_not @tool_failed
   end
-
-  private
-    def issue_oauth_token(user, scopes:)
-      application = Doorkeeper::Application.create!(name: "Claude", uid: "claude", redirect_uri: "https://claude.example/callback",
-        scopes: "read write", confidential: false)
-      Doorkeeper::AccessToken.create!(application: application, resource_owner_id: user.id, scopes: scopes,
-        resource: "https://www.example.com/mcp", expires_in: 3600).plaintext_token
-    end
 end

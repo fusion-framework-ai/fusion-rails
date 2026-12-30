@@ -1,256 +1,246 @@
 require "test_helper"
 
-class Fusion::Agent::McpControllerTest < ActionDispatch::IntegrationTest
+class Fusion::Mcp::ServersControllerTest < ActionDispatch::IntegrationTest
+  ALL = %w[ find_projects create_project show_project update_project destroy_project
+    find_project_tasks create_project_task show_project_task update_project_task
+    create_project_sign_off find_ledgers show_ledger ].freeze
+  READS = %w[ find_projects show_project find_project_tasks show_project_task find_ledgers show_ledger ].freeze
+
   setup do
-    @user = users(:barret)
-    @token = user_access_tokens(:barrets_claude).token
-    @ringo = people(:ringo)
+    @member = sign_up("ringo@example.com", role: :member)
+    @token = access_token(@member, permission: :write)
+    @organization = Organization.create!(name: "Apple Corps")
+    @project = Project.create!(name: "Rooftop concert", organization: @organization)
   end
 
-  test "an agent that does not offer its tools has no endpoint, and neither has a name no agent has" do
-    call "tools/list", agent: "form"
-    assert_response :not_found
-
-    call "tools/list", agent: "nothing"
-    assert_response :not_found
-  end
-
-  test "a request without a user's access token is refused" do
-    call "tools/list", token: nil
+  test "a request without a token, or with one nobody issued, is told where to sign in" do
+    mcp "tools/list", token: nil
     assert_response :unauthorized
-
-    call "tools/list", token: "not-a-token"
-    assert_response :unauthorized
-    assert_match(/\ABearer/, response.headers["WWW-Authenticate"])
-  end
-
-  test "an endpoint is named for its agent, and takes no extension" do
-    assert_equal "/agent/mcp/chat", fusion_agent_mcp_path("chat")
-
-    post "/agent/mcp/chat.html", params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json, headers: headers(@token)
-
-    assert_response :not_found
-  end
-
-  test "a user without the agent's role may not use its tools" do
-    call "tools/list", token: user_access_tokens(:sams_claude).token
-    assert_response :forbidden
     assert_equal "application/json", response.media_type
+    assert_match(/\ABearer scope="read write", resource_metadata="http:\/\/www.example.com\/.well-known\/oauth-protected-resource\/mcp"\z/,
+      response.headers["WWW-Authenticate"])
 
-    call "tools/list", agent: "directory"
-    assert_response :forbidden
-  end
-
-  test "each agent's endpoint offers that agent's own tools, to a user with its role" do
-    tools = call("tools/list", agent: "directory", token: user_access_tokens(:sams_claude).token).dig("result", "tools")
-
-    assert_response :success
-    assert_equal %w[ find_people show_person ], tools.pluck("name")
-  end
-
-  test "a client the user signed in with OAuth is offered the same tools" do
-    https!
-
-    tools = call("tools/list", token: "barrets_claude_oauth_token").dig("result", "tools")
-
-    assert_response :success
-    assert_equal %w[ find_people show_person new_person edit_person ], tools.pluck("name")
-  end
-
-  test "a signed-in client's token is refused once its hour is up" do
-    https!
-    travel 2.hours
-
-    call "tools/list", token: "barrets_claude_oauth_token"
-
+    mcp "tools/list", token: "not-a-token"
     assert_response :unauthorized
     assert_match(/error="invalid_token"/, response.headers["WWW-Authenticate"])
   end
 
-  test "a token issued for another server is not accepted here" do
+  test "the endpoint takes no extension" do
+    assert_equal "/mcp", fusion_mcp_path
+
+    post "/mcp.html", params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json,
+      headers: { "Content-Type" => "application/json", "Authorization" => "Bearer #{@token}" }
+
+    assert_response :not_found
+  end
+
+  test "a token that may write is offered a tool for each action a model names" do
+    assert_equal ALL.sort, tool_names.sort
+  end
+
+  test "a token that may only read is offered no tool that writes, and cannot call one" do
+    read = access_token(@member)
+
+    assert_equal READS.sort, tool_names(token: read).sort
+
+    assert_no_difference "Project.count" do
+      refusal = mcp("tools/call", token: read, name: "create_project", arguments: { name: "Let It Be" })
+      assert refusal["error"] || refusal.dig("result", "isError"), refusal.inspect
+    end
+  end
+
+  test "a client the user signed in with OAuth is offered what its scopes allow" do
     https!
 
-    call "tools/list", token: "barrets_claude_elsewhere_oauth_token"
+    assert_equal READS.sort, tool_names(token: oauth_token(@member)).sort
+    assert_equal ALL.sort, tool_names(token: oauth_token(@member, scopes: "read write")).sort
+  end
+
+  test "a signed-in client's token is refused once its hour is up" do
+    https!
+
+    mcp "tools/list", token: oauth_token(@member, created_at: 2.hours.ago)
 
     assert_response :unauthorized
   end
 
+  test "a token issued for another server, or for none, is not accepted here" do
+    https!
+
+    mcp "tools/list", token: oauth_token(@member, resource: "https://other.example/mcp")
+    assert_response :unauthorized
+
+    mcp "tools/list", token: oauth_token(@member, resource: nil)
+    assert_response :unauthorized
+  end
+
+  # The test application names its host in default_url_options, which would answer for
+  # the request. An application that names none takes the host from each request.
   test "a token is not accepted from a request that claims to be for another host" do
     https!
+    token = oauth_token(@member)
+    named = Fusion::Mcp::ServersController.default_url_options
+    Fusion::Mcp::ServersController.default_url_options = {}
 
-    post fusion_agent_mcp_path("chat"), params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json,
-      headers: headers("barrets_claude_oauth_token").merge("X-Forwarded-Host" => "other.example")
-
-    assert_response :unauthorized
-  end
-
-  test "a signed-in client of a user without the agent's role is refused" do
-    https!
-
-    call "tools/list", token: "sams_claude_oauth_token"
-
-    assert_response :forbidden
-  end
-
-  test "a token issued for one agent is not accepted at another" do
-    https!
-
-    call "tools/list", agent: "directory", token: "sams_claude_oauth_token"
+    post fusion_mcp_path, params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json,
+      headers: { "Content-Type" => "application/json", "Accept" => "application/json, text/event-stream",
+        "Authorization" => "Bearer #{token}", "X-Forwarded-Host" => "other.example" }
 
     assert_response :unauthorized
-    assert_match %r{resource_metadata="https://www.example.com/.well-known/oauth-protected-resource/agent/mcp/directory"},
-      response.headers["WWW-Authenticate"]
+  ensure
+    Fusion::Mcp::ServersController.default_url_options = named
   end
 
   test "a deactivated user's client is turned away" do
     https!
+    token = oauth_token(@member)
+    User.define_method(:deactivated?) { true }
 
-    call "tools/list", token: "lees_claude_oauth_token"
+    mcp "tools/list", token: token
 
     assert_response :unauthorized
+  ensure
+    User.remove_method(:deactivated?)
   end
 
   test "a client is told what the server is when it connects" do
-    result = call "initialize", protocolVersion: "2025-06-18", capabilities: {},
-      clientInfo: { name: "test", version: "1" }
+    server = mcp("initialize", protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "claude", version: "1" })["result"]
 
-    assert_response :success
-    assert_equal "harness-app-chat", result.dig("result", "serverInfo", "name")
-    assert_equal %w[ tools ], result.dig("result", "capabilities").keys
-  end
-
-  test "a client is told what the agent is for, when the agent says" do
-    result = call "initialize", agent: "directory", token: user_access_tokens(:sams_claude).token,
-      protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" }
-
-    assert_equal "harness-app-directory", result.dig("result", "serverInfo", "name")
-    assert_match(/\ALook people up\. /, result.dig("result", "instructions"))
+    assert_equal "dummy", server.dig("serverInfo", "name")
+    assert_equal "Dummy", server.dig("serverInfo", "title")
+    assert_match(/as the user who signed in/, server["instructions"])
   end
 
   test "a notification is accepted with nothing to say" do
-    post fusion_agent_mcp_path("chat"), params: { jsonrpc: "2.0", method: "notifications/initialized" }.to_json, headers: headers(@token)
+    post fusion_mcp_path, params: { jsonrpc: "2.0", method: "notifications/initialized" }.to_json,
+      headers: { "Content-Type" => "application/json", "Accept" => "application/json, text/event-stream", "Authorization" => "Bearer #{@token}" }
 
     assert_response :accepted
-    assert_empty response.body
   end
 
   test "a client that asks for the server's own messages is told there are none" do
-    get fusion_agent_mcp_path("chat"), headers: headers(@token).merge("Accept" => "text/event-stream")
+    get fusion_mcp_path, headers: { "Accept" => "text/event-stream", "Authorization" => "Bearer #{@token}" }
 
     assert_response :method_not_allowed
   end
 
-  test "the record tools are offered, and a tool of the application's own is not" do
-    tools = call("tools/list").dig("result", "tools")
+  test "a tool says what it does, what it takes and whether it changes anything" do
+    tools = mcp("tools/list").dig("result", "tools").index_by { |tool| tool["name"] }
 
-    assert_equal %w[ find_people show_person new_person edit_person ], tools.pluck("name")
-    assert tools.all? { |tool| tool.dig("annotations", "readOnlyHint") }, "no tool changes a record"
-    assert_equal %w[ query ], tools.first.dig("inputSchema", "required")
-  end
+    find = tools.fetch("find_projects")
+    assert_equal "Find projects by any part of their details. Leave query out to list them all, 20 to a page.", find["description"]
+    assert_equal %w[ open closed ], find.dig("inputSchema", "properties", "status", "enum")
+    assert find.dig("annotations", "readOnlyHint")
 
-  test "a tool that drafts a form says it returns a link" do
-    tools = call("tools/list").dig("result", "tools").index_by { |tool| tool["name"] }
+    create = tools.fetch("create_project")
+    assert_equal "Create a project. Returns the saved project, or the errors that stopped it.", create["description"]
+    assert_equal({ "type" => "integer", "description" => "The id of the organization." }, create.dig("inputSchema", "properties", "organization_id"))
+    assert_equal %w[ open closed ], create.dig("inputSchema", "properties", "status", "enum")
+    assert_equal "string", create.dig("inputSchema", "properties", "budget", "type")
+    assert_equal({ "type" => "string", "format" => "date" }, create.dig("inputSchema", "properties", "due_on"))
+    assert_not create.dig("annotations", "readOnlyHint")
+    assert_not create.dig("annotations", "destructiveHint")
 
-    assert_match(/Returns a link/, tools["new_person"]["description"])
-    assert_match(/Returns a link/, tools["edit_person"]["description"])
-    assert_no_match(/beneath the conversation/, tools["new_person"]["description"])
-  end
+    assert tools.fetch("destroy_project").dig("annotations", "destructiveHint")
+    assert_equal %w[ id ], tools.fetch("show_project").dig("inputSchema", "required")
 
-  test "a find reaches only what the token's user may see" do
-    assert_equal [ @ringo.id ], tool_result("find_people", query: "ringo").pluck("id")
-    assert_empty tool_result("find_people", query: people(:alice).name)
-  end
-
-  test "a found record carries a link to its page, which a conversation's does not" do
-    found = tool_result "find_people", query: "ringo"
-    shown = tool_result "show_person", id: @ringo.id
-
-    assert_equal "http://www.example.com/people/#{@ringo.id}", found.sole["url"]
-    assert_equal "http://www.example.com/people/#{@ringo.id}", shown["url"]
-    assert_not @user.find_people(query: "ringo").sole.key?(:url)
-  end
-
-  test "a draft too long for a link is refused with what to do instead" do
-    result = call("tools/call", name: "new_person", arguments: { name: "Paul " * 2_000 })["result"]
-
-    assert result["isError"]
-    assert_match(/too long to pre-fill a form/, result.dig("content", 0, "text"))
-  end
-
-  test "a draft too long for a form is refused in a conversation too" do
-    @user.start_conversation!
-
-    assert_no_difference "Fusion::Agent::Engagement::ChangeProposal.count" do
-      assert_raises(ArgumentError) { @user.new_person(name: "Paul " * 2_000) }
-    end
-  end
-
-  test "a record the user may not see is an error the client can read" do
-    result = call("tools/call", name: "show_person", arguments: { id: people(:alice).id })["result"]
-
-    assert result["isError"]
-    assert_match(/No record with that id is visible/, result.dig("content", 0, "text"))
-  end
-
-  test "drafting a new record returns a link to its form, filled in, and saves nothing" do
-    assert_no_difference [ "Person.count", "Fusion::Agent::Engagement::ChangeProposal.count" ] do
-      drafted = tool_result "new_person", name: "Paul McCartney"
-
-      assert_equal "http://www.example.com/people/new?person%5Bname%5D=Paul+McCartney", drafted["link"]
-      assert_match(/Give the user this link/, drafted["next"])
-    end
-  end
-
-  test "drafting a change returns a link to the record's edit form" do
-    drafted = tool_result "edit_person", id: @ringo.id, name: "Richard Starkey"
-
-    assert_equal "http://www.example.com/people/#{@ringo.id}/edit?person%5Bname%5D=Richard+Starkey", drafted["link"]
-    assert_equal "Ringo Starr", @ringo.reload.name
-  end
-
-  test "in a conversation the same tool still puts the form under it" do
-    @user.start_conversation!
-
-    assert_difference "Fusion::Agent::Engagement::ChangeProposal.count", 1 do
-      assert_match(/form is below the conversation/, @user.new_person(name: "Paul McCartney")[:next])
-    end
+    nested = tools.fetch("create_project_task")
+    assert_equal %w[ project_id ], nested.dig("inputSchema", "required")
+    assert_equal "The id of the project the task belongs to, from find_projects.", nested.dig("inputSchema", "properties", "project_id", "description")
+    assert_nil nested.dig("inputSchema", "properties", "project_id_was")
+    assert_equal %w[ project_id title done ].sort, nested.dig("inputSchema", "properties").keys.sort
   end
 
   test "arguments the tool does not take are refused before it runs" do
-    result = call("tools/call", name: "find_people", arguments: { search: "ringo" })["result"]
+    refusal = mcp("tools/call", name: "show_project", arguments: { id: @project.id, name: "Abbey Road" })
 
-    assert result["isError"]
-    assert_equal "Missing required arguments: query", result.dig("content", 0, "text")
+    assert refusal["error"] || refusal.dig("result", "isError"), refusal.inspect
   end
 
-  test "a tool the agent does not use is not there to call" do
-    error = call("tools/call", name: "find_anything", arguments: { query: "ringo" })["error"]
+  test "a find pages its results and filters by an enum" do
+    21.times { |number| Project.create!(name: "Session #{number}", organization: @organization, status: :closed) }
 
-    assert_equal "Tool not found: find_anything", error["data"]
+    first = call_tool("find_projects", status: "closed")
+    assert_equal 20, first["records"].size
+    assert_equal 2, first["next_page"]
+
+    second = call_tool("find_projects", status: "closed", page: 2)
+    assert_equal 1, second["records"].size
+    assert_nil second["next_page"]
   end
 
-  # An agent's tools are methods of whoever engaged it, and here that is always the user.
-  test "an agent whose tools the user does not provide is refused, by a message that names the tool" do
-    server = Fusion::Agent::McpServer.new(Questionnaire.new, ChatAgent, base_url: "https://www.example.com")
+  test "a record the policy hides is an error the client can read" do
+    ledger = Ledger.create!(name: "Royalties")
 
-    error = assert_raises(ArgumentError) { server.answer(nil) }
+    refusal = call_tool("show_ledger", id: ledger.id)
 
-    assert_equal "ChatAgent offers find_people over MCP, which Questionnaire does not provide", error.message
+    assert @tool_failed
+    assert_match(/permission/, refusal["error"])
+    assert_match(/permission/, call_tool("find_ledgers")["error"])
   end
 
-  private
-    def call(method, agent: "chat", token: @token, **params)
-      post fusion_agent_mcp_path(agent), params: { jsonrpc: "2.0", id: 1, method: method, params: params.presence }.compact.to_json,
-        headers: headers(token)
-      response.parsed_body
-    end
+  test "an action the policy refuses changes nothing" do
+    assert_no_difference "Project.count" do
+      refusal = call_tool("destroy_project", id: @project.id)
 
-    def tool_result(name, **arguments)
-      JSON.parse(call("tools/call", name: name, arguments: arguments).dig("result", "content", 0, "text"))
+      assert @tool_failed
+      assert_match(/permission/, refusal["error"])
     end
+  end
 
-    def headers(token)
-      { "Content-Type" => "application/json", "Accept" => "application/json, text/event-stream",
-        "Authorization" => ("Bearer #{token}" if token) }.compact
+  test "a record that is not there is an error, and so is a parent outside the controller's scope" do
+    assert_equal "There is no such project, or you may not see it.", call_tool("show_project", id: 0)["error"]
+    assert @tool_failed
+
+    @project.sign_offs.create!
+    assert_no_difference "SignOff.count" do
+      assert_equal "There is no such sign off, or you may not see it.", call_tool("create_project_sign_off", project_id: @project.id)["error"]
     end
+  end
+
+  test "a record that does not save returns its errors" do
+    refusal = call_tool("create_project", name: "", organization_id: @organization.id)
+
+    assert @tool_failed
+    assert_equal [ "can't be blank" ], refusal.dig("errors", "name")
+  end
+
+  test "a model with no api: answers a tool call, and still refuses a JSON request" do
+    task = @project.tasks.create!(title: "Carry the amplifiers")
+
+    assert_equal "Carry the amplifiers", call_tool("show_project_task", project_id: @project.id, id: task.id)["title"]
+
+    get project_task_path(@project, task), headers: { "Authorization" => "Bearer #{@token}" }, as: :json
+    assert_response :not_acceptable
+  end
+
+  test "a request that claims to be a tool call gains nothing" do
+    task = @project.tasks.create!(title: "Carry the amplifiers")
+
+    get project_task_path(@project, task), headers: { "fusion_mcp.tool_call" => "true", "Fusion-Mcp-Tool-Call" => "true" }, as: :json
+
+    assert_response :unauthorized
+  end
+
+  test "a tool call is not stopped by forgery protection, and a session's JSON request still is" do
+    post session_path, params: { email_address: @member.email_address, password: "a-long-enough-password" }
+    ActionController::Base.allow_forgery_protection = true
+
+    assert_equal "Let It Be", open_session.then { |client| client.extend(McpRequests).call_tool("create_project", token: @token, name: "Let It Be", organization_id: @organization.id) }["name"]
+
+    post projects_path, params: { name: "Abbey Road", organization_id: @organization.id }, as: :json
+    assert_response :unprocessable_entity
+  ensure
+    ActionController::Base.allow_forgery_protection = false
+  end
+
+  test "there is no endpoint when no model offers a tool" do
+    Fusion::Mcp::ToolSet.instance_variable_set(:@tools, [])
+
+    mcp "tools/list"
+
+    assert_response :not_found
+  ensure
+    Fusion::Mcp::ToolSet.reset
+  end
 end

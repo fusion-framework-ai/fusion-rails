@@ -5,14 +5,3 @@ craig:
 barret:
   email_address: barret@example.com
   workspace: fusion
-
-# lee was staff, and has been deactivated.
-lee:
-  email_address: lee@example.com
-  workspace: fusion
-  deactivated_at: <%= 1.day.ago.to_fs(:db) %>
-
-# sam signs in but is not staff, so has no session chat.
-sam:
-  email_address: sam@acme.example
-  role: customer

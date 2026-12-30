@@ -100,6 +100,9 @@ class Ledger < ApplicationRecord
   has_auto_controller mcp: :read_only
 end
 
+# The sign-in layout, which fusion_user writes into an application.
+ActionController::Base.prepend_view_path File.expand_path("app/views", __dir__)
+
 Rails.application.routes.append { Fusion::Mcp.draw_routes(self) }
 Rails.application.reload_routes!
 
@@ -123,6 +126,19 @@ module McpRequests
 
   def access_token(user, permission: :read)
     user.access_tokens.create!(name: "Claude", permission: permission).token
+  end
+
+  # A token as Doorkeeper issues one to a client the user signed in.
+  def oauth_token(user, scopes: "read", resource: "https://www.example.com/mcp", **attributes)
+    Doorkeeper::AccessToken.create!(application: claude_application, resource_owner_id: user.id, scopes: scopes,
+      resource: resource, expires_in: 3600, **attributes).plaintext_token
+  end
+
+  # A client registered by hand, so no test fetches a metadata document.
+  def claude_application
+    Doorkeeper::Application.find_or_create_by!(uid: "claude") do |application|
+      application.assign_attributes(name: "Claude", redirect_uri: "https://claude.example/callback", scopes: "read write", confidential: false)
+    end
   end
 end
 

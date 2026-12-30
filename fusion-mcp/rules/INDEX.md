@@ -1,0 +1,1 @@
+- **MCP** (`app/models/`, `config/routes.rb`): `.claude/rules/fusion-mcp/mcp.md`

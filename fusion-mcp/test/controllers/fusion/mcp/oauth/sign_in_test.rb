@@ -1,27 +1,31 @@
 require "test_helper"
 
-class Fusion::Agent::Oauth::SignInTest < ActionDispatch::IntegrationTest
+class Fusion::Mcp::Oauth::SignInTest < ActionDispatch::IntegrationTest
   CALLBACK = "https://claude.example/callback"
   VERIFIER = "a-code-verifier-of-at-least-forty-three-characters"
+  ENDPOINT = "https://www.example.com/mcp"
 
   setup do
     https!
     claude.https!
+    @member = sign_up("ringo@example.com", role: :member)
+    claude_application
   end
 
-  test "a user signs Claude in to an agent with OAuth, and later disconnects it" do
-    # Claude calls the agent's endpoint with no token, and is told where to learn how to sign in.
+  test "a user signs Claude in with OAuth, and later disconnects it" do
+    # Claude calls the endpoint with no token, and is told where to learn how to sign in.
     call nil, "tools/list"
     claude.assert_response :unauthorized
     challenge = claude.response.headers["WWW-Authenticate"]
-    assert_match(/\ABearer scope="read", resource_metadata="/, challenge)
+    assert_match(/\ABearer scope="read write", resource_metadata="/, challenge)
 
     # The first document names the endpoint and who signs users in for it.
     claude.get challenge[/resource_metadata="([^"]+)"/, 1]
     claude.assert_response :success
     resource = claude.response.parsed_body
-    assert_equal "https://www.example.com/agent/mcp/chat", resource["resource"]
+    assert_equal ENDPOINT, resource["resource"]
     assert_equal [ "https://www.example.com" ], resource["authorization_servers"]
+    assert_equal %w[ read write ], resource["scopes_supported"]
 
     # The second says how: by code, with a challenge, as a client that names itself by a document.
     claude.get "#{resource["authorization_servers"].sole}/.well-known/oauth-authorization-server"
@@ -33,11 +37,11 @@ class Fusion::Agent::Oauth::SignInTest < ActionDispatch::IntegrationTest
     assert server["client_id_metadata_document_supported"]
 
     # Claude sends the user's browser to the consent page. The user is signed in.
-    sign_in_as users(:barret)
-    get server["authorization_endpoint"], params: authorization_request(resource["resource"])
+    sign_in_as @member
+    get server["authorization_endpoint"], params: authorization_request(scope: "read write")
     assert_response_success with_title: "Connect Claude?"
-    assert_includes response.body, "Harness App Chat"
-    assert_includes response.body, "barret@example.com"
+    assert_includes response.body, "It will use Dummy as you, ringo@example.com."
+    assert_includes response.body, "It can create and change the records you can"
     assert_includes response.body, "claude.example"
     assert_submit_button "Connect", to: oauth_authorization_path
     assert_submit_button "Cancel", to: oauth_authorization_path
@@ -51,14 +55,14 @@ class Fusion::Agent::Oauth::SignInTest < ActionDispatch::IntegrationTest
 
     # Claude exchanges the code for a token that lasts an hour, and one to renew it with.
     claude.post server["token_endpoint"], params: { grant_type: "authorization_code", code: returned["code"],
-      client_id: "claude", redirect_uri: CALLBACK, code_verifier: VERIFIER, resource: resource["resource"] }
+      client_id: "claude", redirect_uri: CALLBACK, code_verifier: VERIFIER, resource: ENDPOINT }
     claude.assert_response :success
     issued = claude.response.parsed_body
     assert_equal 3600, issued["expires_in"]
 
-    # With the token, it is offered the user's record tools.
+    # With the token, it is offered the tools, those that write among them.
     tools = call(issued["access_token"], "tools/list").dig("result", "tools")
-    assert_equal %w[ find_people show_person new_person edit_person ], tools.pluck("name")
+    assert_includes tools.pluck("name"), "create_project"
 
     # When the hour is up it renews the token, and the old one stops working.
     claude.post server["token_endpoint"], params: { grant_type: "refresh_token", refresh_token: issued["refresh_token"], client_id: "claude" }
@@ -69,22 +73,20 @@ class Fusion::Agent::Oauth::SignInTest < ActionDispatch::IntegrationTest
     call issued["access_token"], "tools/list"
     claude.assert_response :unauthorized
 
-    # The user finds Claude among their connected apps, with the agent it uses, and disconnects it.
+    # The user finds Claude among their connected apps, with what it may do, and disconnects it.
     get oauth_authorized_applications_path
     assert_response_success with_title: "Connected apps"
-    assert_table_row "Claude", with: [ "Chat" ]
-    assert_submit_button "Disconnect", to: oauth_authorized_application_path(oauth_applications(:claude))
-    delete oauth_authorized_application_path(oauth_applications(:claude)), params: form_fields("delete")
+    assert_table_row "Claude", with: [ "Read and write" ]
+    assert_submit_button "Disconnect", to: oauth_authorized_application_path(claude_application)
+    delete oauth_authorized_application_path(claude_application), params: form_fields("delete")
     assert_redirected_to oauth_authorized_applications_url
     follow_redirect!
     assert_no_table_row "Claude"
 
-    # The page still says how to connect an app to the agent, with its address and each
-    # command to copy. It leaves out the agent that the user's role does not allow.
-    assert_select "#connect-an-app code", "https://www.example.com/agent/mcp/chat"
-    assert_select "#connect-an-app code", "claude mcp add --transport http harness-app-chat https://www.example.com/agent/mcp/chat"
-    assert_select "#connect-an-app code", "codex mcp add harness-app-chat --url https://www.example.com/agent/mcp/chat"
-    assert_select "#connect-an-app code", text: /directory/, count: 0
+    # The page still says how to connect an app, with the address and each command to copy.
+    assert_select "#connect-an-app code", ENDPOINT
+    assert_select "#connect-an-app code", "claude mcp add --transport http dummy #{ENDPOINT}"
+    assert_select "#connect-an-app code", "codex mcp add dummy --url #{ENDPOINT}"
 
     # Claude's token no longer works, and neither does renewing it.
     call renewed["access_token"], "tools/list"
@@ -94,10 +96,28 @@ class Fusion::Agent::Oauth::SignInTest < ActionDispatch::IntegrationTest
     claude.assert_response :bad_request
   end
 
+  test "a client that asks only to read is told it cannot write, and is offered no tool that does" do
+    sign_in_as @member
+    get oauth_authorization_path, params: authorization_request
+    assert_includes response.body, "It cannot create, change or delete a record."
+
+    post oauth_authorization_path, params: form_fields("post")
+    code = Rack::Utils.parse_query(URI.parse(response.location).query)["code"]
+    claude.post oauth_token_path, params: { grant_type: "authorization_code", code: code, client_id: "claude",
+      redirect_uri: CALLBACK, code_verifier: VERIFIER, resource: ENDPOINT }
+
+    tools = call(claude.response.parsed_body["access_token"], "tools/list").dig("result", "tools")
+    assert_includes tools.pluck("name"), "find_projects"
+    assert_not_includes tools.pluck("name"), "create_project"
+
+    get oauth_authorized_applications_path
+    assert_table_row "Claude", with: [ "Read" ]
+  end
+
   # Doorkeeper looks claude.ai's address up itself before it fetches, so this test and
   # the next need DNS even when the cassette answers the request.
   test "claude.ai names itself by its metadata document, which is read when the user arrives" do
-    sign_in_as users(:barret)
+    sign_in_as @member
 
     VCR.use_cassette("oauth/claude_client_metadata") do
       get oauth_authorization_path, params: authorization_request.merge(
@@ -105,11 +125,11 @@ class Fusion::Agent::Oauth::SignInTest < ActionDispatch::IntegrationTest
     end
 
     assert_response_success with_title: "Connect claude.ai: Claude?"
-    assert_equal "read", Doorkeeper::Application.find_by!(uid: "https://claude.ai/oauth/mcp-oauth-client-metadata").scopes.to_s
+    assert_equal "read write", Doorkeeper::Application.find_by!(uid: "https://claude.ai/oauth/mcp-oauth-client-metadata").scopes.to_s
   end
 
   test "Claude Code is sent back to the user's own machine, on whichever port it listens" do
-    sign_in_as users(:barret)
+    sign_in_as @member
 
     VCR.use_cassette("oauth/claude_code_client_metadata") do
       get oauth_authorization_path, params: authorization_request.merge(
@@ -121,7 +141,7 @@ class Fusion::Agent::Oauth::SignInTest < ActionDispatch::IntegrationTest
   end
 
   test "a user who cancels sends Claude back with nothing" do
-    sign_in_as users(:barret)
+    sign_in_as @member
     get oauth_authorization_path, params: authorization_request
     assert_response :success
 
@@ -132,47 +152,16 @@ class Fusion::Agent::Oauth::SignInTest < ActionDispatch::IntegrationTest
     assert_empty Doorkeeper::AccessGrant.all
   end
 
-  test "a user without an agent's role cannot connect a client to it" do
-    sign_in_as users(:sam)
+  test "a user of any role may connect a client" do
+    sign_in_as sign_up("pete@example.com", role: :readonly)
 
     get oauth_authorization_path, params: authorization_request
-    assert_response :forbidden
-    assert_no_submit_button to: oauth_authorization_path
 
-    post oauth_authorization_path, params: authorization_request
-    assert_response :forbidden
-    assert_empty Doorkeeper::AccessGrant.all
-  end
-
-  test "a user connects a client to the agent their role allows, and the page says what it is for" do
-    sign_in_as users(:sam)
-
-    get oauth_authorization_path, params: authorization_request("https://www.example.com/agent/mcp/directory")
     assert_response_success with_title: "Connect Claude?"
-    assert_includes response.body, "Harness App Directory"
-    assert_includes response.body, "Look people up"
-
-    post oauth_authorization_path, params: form_fields("post")
-    assert_response :redirect
-    assert_equal "https://www.example.com/agent/mcp/directory", Doorkeeper::AccessGrant.sole.resource
-
-    get oauth_authorized_applications_path
-    assert_select "#connect-an-app code", "https://www.example.com/agent/mcp/directory"
-    assert_select "#connect-an-app code", text: %r{agent/mcp/chat}, count: 0
-  end
-
-  # No cassette is open, so a fetch of the client's document would fail the test.
-  test "a user without the agent's role cannot make the application read a client's document" do
-    sign_in_as users(:sam)
-
-    get oauth_authorization_path, params: authorization_request.merge(client_id: "https://claude.ai/oauth/mcp-oauth-client-metadata")
-
-    assert_response :forbidden
-    assert_not Doorkeeper::Application.exists?(uid: "https://claude.ai/oauth/mcp-oauth-client-metadata")
   end
 
   test "the consent page is not served as JSON, which an access token could sign in for" do
-    sign_in_as users(:barret)
+    sign_in_as @member
 
     get oauth_authorization_path, params: authorization_request, headers: { "Accept" => "application/json" }
     assert_response :not_acceptable
@@ -182,14 +171,14 @@ class Fusion::Agent::Oauth::SignInTest < ActionDispatch::IntegrationTest
     assert_empty Doorkeeper::AccessGrant.all
   end
 
-  test "nobody connects a client without signing in" do
+  test "a user who is not signed in is sent to sign in first" do
     get oauth_authorization_path, params: authorization_request
 
-    assert_response :unauthorized
+    assert_redirected_to new_session_url
   end
 
   test "a client that sends no code challenge is refused" do
-    sign_in_as users(:barret)
+    sign_in_as @member
 
     get oauth_authorization_path, params: authorization_request.except(:code_challenge, :code_challenge_method)
 
@@ -197,55 +186,37 @@ class Fusion::Agent::Oauth::SignInTest < ActionDispatch::IntegrationTest
     assert_select "h1", "Could not connect"
   end
 
-  test "a token is issued for an agent's endpoint or not at all" do
-    sign_in_as users(:barret)
+  test "a token is not issued for another address, another server at the same path, nor for none" do
+    sign_in_as @member
 
-    get oauth_authorization_path, params: authorization_request("https://www.example.com/admin")
-
-    assert_response :bad_request
-    assert_select "#oauth-error", /resource/
-  end
-
-  test "a token is not issued for another server at the same path, nor for none" do
-    sign_in_as users(:barret)
-
-    [ "https://other.example/agent/mcp/chat", "https://www.example.com/agent/mcp/form", nil ].each do |resource|
-      get oauth_authorization_path, params: authorization_request(resource)
+    [ "https://www.example.com/admin", "https://other.example/mcp", nil ].each do |resource|
+      get oauth_authorization_path, params: authorization_request(resource: resource)
       assert_response :bad_request
       assert_select "h1", "Could not connect"
 
-      post oauth_authorization_path, params: authorization_request(resource)
+      post oauth_authorization_path, params: authorization_request(resource: resource)
       assert_response :bad_request
     end
     assert_empty Doorkeeper::AccessGrant.all
   end
 
   test "the code is exchanged for a token for the endpoint the user consented to, and no other" do
-    sign_in_as users(:barret)
+    sign_in_as @member
     get oauth_authorization_path, params: authorization_request
     post oauth_authorization_path, params: form_fields("post")
     code = Rack::Utils.parse_query(URI.parse(response.location).query)["code"]
 
     claude.post oauth_token_path, params: { grant_type: "authorization_code", code: code, client_id: "claude",
-      redirect_uri: CALLBACK, code_verifier: VERIFIER, resource: "https://www.example.com/agent/mcp/directory" }
+      redirect_uri: CALLBACK, code_verifier: VERIFIER, resource: "https://www.example.com/admin" }
 
     claude.assert_response :bad_request
-    assert_empty Doorkeeper::AccessToken.where(resource: "https://www.example.com/agent/mcp/directory")
+    assert_empty Doorkeeper::AccessToken.all
   end
 
-  test "an agent that does not offer its tools has no document that says who signs users in for it" do
-    get "/.well-known/oauth-protected-resource/agent/mcp/form"
+  test "the sign-in is not there until a model offers a tool" do
+    Fusion::Mcp::ToolSet.instance_variable_set(:@tools, [])
 
-    assert_response :not_found
-  end
-
-  # The harness's agents are declared for every test, and a declaration cannot be taken
-  # back, so for this test the list of them is empty.
-  test "the sign-in is not there until an agent offers its tools" do
-    offered_over_mcp = Fusion::Agent::Base.method(:offered_over_mcp)
-    Fusion::Agent::Base.define_singleton_method(:offered_over_mcp) { [] }
-
-    [ "/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource/agent/mcp/chat",
+    [ "/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource/mcp",
       "/oauth/authorize", "/oauth/authorized_applications" ].each do |path|
       get path
       assert_response :not_found
@@ -255,7 +226,7 @@ class Fusion::Agent::Oauth::SignInTest < ActionDispatch::IntegrationTest
       assert_response :not_found
     end
   ensure
-    Fusion::Agent::Base.define_singleton_method(:offered_over_mcp, offered_over_mcp)
+    Fusion::Mcp::ToolSet.reset
   end
 
   private
@@ -263,11 +234,11 @@ class Fusion::Agent::Oauth::SignInTest < ActionDispatch::IntegrationTest
     def claude = @claude ||= open_session
 
     def sign_in_as(user)
-      post session_path, params: { user_id: user.id }
+      post session_path, params: { email_address: user.email_address, password: "a-long-enough-password" }
     end
 
-    def authorization_request(resource = "https://www.example.com/agent/mcp/chat")
-      { client_id: "claude", redirect_uri: CALLBACK, response_type: "code", scope: "read", state: "kept-by-claude",
+    def authorization_request(resource: ENDPOINT, scope: "read")
+      { client_id: "claude", redirect_uri: CALLBACK, response_type: "code", scope: scope, state: "kept-by-claude",
         code_challenge: Base64.urlsafe_encode64(Digest::SHA256.digest(VERIFIER), padding: false),
         code_challenge_method: "S256", resource: resource }.compact
     end
@@ -279,7 +250,7 @@ class Fusion::Agent::Oauth::SignInTest < ActionDispatch::IntegrationTest
     end
 
     def call(token, method, **params)
-      claude.post fusion_agent_mcp_path("chat"), params: { jsonrpc: "2.0", id: 1, method: method, params: params.presence }.compact.to_json,
+      claude.post fusion_mcp_path, params: { jsonrpc: "2.0", id: 1, method: method, params: params.presence }.compact.to_json,
         headers: { "Content-Type" => "application/json", "Accept" => "application/json, text/event-stream",
           "Authorization" => ("Bearer #{token}" if token) }.compact
       claude.response.parsed_body

@@ -26,11 +26,6 @@ module Fusion::Agent::Conversational
     "pre-filled; they may adjust anything before submitting. You cannot submit it; only " \
     "they can, and only their next message resolves it."
 
-  # The same, for an agent outside a conversation, which is given a link to the form.
-  LINK_ANNOUNCEMENT = "Give the user this link. It opens the form in the application, " \
-    "pre-filled; they may adjust anything before saving. Nothing is saved until they " \
-    "save it, and you cannot."
-
   # A form is pre-filled from its address, and a server refuses a long one: Puma at
   # 10,240 bytes of query string, and many proxies at 8,192 bytes of request line.
   FORM_PATH_LIMIT = 8_000
@@ -193,9 +188,6 @@ module Fusion::Agent::Conversational
           { description: "Put a pre-filled new-#{singular.humanize.downcase} form in " \
               "front of the user to review and create. It appears beneath the " \
               "conversation; the user may adjust it before submitting. You cannot submit it.",
-            description_outside_conversation: "Draft a new #{singular.humanize.downcase}. Returns a link " \
-              "to the application's own form, pre-filled, for the user to open, adjust and " \
-              "save. Nothing is saved until they save it; you cannot.",
             params: Fusion::Agent::Conversational.form_param_specs_for(
               agent_tool_model(plural), plural, findable: agent_tool_find_scopes.keys) } }
       end
@@ -216,11 +208,6 @@ module Fusion::Agent::Conversational
               "the user, pre-filled with a proposed change over their current details. " \
               "Pass only the fields being changed. The user may adjust it before " \
               "submitting; you cannot submit it.",
-            description_outside_conversation: "Draft a change to a #{singular.humanize.downcase}. " \
-              "Returns a link to its edit form in the application, pre-filled with the " \
-              "change over its current details, for the user to open, adjust and save. " \
-              "Pass only the fields being changed. Nothing is saved until they save it; " \
-              "you cannot.",
             params: { id: "The #{singular.humanize.downcase}'s id, from find_#{plural}" }
               .merge(Fusion::Agent::Conversational.form_param_specs_for(
                 agent_tool_model(plural), plural, proposed: true, findable: agent_tool_find_scopes.keys)) } }
@@ -316,51 +303,14 @@ module Fusion::Agent::Conversational
   # engager with unusual routing overrides.
   def agent_tool_url_options = Fusion::Agent.default_tool_url_options.call(self)
 
-  # While the block runs, the tools answer a caller outside a conversation, which can
-  # show no form and follow no mention: a draft and a found record come as links under base_url.
-  def with_agent_tool_links(base_url)
-    @agent_tool_link_base = base_url
-    yield
-  ensure
-    @agent_tool_link_base = nil
-  end
-
   private
-    def agent_tool_record_json(record)
-      if @agent_tool_link_base && (path = agent_tool_record_path(record))
-        super.merge(url: "#{@agent_tool_link_base}#{path}")
-      else
-        super
-      end
-    end
-
-    # Nil when no page shows the record, as for a model with only nested controllers.
-    def agent_tool_record_path(record)
-      controller = AutoController.controller_for_model(record.class) || AutoController.controller_for_model(record.class.base_class)
-
-      if controller
-        Rails.application.routes.url_for(controller: "/#{controller.controller_path}", action: :show,
-          id: record.to_param, only_path: true, **agent_tool_url_options)
-      else
-        Rails.application.routes.url_helpers.polymorphic_path(record, **agent_tool_url_options)
-      end
-    rescue ActionController::UrlGenerationError, NoMethodError
-      nil
-    end
-
     def draft_agent_form(route, route_arguments, form_params, form:, **proposal)
-      inline = @agent_tool_link_base ? {} : { inline: 1 }
       path = Rails.application.routes.url_helpers.public_send(
-        route, *route_arguments, **agent_tool_url_options, **inline, **form_params)
+        route, *route_arguments, **agent_tool_url_options, inline: 1, **form_params)
+      raise ArgumentError, DRAFT_TOO_LONG if path.bytesize > FORM_PATH_LIMIT
 
-      if path.bytesize > FORM_PATH_LIMIT
-        raise ArgumentError, DRAFT_TOO_LONG
-      elsif @agent_tool_link_base
-        { link: "#{@agent_tool_link_base}#{path}", next: LINK_ANNOUNCEMENT }
-      else
-        propose_agent_form(path, **proposal)
-        { proposed: form, next: PROPOSAL_ANNOUNCEMENT }
-      end
+      propose_agent_form(path, **proposal)
+      { proposed: form, next: PROPOSAL_ANNOUNCEMENT }
     end
 
     # A proposal is a lazy turbo-frame at the resource's own form route, appended to
