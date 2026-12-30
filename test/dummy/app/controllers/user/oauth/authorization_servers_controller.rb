@@ -1,4 +1,3 @@
-# RFC 8414 fixes the document's keys.
 class User::Oauth::AuthorizationServersController < ApplicationController
   skip_after_action :verify_fusion_authorization, raise: false
   allow_unauthenticated_access

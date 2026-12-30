@@ -134,7 +134,7 @@ module AutoControllable
       end
     end
 
-    MCP_SHORTHANDS = { read_only: %i[ index show ], write_only: %i[ create update ], read_write: %i[ index show create update ] }.freeze
+    MCP_SHORTHANDS = { read_only: %i[ index show ], write_only: %i[ create update ], read_write: %i[ index show create update destroy ] }.freeze
 
     def auto_mcp_actions(mcp, only)
       return [] if mcp.nil? || mcp == false

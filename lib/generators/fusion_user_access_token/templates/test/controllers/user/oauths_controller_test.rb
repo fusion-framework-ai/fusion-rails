@@ -16,7 +16,7 @@ class User::OauthsControllerTest < ActionDispatch::IntegrationTest
 
   teardown { User::Oauth.define_singleton_method(:client_document, @fetch) }
 
-  test "a client the user authorizes swaps its code for one of the user's access tokens, once" do
+  test "a client the user authorizes exchanges its code for one of the user's access tokens, once" do
     get new_user_oauth_path, params: request_from_the_client
     assert_select "h1", "Authorize Claude"
 
@@ -24,33 +24,33 @@ class User::OauthsControllerTest < ActionDispatch::IntegrationTest
     code = URI.decode_www_form(URI.parse(response.location).query).to_h.fetch("code")
 
     assert_difference -> { users(:one).access_tokens.count }, 1 do
-      post user_oauth_access_token_path, params: swap(code)
+      post user_oauth_access_token_path, params: token_request_for(code)
     end
     assert_response :ok
     access_token = users(:one).access_tokens.find_by!(token: response.parsed_body["access_token"])
     assert_equal [ "Claude", "write" ], [ access_token.name, access_token.permission ]
 
     assert_no_difference -> { User::AccessToken.count } do
-      post user_oauth_access_token_path, params: swap(code)
+      post user_oauth_access_token_path, params: token_request_for(code)
     end
     assert_response :bad_request
   end
 
   test "the record of the sign-in goes with its token, however the token is deleted" do
     post user_oauth_path, params: request_from_the_client
-    post user_oauth_access_token_path, params: swap(URI.decode_www_form(URI.parse(response.location).query).to_h.fetch("code"))
+    post user_oauth_access_token_path, params: token_request_for(URI.decode_www_form(URI.parse(response.location).query).to_h.fetch("code"))
 
     assert_difference -> { User::Oauth.count }, -1 do
       users(:one).access_tokens.delete_all
     end
   end
 
-  test "a code is not swapped without the client's proof" do
+  test "a code is not exchanged without the client's proof" do
     post user_oauth_path, params: request_from_the_client
     code = URI.decode_www_form(URI.parse(response.location).query).to_h.fetch("code")
 
     assert_no_difference -> { User::AccessToken.count } do
-      post user_oauth_access_token_path, params: swap(code).merge(code_verifier: "another-verifier")
+      post user_oauth_access_token_path, params: token_request_for(code).merge(code_verifier: "another-verifier")
     end
     assert_response :bad_request
   end
@@ -68,7 +68,7 @@ class User::OauthsControllerTest < ActionDispatch::IntegrationTest
         code_challenge: Base64.urlsafe_encode64(Digest::SHA256.digest(VERIFIER), padding: false), code_challenge_method: "S256" }
     end
 
-    def swap(code)
+    def token_request_for(code)
       { grant_type: "authorization_code", code: code, client_id: CLAUDE, redirect_uri: CALLBACK, code_verifier: VERIFIER }
     end
 end

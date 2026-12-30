@@ -1072,11 +1072,11 @@ end
 A client can now find and show the invoices that its user can see. `mcp:` takes one of four values:
 
 * `:read_only` offers `index` and `show`.
-* `:read_write` offers `index`, `show`, `create` and `update`.
+* `:read_write` offers `index`, `show`, `create`, `update` and `destroy`.
 * `:write_only` offers `create` and `update`.
 * `{ only: %i[ index show destroy ] }` offers the actions it names. It takes `index`, `show`, `create`, `update` and `destroy`.
 
-We recommend `:read_only`. An action that writes saves the record at once, as the user, with no form for the user to check first. Offer `create` and `update` only for a model where that is acceptable. A client can delete a record only when `only:` names `destroy`.
+We recommend `:read_only`. An action that writes saves the record at once, as the user, with no form for the user to check first. Offer `create`, `update` and `destroy` only for a model where that is acceptable.
 
 WARNING: `mcp:` offers an action only when the controller has it. With `has_auto_controller only: %i[ index show ], mcp: :read_write`, a client is offered `index` and `show`. An action that `mcp: { only: }` names and the controller does not have stops the application from starting.
 

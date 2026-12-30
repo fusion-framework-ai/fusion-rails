@@ -61,7 +61,7 @@ class AutoDeclarationTest < ActiveSupport::TestCase
   end
 
   test "mcp: offers the actions its value names, of those the controller has" do
-    { read_only: %i[ index show ], write_only: %i[ create update ], read_write: %i[ index show create update ],
+    { read_only: %i[ index show ], write_only: %i[ create update ], read_write: %i[ index show create update destroy ],
       { only: %i[ show destroy ] } => %i[ show destroy ] }.each do |mcp, actions|
       Note.has_auto_controller controller_name: "LedgerBooksController", sidebar: false, mcp: mcp
       assert_equal actions, LedgerBooksController.mcp_actions, mcp.inspect

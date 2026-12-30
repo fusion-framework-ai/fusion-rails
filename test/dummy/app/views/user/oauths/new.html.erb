@@ -19,7 +19,7 @@
         <%= @oauth.client_name %> will be able to view and change the same records as you.
       </p>
 
-      <%# The client's request goes on with the user's answer. Either answer sends the browser to the client's own address, which Turbo cannot follow. %>
+      <%# Either answer sends the browser to the client's own address, which Turbo cannot follow. %>
       <% request_fields = params.permit(:client_id, :redirect_uri, :state, :response_type, :scope, :code_challenge, :code_challenge_method, :resource) %>
       <%= form_with url: user_oauth_path, method: :post, class: "flex flex-col mb-2", data: { turbo: false } do %>
         <% request_fields.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>

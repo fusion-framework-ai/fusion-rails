@@ -19,7 +19,6 @@ class UserOauthTest < ActionDispatch::IntegrationTest
   teardown { User::Oauth.define_singleton_method(:client_document, @fetch) }
 
   test "a client signs a user in, and ends with one of the user's access tokens" do
-    # The client calls the MCP endpoint with no token, and is told where to learn how to sign in.
     post mcp_path, params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json, headers: { "Content-Type" => "application/json" }
     assert_response :unauthorized
     get response.headers["WWW-Authenticate"][/resource_metadata="([^"]+)"/, 1]
@@ -33,7 +32,6 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     assert_equal %w[ S256 ], server["code_challenge_methods_supported"]
     assert server["client_id_metadata_document_supported"]
 
-    # The client sends the user's browser to the authorization page. A visitor signs in first.
     get server["authorization_endpoint"], params: request_from_the_client
     assert_redirected_to new_session_path
 
@@ -44,7 +42,6 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     assert_includes response.body, "will be able to view and change the same records as you"
     assert_includes response.body, "claude.example"
 
-    # The user clicks Authorize, and the browser carries a code back to the client.
     assert_difference -> { @user.oauths.count }, 1 do
       post user_oauth_path, params: request_from_the_client
     end
@@ -52,11 +49,10 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     answer = URI.decode_www_form(back.query).to_h
     assert_equal [ "claude.example", "/callback", "xyz" ], [ back.host, back.path, answer["state"] ]
 
-    # The client swaps the code for an access token, which signs it in as the API's clients are.
     reset!
     https!
     assert_difference -> { @user.access_tokens.count }, 1 do
-      post server["token_endpoint"], params: swap(answer["code"])
+      post server["token_endpoint"], params: token_request_for(answer["code"])
     end
     assert_response :ok
     assert_equal "no-store", response.headers["Cache-Control"]
@@ -77,23 +73,23 @@ class UserOauthTest < ActionDispatch::IntegrationTest
 
     assert_no_difference "User::AccessToken.count" do
       [ { code_verifier: "another-verifier" }, { client_id: "https://other.example/client" }, { redirect_uri: "https://other.example/callback" } ].each do |wrong|
-        post user_oauth_access_token_path, params: swap(connect).merge(wrong)
+        post user_oauth_access_token_path, params: token_request_for(authorize).merge(wrong)
         assert_response :bad_request
         assert_equal({ "error" => "invalid_grant" }, response.parsed_body)
       end
 
-      code = connect
+      code = authorize
       travel 6.minutes do
-        post user_oauth_access_token_path, params: swap(code)
+        post user_oauth_access_token_path, params: token_request_for(code)
         assert_response :bad_request
       end
     end
 
-    code = connect
-    post user_oauth_access_token_path, params: swap(code)
+    code = authorize
+    post user_oauth_access_token_path, params: token_request_for(code)
     assert_response :ok
     assert_no_difference "User::AccessToken.count" do
-      post user_oauth_access_token_path, params: swap(code)
+      post user_oauth_access_token_path, params: token_request_for(code)
       assert_response :bad_request
     end
   end
@@ -128,11 +124,11 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     assert_equal [ "localhost", 53124 ], URI.parse(response.location).then { |back| [ back.host, back.port ] }
   end
 
-  test "a request with no code challenge, or for another application, sends the client back with the error" do
+  test "a request with no code challenge, or one that does not ask for a code, sends the client back with the error" do
     sign_in
 
     { { code_challenge: "" } => "invalid_request", { code_challenge_method: "plain" } => "invalid_request",
-      { resource: "https://other.example/mcp" } => "invalid_target" }.each do |wrong, error|
+      { response_type: "token" } => "invalid_request" }.each do |wrong, error|
       assert_no_difference "User::Oauth.count" do
         post user_oauth_path, params: request_from_the_client(**wrong)
       end
@@ -148,7 +144,7 @@ class UserOauthTest < ActionDispatch::IntegrationTest
 
   test "the record of the sign-in goes with its token, however the token is deleted" do
     sign_in
-    post user_oauth_access_token_path, params: swap(connect)
+    post user_oauth_access_token_path, params: token_request_for(authorize)
 
     assert_difference "User::Oauth.count", -1 do
       @user.access_tokens.delete_all
@@ -166,13 +162,12 @@ class UserOauthTest < ActionDispatch::IntegrationTest
         resource: "https://www.example.com/mcp" }.merge(changes)
     end
 
-    # The code the browser carries back when the user clicks Authorize.
-    def connect(**changes)
+    def authorize(**changes)
       post user_oauth_path, params: request_from_the_client(**changes)
       URI.decode_www_form(URI.parse(response.location).query).to_h.fetch("code")
     end
 
-    def swap(code)
+    def token_request_for(code)
       { grant_type: "authorization_code", code: code, client_id: CLAUDE, redirect_uri: CALLBACK, code_verifier: VERIFIER }
     end
 end

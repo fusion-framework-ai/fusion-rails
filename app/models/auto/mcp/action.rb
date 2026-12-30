@@ -10,7 +10,6 @@ module Auto
         update: "Change a record of a resource.",
         destroy: "Delete a record of a resource."
       }.freeze
-      # The client's access token, and the address it reached the application at, which a record's URLs carry.
       ENV_KEYS_CARRIED_INTO_A_CALL = %w[ HTTP_AUTHORIZATION HTTP_HOST SERVER_NAME SERVER_PORT rack.url_scheme HTTPS REMOTE_ADDR HTTP_X_FORWARDED_FOR
         HTTP_X_FORWARDED_HOST HTTP_X_FORWARDED_PORT HTTP_X_FORWARDED_PROTO HTTP_X_FORWARDED_SSL action_dispatch.request_id ].freeze
 

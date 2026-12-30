@@ -1,4 +1,3 @@
-# The parameters, and the answer sent back, are those of OAuth's authorization request (RFC 6749 section 4.1, with PKCE).
 class User::OauthsController < ApplicationController
   layout "auth"
   skip_after_action :verify_fusion_authorization, raise: false
@@ -11,32 +10,26 @@ class User::OauthsController < ApplicationController
 
   def create
     @oauth.save!
-    send_back code: @oauth.code
+    redirect_to_client code: @oauth.code
   end
 
   def destroy
-    send_back error: "access_denied"
+    redirect_to_client error: "access_denied"
   end
 
   private
-    # The client and its return address are checked before the browser is sent anywhere:
-    # until they are, the return address is a stranger's word.
     def set_oauth
-      @oauth = Current.user.oauths.new(params.permit(:client_id, :redirect_uri, :code_challenge))
-      @oauth.validate
+      @oauth = Current.user.oauths.new(params.permit(:client_id, :redirect_uri, :code_challenge, :code_challenge_method, :response_type))
+      return if @oauth.valid?
 
-      if @oauth.errors.include?(:client_id) || @oauth.errors.include?(:redirect_uri)
+      if @oauth.redirect_uri_verified?
+        redirect_to_client error: "invalid_request"
+      else
         render :error, status: :bad_request
-      elsif @oauth.errors.any? || params[:response_type] != "code" || params[:code_challenge_method] != "S256"
-        send_back error: "invalid_request"
-      elsif params[:resource].present? && !params[:resource].to_s.start_with?(request.base_url)
-        send_back error: "invalid_target"
       end
     end
 
-    def send_back(**answer)
-      uri = URI.parse(@oauth.redirect_uri)
-      uri.query = URI.encode_www_form(URI.decode_www_form(uri.query.to_s) + answer.merge(state: params[:state]).compact.to_a)
-      redirect_to uri.to_s, allow_other_host: true
+    def redirect_to_client(**oauth_response)
+      redirect_to @oauth.redirect_uri_with(**oauth_response, state: params[:state]), allow_other_host: true
     end
 end

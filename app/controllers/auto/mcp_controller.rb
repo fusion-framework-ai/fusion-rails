@@ -1,7 +1,7 @@
 module Auto
   class McpController < ApplicationController
     skip_after_action :verify_fusion_authorization, raise: false
-    before_action :refuse_another_origin
+    before_action :forbid_dns_rebinding
 
     def create
       message = Mcp::Message.new(JSON.parse(request.raw_post), request.env)
@@ -21,8 +21,7 @@ module Auto
     end
 
     private
-      # A page on another site, in the browser of a signed-in user, must not reach the server (DNS rebinding).
-      def refuse_another_origin
+      def forbid_dns_rebinding
         head :forbidden if request.origin.present? && request.origin != request.base_url
       end
   end

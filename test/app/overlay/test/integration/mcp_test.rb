@@ -11,7 +11,7 @@ class McpTest < ActionDispatch::IntegrationTest
     tools = mcp("tools/list").dig("result", "tools").to_h { |tool| [ tool["name"], tool.dig("inputSchema", "properties", "resource", "enum") ] }
 
     assert_equal({ "index" => %w[ invoice_invoice_lines invoices ], "show" => %w[ invoice_invoice_lines invoices ],
-      "create" => %w[ invoices ], "update" => %w[ invoices ] }, tools.transform_values(&:sort))
+      "create" => %w[ invoices ], "update" => %w[ invoices ], "destroy" => %w[ invoices ] }, tools.transform_values(&:sort))
   end
 
   test "a client finds, shows, creates and changes an invoice, and reads its lines" do

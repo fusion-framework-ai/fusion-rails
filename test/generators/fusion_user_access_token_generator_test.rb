@@ -38,8 +38,8 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
     run_generator
 
     assert_file 'app/models/user/oauth.rb', /has_secure_token :code/
-    assert_file 'app/controllers/user/oauths_controller.rb', /send_back code: @oauth\.code/
-    assert_file 'app/controllers/user/oauth/access_tokens_controller.rb', /User::Oauth\.swap/
+    assert_file 'app/controllers/user/oauths_controller.rb', /redirect_to_client code: @oauth\.code/
+    assert_file 'app/controllers/user/oauth/access_tokens_controller.rb', /User::AccessToken\.from_oauth/
     assert_file 'app/controllers/user/oauth/authorization_servers_controller.rb'
     assert_file 'app/controllers/user/oauth/protected_resources_controller.rb'
     assert_file 'app/views/user/oauths/new.html.erb', /Authorize <%= @oauth\.client_name %>/

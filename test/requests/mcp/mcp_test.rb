@@ -62,7 +62,7 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal %w[ notes organization_people organizations product_notes products ], resources_of(tools["index"])
     assert_equal %w[ organization_approvals organizations product_notes products ], resources_of(tools["create"])
     assert_equal %w[ organizations product_notes products ], resources_of(tools["update"])
-    assert_equal %w[ products ], resources_of(tools["destroy"])
+    assert_equal %w[ organizations product_notes products ], resources_of(tools["destroy"])
 
     assert_equal %w[ resource id ], tools["update"].dig("inputSchema", "required")
     assert_equal %w[ resource parent_id id attributes ], tools["update"].dig("inputSchema", "properties").keys
@@ -165,8 +165,10 @@ class McpTest < ActionDispatch::IntegrationTest
   end
 
   test "a resource that does not offer the action is refused, naming the ones that do" do
-    assert_equal "destroy takes one of these resources: products.", call("destroy", resource: "organizations", id: @apple.id)["error"]
-    assert Organization.exists?(@apple.id)
+    assert_no_difference "Person.count" do
+      assert_equal "create takes one of these resources: organization_approvals, organizations, product_notes, and products.",
+        call("create", resource: "organization_people", parent_id: @apple.id, attributes: { name: "Ringo Starr" })["error"]
+    end
   end
 
   private
