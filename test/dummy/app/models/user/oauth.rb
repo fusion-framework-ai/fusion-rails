@@ -16,7 +16,7 @@ class User::Oauth < ApplicationRecord
   validates :response_type, inclusion: { in: %w[ code ] }, on: :create
   validates :code_challenge_method, inclusion: { in: %w[ S256 ] }, on: :create
 
-  scope :active, -> { where(created_at: CODE_LIFETIME.ago..) }
+  scope :active, -> { where(created_at: CODE_LIFETIME.ago.., access_token: nil) }
 
   def code_challenge_verified_by?(code_verifier)
     ActiveSupport::SecurityUtils.secure_compare(code_challenge_for(code_verifier), code_challenge)

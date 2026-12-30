@@ -31,7 +31,7 @@ ActiveRecord::Schema[8.1].define do
     t.string :client_name, null: false
     t.string :redirect_uri, null: false
     t.string :code_challenge, null: false
-    t.string :code
+    t.string :code, null: false
     t.timestamps
   end
   add_index :user_oauths, :code, unique: true

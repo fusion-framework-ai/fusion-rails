@@ -8,12 +8,10 @@ class User::Oauth::ClientMetadata
 
   class << self
     # A client's ID is the URL of a JSON document that gives its name and its redirect URIs.
-    def fetch(client_id)
-      new(client_id, document_at(client_id))
-    end
+    def fetch(client_id) = new(client_id, fetch_document(client_id))
 
     private
-      def document_at(client_id)
+      def fetch_document(client_id)
         url = URI.parse(client_id.to_s)
         return unless url.is_a?(URI::HTTPS) && url.path.length > 1 && (address = public_address_of(url.host))
 

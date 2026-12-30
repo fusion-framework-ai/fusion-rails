@@ -1,7 +1,8 @@
 class User::OauthsController < ApplicationController
   layout "auth"
   skip_after_action :verify_fusion_authorization, raise: false
-  # A token can sign a JSON request in, and a token must not issue another.
+  # An access token signs a JSON request in. A client that holds one must not issue itself another,
+  # which would go on working after the user deletes the first.
   before_action { head :not_acceptable if request.format.symbol.in?(%i[ json jsonapi ]) }
   before_action :set_oauth
 

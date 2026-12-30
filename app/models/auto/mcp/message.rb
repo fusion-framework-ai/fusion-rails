@@ -5,8 +5,7 @@ module Auto
       PROTOCOL_VERSION_META_KEY = "io.modelcontextprotocol/protocolVersion".freeze
       HTTP_STATUS_OF_ERROR_CODE = { -32020 => :bad_request, -32022 => :bad_request, -32602 => :bad_request, -32601 => :not_found }.freeze
       PARSE_ERROR = { jsonrpc: "2.0", id: nil, error: { code: -32700, message: "Parse error" } }.freeze
-      # The list of actions changes only when the application is deployed, and is the same for every user.
-      CACHING = { ttlMs: 5.minutes.in_milliseconds, cacheScope: "public" }.freeze
+      CACHEABLE_FOR_ANY_USER = { ttlMs: 5.minutes.in_milliseconds, cacheScope: "public" }.freeze
 
       def self.from_request(request) = new(JSON.parse(request.raw_post), request.env)
 
@@ -14,17 +13,9 @@ module Auto
         @json_rpc_message, @client_request_env = json_rpc_message, client_request_env
       end
 
-      def notification?
-        !(@json_rpc_message.is_a?(Hash) && @json_rpc_message.key?("id"))
-      end
-
-      def response
-        @response ||= { jsonrpc: "2.0", id: @json_rpc_message["id"] }.merge(header_error || result_or_error)
-      end
-
-      def http_status
-        response.key?(:error) ? HTTP_STATUS_OF_ERROR_CODE.fetch(response.dig(:error, :code)) : :ok
-      end
+      def notification? = !(@json_rpc_message.is_a?(Hash) && @json_rpc_message.key?("id"))
+      def response = @response ||= { jsonrpc: "2.0", id: @json_rpc_message["id"] }.merge(header_error || result_or_error)
+      def http_status = response.key?(:error) ? HTTP_STATUS_OF_ERROR_CODE.fetch(response.dig(:error, :code)) : :ok
 
       private
         def requested_method = @json_rpc_message["method"]
@@ -47,14 +38,12 @@ module Auto
           end
         end
 
-        def header_mismatch(message, **data)
-          { error: { code: -32020, message: message, data: data.presence }.compact }
-        end
+        def header_mismatch(message, **data) = { error: { code: -32020, message: message, data: data.presence }.compact }
 
         def result_or_error
           case requested_method
-          when "server/discover" then complete_result(supportedVersions: [ PROTOCOL_VERSION ], capabilities: { tools: {} }, _meta: { "io.modelcontextprotocol/serverInfo" => server_info }, **CACHING)
-          when "tools/list" then complete_result(tools: Action.offered, **CACHING)
+          when "server/discover" then complete_result(supportedVersions: [ PROTOCOL_VERSION ], capabilities: { tools: {} }, _meta: { "io.modelcontextprotocol/serverInfo" => server_info }, **CACHEABLE_FOR_ANY_USER)
+          when "tools/list" then complete_result(tools: Action.offered, **CACHEABLE_FOR_ANY_USER)
           when "tools/call" then result_of_calling_the_action
           else { error: { code: -32601, message: "Method not found" } }
           end
