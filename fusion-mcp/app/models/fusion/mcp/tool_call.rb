@@ -27,8 +27,10 @@ class Fusion::Mcp::ToolCall
     body.close if body.respond_to?(:close)
 
     answer(status, headers, text)
-  rescue ActiveRecord::RecordNotFound
-    refused "There is no such #{name}, or you may not see it."
+  rescue ActiveRecord::RecordNotFound => error
+    # A nested tool names the parent when it is the parent that was not found.
+    missing = error.model&.safe_constantize || @tool.model
+    refused "There is no such #{missing.model_name.human.downcase}, or you may not see it."
   rescue ActionController::BadRequest => error
     refused error.message
   end

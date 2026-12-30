@@ -6,7 +6,7 @@ fusion-mcp lets a user connect an assistant of their own, such as Claude, to the
 
 ## Installing fusion-mcp
 
-fusion-mcp is a gem of its own, released with fusion-rails at the same version. To create an application with it installed, run `fusion new my_app --mcp`. To add it to an application you already have, run:
+`fusion new` installs fusion-mcp, unless you create the application with `--skip-mcp`. To add it to an application that does not have it, run:
 
 ```bash
 $ bundle add fusion-mcp

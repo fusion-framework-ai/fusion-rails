@@ -41,8 +41,7 @@ namespace :test do
     root = __dir__
     app = File.join(root, "tmp/fusion_app")
     database = ENV.fetch("DB", "sqlite3")
-    # FUSION_MCP is what `fusion new --mcp` sets: the app bundles fusion-mcp, and test/app/overlay offers its invoices over it.
-    env = { "BUNDLE_GEMFILE" => File.join(root, "test/app/Gemfile"), "FUSION_RAILS_PATH" => root, "FUSION_MCP" => "1" }
+    env = { "BUNDLE_GEMFILE" => File.join(root, "test/app/Gemfile"), "FUSION_RAILS_PATH" => root }
     run = ->(*command, chdir: root) { unbundled_run(env, *command, chdir: chdir) }
 
     rm_rf app

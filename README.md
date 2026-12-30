@@ -23,7 +23,7 @@ This also installs Rails, unless Rails 8.1 or newer is already installed.
 fusion new myapp
 ```
 
-The app's Gemfile takes fusion-rails and fusion-agent from RubyGems, at the version you installed. To take both from `main` on GitHub instead, run `fusion new myapp --main`. To add fusion-mcp, which offers the app's models to an MCP client such as Claude, run `fusion new myapp --mcp`.
+The app's Gemfile takes fusion-rails, fusion-agent and fusion-mcp from RubyGems, at the version you installed. To take them from `main` on GitHub instead, run `fusion new myapp --main`. `--skip-agent` and `--skip-mcp` leave a gem out.
 
 That produces a complete Rails 8.1+ application: PostgreSQL, Tailwind, authentication,
 the Solid trio, and every Fusion capability installed and migrated — plus Fusion's
@@ -70,8 +70,8 @@ git source at the same revision as fusion-rails — no version matrix, and
 `ruby_llm` only lands on apps that chat. Its models never enter the app tree;
 see [fusion-agent/README.md](fusion-agent/README.md).
 
-MCP is a sibling gemspec too (`fusion-mcp/`), so `mcp` and `doorkeeper` only land
-on apps that offer their models to an MCP client; see
+MCP is a sibling gemspec too (`fusion-mcp/`), so an app created with `--skip-mcp`
+carries neither `mcp` nor `doorkeeper`; see
 [fusion-mcp/README.md](fusion-mcp/README.md).
 
 The one deliberately separate repository is multi-tenancy — a real axis of variation

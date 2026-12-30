@@ -23,7 +23,7 @@ gem "dotenv-rails", groups: %i[development test]
 # the agent layer as its own gem — bundled by default, because a fusion app's other
 # half is the AI that pulls its levers.
 # `fusion new APP_NAME --skip-agent` leaves it out. fusion-mcp, which offers the app's
-# models to an MCP client, is a third gem: `fusion new APP_NAME --mcp` adds it.
+# models to an MCP client, is a third gem: `fusion new APP_NAME --skip-mcp` leaves it out.
 # fusion-rails' railtie sets uuid primary keys as the generator default, which
 # every migration below relies on.
 #
@@ -32,7 +32,7 @@ gem "dotenv-rails", groups: %i[development test]
 # from main on GitHub instead, and FUSION_RAILS_PATH points the app at a local
 # checkout when the gem itself is being developed.
 agent = ENV["FUSION_SKIP_AGENT"].blank?
-mcp = ENV["FUSION_MCP"].present?
+mcp = ENV["FUSION_SKIP_MCP"].blank?
 if ENV["FUSION_RAILS_PATH"]
   gem "fusion-rails", path: ENV["FUSION_RAILS_PATH"]
   gem "fusion-agent", path: ENV["FUSION_RAILS_PATH"] if agent

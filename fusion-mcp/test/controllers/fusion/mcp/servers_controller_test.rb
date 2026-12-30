@@ -194,7 +194,7 @@ class Fusion::Mcp::ServersControllerTest < ActionDispatch::IntegrationTest
 
     @project.sign_offs.create!
     assert_no_difference "SignOff.count" do
-      assert_equal "There is no such sign off, or you may not see it.", call_tool("create_project_sign_off", project_id: @project.id)["error"]
+      assert_equal "There is no such project, or you may not see it.", call_tool("create_project_sign_off", project_id: @project.id)["error"]
     end
   end
 

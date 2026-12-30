@@ -28,11 +28,11 @@ class CLITest < ActiveSupport::TestCase
     assert_equal({ "FUSION_SKIP_AGENT" => "1" }, cli.command.first)
   end
 
-  test "--mcp tells the template to add fusion-mcp" do
-    cli = RecordingCLI.new("my_app", mcp: true)
+  test "--skip-mcp tells the template to leave fusion-mcp out" do
+    cli = RecordingCLI.new("my_app", skip_mcp: true)
     cli.send(:generate_new_rails_app)
 
-    assert_equal({ "FUSION_MCP" => "1" }, cli.command.first)
+    assert_equal({ "FUSION_SKIP_MCP" => "1" }, cli.command.first)
   end
 
   test "--skip-claude-rules tells the template to install no skills or rules" do
