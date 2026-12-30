@@ -17,10 +17,10 @@ class User::Oauth < ApplicationRecord
   validates :response_type, inclusion: { in: %w[ code ] }, on: :create
   validates :code_challenge_method, inclusion: { in: %w[ S256 ] }, on: :create
 
-  scope :unexpired, -> { where(created_at: CODE_LIFETIME.ago..) }
+  scope :active, -> { where(created_at: CODE_LIFETIME.ago..) }
 
   def self.claim(code: nil, client_id: nil, redirect_uri: nil, code_verifier: nil)
-    oauth = unexpired.find_by(code: code, client_id: client_id, redirect_uri: redirect_uri) if code.present?
+    oauth = active.find_by(code: code, client_id: client_id, redirect_uri: redirect_uri) if code.present?
     code_claimed_once = oauth&.code_challenge_verified_by?(code_verifier) && where(id: oauth.id).where.not(code: nil).update_all(code: nil) == 1
 
     oauth if code_claimed_once
