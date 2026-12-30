@@ -64,6 +64,7 @@ end
 - `searchable: true` adds the model to the global search. (`auto_controller.md › Global Search`)
 - `includes:` loads an association shown in a key attribute, and searches its columns. (`auto_controller.md › Global Search`)
 - `api: :simple` gives the model a JSON API on the same routes. (`auto_controller.md › Auto API`)
+- `mcp: :read_only` offers the model to an MCP client, such as Claude. It needs the fusion-mcp gem. (`auto_controller.md › Auto MCP`)
 
 ## When an action must do more than save a record, write a regular controller with the auto views
 

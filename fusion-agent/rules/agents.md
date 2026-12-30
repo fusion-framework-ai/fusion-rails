@@ -81,20 +81,6 @@ Auto CRUD tools draft through a model's top-level auto controller. If the model 
 
 Expose a method of the engager with `uses_auto_tool`, a description and its parameters. Write a `Fusion::Agent::Tool` subclass, in `app/agents/tools/`, only when agents with different engagers share the tool. (`agent.md › Exposing Methods as Tools`, `› Standalone Custom Tools`)
 
-## An MCP client gets an agent's record tools from the agent's declaration
-
-To let a user connect Claude, or another MCP client, to an agent's record tools, run `bin/rails fusion_agent:oauth` and declare `offers_record_tools_over_mcp` in the agent, with the roles that may connect. Each agent that declares it has an endpoint of its own, such as `/agent/mcp/assistant`. The user signs the client in with OAuth, on a page of the application, and the client gets that agent's record tools, as that user. The roles are for MCP alone, and say nothing of who may use the agent in the application. Do not write an MCP server, a tool endpoint or a Doorkeeper initializer of your own, and never give a client a tool that saves a record. (`agent.md › Offering the Record Tools over MCP`)
-
-```ruby
-# Good: app/agents/assistant_agent.rb
-class AssistantAgent < ApplicationAgent
-  offers_record_tools_over_mcp to: :member
-end
-
-# BAD, DO NOT DO THIS
-post "/mcp", to: "tools#call"
-```
-
 ## A conversation on a page is `Fusion::Agent::Conversational`
 
 Give a record a conversation with `include Fusion::Agent::Conversational` and `converses_with`. For the signed-in user's assistant, run `bin/rails generate fusion_agent:session_chat`. Do not build a chat. (`agent.md › Adding a General Conversation`, `› Attaching a Conversation to a Record`)

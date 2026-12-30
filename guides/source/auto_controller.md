@@ -1045,6 +1045,20 @@ Every error response holds JSON:API error objects, each with `status`, `title` a
 
 A controller serves one style. To serve a model in both styles, give it a second auto controller with the other style. To replace a document, put your own `index.jsonapi.jbuilder` or `show.jsonapi.jbuilder` in the controller's folder, as you would [replace the JSON templates](#replacing-the-json-templates).
 
+## Auto MCP
+
+An auto controller can offer its model to an MCP client, such as Claude, as tools that run its own actions. Add the `fusion-mcp` gem, then declare which actions on the model:
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  has_auto_controller key_attributes: [ :number, :client_id, :status, :price_after_tax ],
+    mcp: :read_only
+end
+```
+
+`mcp:` takes `:read_only`, `:read_write`, `:write_only` or `{ only: [ ... ] }`. The [MCP guide](../../fusion-mcp/guides/mcp.md) describes each value, the tools a client is offered and how a user signs a client in.
+
 ## Options
 
 `has_auto_controller`, `has_nested_auto_controller` and `has_nested_auto_controllers` take these options.
@@ -1113,8 +1127,10 @@ A controller serves one style. To serve a model in both styles, give it a second
 <pre lang="ruby">has_auto_controller include_concerns: [ Auditable ]</pre></td></tr>
 <tr><td><code>layout</code></td><td><code>"auto"</code></td><td>The layout of the pages.
 <pre lang="ruby">has_auto_controller layout: "print"</pre></td></tr>
-<tr><td><code>api</code></td><td><code>nil</code></td><td><code>:simple</code> gives the model a REST API. See <a href="#auto-api">Auto API</a>.
+<tr><td><code>api</code></td><td><code>nil</code></td><td><code>:simple</code> gives the model a REST API, and <code>:jsonapi</code> a JSON:API one. See <a href="#auto-api">Auto API</a>.
 <pre lang="ruby">has_auto_controller api: :simple</pre></td></tr>
+<tr><td><code>mcp</code></td><td><code>nil</code></td><td>The actions offered to an MCP client: <code>:read_only</code>, <code>:read_write</code>, <code>:write_only</code> or <code>{ only: [ ... ] }</code>. Needs the <code>fusion-mcp</code> gem. See <a href="#auto-mcp">Auto MCP</a>.
+<pre lang="ruby">has_auto_controller mcp: :read_only</pre></td></tr>
 </tbody>
 </table>
 </div>

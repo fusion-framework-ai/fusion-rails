@@ -1,12 +1,13 @@
 # The Gemfile a generated app runs on in the test:app suite (see the Rakefile). It
 # carries every gem `rails new --css=tailwind` and lib/templates/fusion.rb add, in
-# the groups the app would have, and takes both fusion gems from this checkout —
+# the groups the app would have, and takes the fusion gems from this checkout —
 # the way railties' own tests run a generated app on the Rails repository's Gemfile.
 # The generated app's Gemfile is written but never resolved.
 source "https://rubygems.org"
 
 gem "fusion-rails", path: "../.."
 gem "fusion-agent", path: "../.."
+gem "fusion-mcp", path: "../.."
 
 # What rails new writes
 gem "rails", "~> 8.1"

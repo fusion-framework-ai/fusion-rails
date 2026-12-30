@@ -1,4 +1,4 @@
-# Pushes fusion-rails and fusion-agent to RubyGems when a GitHub release is published.
+# Pushes fusion-rails, fusion-agent and fusion-mcp to RubyGems when a GitHub release is published.
 # `rake release:draft` makes the tag and the draft; publishing the draft starts this.
 #
 # RubyGems trusts this workflow by its file name and by the `release` environment, so

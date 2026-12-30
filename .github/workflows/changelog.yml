@@ -40,4 +40,8 @@ jobs:
             echo "::error::This pull request changes fusion-agent. Add an entry to fusion-agent/CHANGELOG.md under ## Unreleased, and a step under ### Upgrading if an application must change. If nothing an application would notice changed, label the pull request \"no changelog\"."
             status=1
           fi
+          if echo "$changed" | grep -qE '^fusion-mcp/(app|config|lib|rules)/' && ! echo "$changed" | grep -qx 'fusion-mcp/CHANGELOG.md'; then
+            echo "::error::This pull request changes fusion-mcp. Add an entry to fusion-mcp/CHANGELOG.md under ## Unreleased, and a step under ### Upgrading if an application must change. If nothing an application would notice changed, label the pull request \"no changelog\"."
+            status=1
+          fi
           exit $status

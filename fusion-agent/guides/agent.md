@@ -176,7 +176,7 @@ spend.cost.total   # nil while a row has tokens and no price; see spend.unpriced
 
 ## Tools
 
-An agent can use only the tools it declares.
+An agent can use only the tools it declares. To offer a model to an assistant of the user's own, such as Claude, see [MCP](../../fusion-mcp/guides/mcp.md).
 
 ### Auto CRUD Tools
 
@@ -355,94 +355,6 @@ end
 ```
 
 In `execute`, `engager` is the record that engaged the agent.
-
-### Offering the Record Tools over MCP
-
-A user can connect an assistant of their own, such as Claude, to the record tools of an agent. The application serves each agent's tools over the [Model Context Protocol](https://modelcontextprotocol.io) (MCP), at an endpoint of the agent's own. The user signs the client in with OAuth, on a page of the application, and gives it no password or token.
-
-An agent has no endpoint until its class declares one, with the roles whose users may connect a client:
-
-```ruby
-# app/agents/assistant_agent.rb
-class AssistantAgent < ApplicationAgent
-  offers_record_tools_over_mcp to: :member
-end
-
-# app/agents/issue_triage_agent.rb
-class IssueTriageAgent < ApplicationAgent
-  offers_record_tools_over_mcp "Find and triage issues", to: %i[ manager auditor ]
-end
-```
-
-`to:` takes one role or several. A user may connect when `has_role?` is true for one of them, so a role above a named role may connect too. `to: :anyone` lets every signed-in user connect. The text is optional. It says what the agent is for, on the Connected apps page, on the page where the user connects a client, and in what the client is told about the server.
-
-The roles are for MCP alone. Who may talk to the agent in the application is still decided by `conversation_visible_to?` and `conversation_editable_by?` on the record that engages it. An agent can be open to every user in the application and to managers alone over MCP.
-
-The endpoint's address comes from the agent's class name. `AssistantAgent` is served at `/agent/mcp/assistant`, `IssueTriageAgent` at `/agent/mcp/issue-triage`, and `Billing::InvoiceAgent` at `/agent/mcp/billing-invoice`.
-
-The tools run as the user who signed the client in, so `User` must provide every auto CRUD tool the agent declares, as it does for a [general conversation](#adding-a-general-conversation). An agent whose tools another record provides cannot be offered.
-
-The endpoints need two more things in the application:
-
-* [Access tokens](../../guides/source/auto_controller.md#signing-in-with-an-access-token), because an endpoint accepts one too. To add them, run `bin/rails generate fusion_user_access_token`.
-* The tables that the sign-in is kept in. To add them, run:
-
-```bash
-bin/rails fusion_agent:oauth
-bin/rails db:migrate
-```
-
-Then link to the Connected apps page from the menu under the user's picture. The page tells a user how to connect a client to each agent their role allows, and lets them disconnect one:
-
-```erb
-<%# app/views/layouts/navbar/_user.html.erb %>
-<li><%= link_to "Connected apps", oauth_authorized_applications_path %></li>
-```
-
-#### Signing a Client In
-
-The user gives the client the URL of the agent's endpoint, and nothing else. In Claude, the user adds a custom connector with that URL. In Claude Code:
-
-```bash
-claude mcp add --transport http invoicing-assistant https://invoicing.example.com/agent/mcp/assistant
-```
-
-The Connected apps page shows the user each agent's URL and commands, with the steps for Claude, Claude Code, ChatGPT and Codex. It lists only clients that sign in by a client ID metadata document, because the application accepts no other way.
-
-The client opens the application in the user's browser. The user signs in if they are not signed in, and the application asks whether to connect the client. The page names the client and the agent, says what the client can and cannot do, and shows the address the browser returns to. When the user clicks **Connect**, the client receives a token and can use the agent's tools as that user. Only a user who holds one of the agent's roles can connect a client to it.
-
-Each connection is to one agent. To use a second agent, the user adds its URL to the client as another server, and connects that too.
-
-The sign-in is [Doorkeeper](https://github.com/doorkeeper-gem/doorkeeper)'s, and fusion-agent configures it, so the application has no Doorkeeper initializer of its own. The configuration follows the [MCP authorization specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization):
-
-* A client names itself by the URL of its client ID metadata document. Nobody registers a client, and the application has no page that lists them all.
-* A client proves each sign-in with PKCE.
-* A token lasts one hour, and the client renews it without the user.
-* A token is issued for one agent's URL, and an endpoint accepts no token issued for another.
-* The application must be served over HTTPS. A client on the user's own machine, such as Claude Code, receives its sign-in at `localhost`.
-
-#### Signing In with an Access Token
-
-A client that cannot sign in with OAuth, such as a script, sends one of the user's access tokens in every request as `Authorization: Bearer <token>`. A Read token is enough, because no tool changes a record. The token works at the endpoint of every agent the user's role allows. In Claude Code:
-
-```bash
-claude mcp add --transport http invoicing-assistant https://invoicing.example.com/agent/mcp/assistant \
-  --header "Authorization: Bearer <token>"
-```
-
-#### What a Client Is Offered
-
-The client is offered every [auto CRUD tool](#auto-crud-tools) the agent declares, and no custom tool. Each tool runs as the user who signed the client in, through each model's policy, as it does in a conversation. A user who holds none of the agent's roles gets a 403 response, and a request with no valid token gets a 401 response that tells the client where to sign in. An address that names no agent, or an agent that does not offer its tools, gets a 404 response.
-
-Each record that `find_invoices` and `show_invoice` return has a `url`, the address of the invoice's page in the application, so the client can link the user to it. A record with no page of its own has no `url`.
-
-The client has no conversation to show a form in, so `new_invoice` and `edit_invoice` return a link instead. The link opens the invoice's own form in the application, filled in with the draft. The user opens it, signs in if they are not signed in, and saves the form or leaves it. A client never saves a record.
-
-The draft travels in the link's address, and a web server refuses a long address. A draft whose address is over 8,000 bytes is refused, and the client is told to leave out the longest text for the user to add. The same limit applies to a form the agent drafts in a conversation.
-
-#### Disconnecting a Client
-
-To stop a client they signed in, the user opens the Connected apps page and clicks **Disconnect** beside it. The page names the agents the client is connected to, and the client is disconnected from all of them. Its tokens stop working at once. To stop a client that has an access token, the user revokes the token. A deactivated user's clients are refused.
 
 ## Conversations
 

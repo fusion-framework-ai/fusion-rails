@@ -60,6 +60,56 @@ class AutoDeclarationTest < ActiveSupport::TestCase
     assert_match(/api: takes true, :simple or :jsonapi, not :xml/, error.message)
   end
 
+  test "mcp: needs the fusion-mcp gem, which this application does not bundle" do
+    error = assert_raises(ArgumentError) { Note.has_auto_controller controller_name: "LedgerBooksController", sidebar: false, mcp: :read_only }
+
+    assert_equal 'Note: mcp: needs the fusion-mcp gem. Add gem "fusion-mcp" to the Gemfile.', error.message
+  end
+
+  test "mcp: offers the actions its value names, of those the controller has" do
+    with_fusion_mcp do
+      { read_only: %i[ index show ], write_only: %i[ create update ], read_write: %i[ index show create update ],
+        { only: %i[ show destroy ] } => %i[ show destroy ] }.each do |mcp, actions|
+        Note.has_auto_controller controller_name: "LedgerBooksController", sidebar: false, mcp: mcp
+        assert_equal actions, LedgerBooksController.mcp_actions, mcp.inspect
+        Object.send(:remove_const, :LedgerBooksController)
+      end
+
+      Note.has_auto_controller controller_name: "LedgerBooksController", sidebar: false, only: %i[ index show new create ], mcp: :read_write
+      assert_equal %i[ index show create ], LedgerBooksController.mcp_actions
+    end
+  end
+
+  test "a controller declared without mcp: offers nothing" do
+    Note.has_auto_controller controller_name: "LedgerBooksController", sidebar: false
+
+    assert_empty LedgerBooksController.mcp_actions
+  end
+
+  test "an mcp: value that is not one of the four forms is refused, naming them" do
+    with_fusion_mcp do
+      [ true, :all, { except: %i[ destroy ] } ].each do |mcp|
+        error = assert_raises(ArgumentError) { Note.has_auto_controller controller_name: "LedgerBooksController", sidebar: false, mcp: mcp }
+        assert_equal "Note: mcp: takes :read_only, :read_write, :write_only or { only: [ ... ] }, not #{mcp.inspect}", error.message
+      end
+    end
+  end
+
+  test "mcp: refuses a page, an action the controller leaves out, and a value that offers nothing" do
+    with_fusion_mcp do
+      declare = ->(**options) { Note.has_auto_controller controller_name: "LedgerBooksController", sidebar: false, **options }
+
+      error = assert_raises(ArgumentError) { declare.(mcp: { only: %i[ show new ] }) }
+      assert_equal "Note: mcp: offers index, show, create, update, and destroy, not new", error.message
+
+      error = assert_raises(ArgumentError) { declare.(only: %i[ index show ], mcp: { only: %i[ show destroy ] }) }
+      assert_equal "Note: mcp: offers destroy, which the controller's only: leaves out", error.message
+
+      error = assert_raises(ArgumentError) { declare.(only: %i[ index show ], mcp: :write_only) }
+      assert_equal "Note: mcp: :write_only offers no action, because only: leaves the controller none of them", error.message
+    end
+  end
+
   test "typeahead_belongs_to: must name a belongs_to" do
     error = assert_raises(ArgumentError) { Ledger.has_auto_controller sidebar: false, typeahead_belongs_to: [ :owner ] }
     assert_match(/typeahead_belongs_to: names :owner, and AutoDeclarationTest::Ledger has no belongs_to of that name/, error.message)
@@ -87,4 +137,13 @@ class AutoDeclarationTest < ActiveSupport::TestCase
     assert AutoDeclarationTest::Journals.const_defined?(:LinesController, false)
     assert_not ::Journals.const_defined?(:LinesController, false)
   end
+
+  private
+    # As when the application bundles fusion-mcp, whose railtie the declaration looks for.
+    def with_fusion_mcp
+      Object.const_set(:FusionMcp, Module.new).const_set(:Railtie, Class.new)
+      yield
+    ensure
+      Object.send(:remove_const, :FusionMcp)
+    end
 end

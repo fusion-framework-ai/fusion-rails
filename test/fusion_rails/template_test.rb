@@ -1,7 +1,7 @@
 require "test_helper"
 require "fusion_rails/version"
 
-# The Gemfile lines lib/templates/fusion.rb writes for the two Fusion gems.
+# The Gemfile lines lib/templates/fusion.rb writes for the Fusion gems.
 class TemplateTest < ActiveSupport::TestCase
   TEMPLATE = File.expand_path("../../lib/templates/fusion.rb", __dir__)
 
@@ -20,6 +20,15 @@ class TemplateTest < ActiveSupport::TestCase
 
     assert_equal [ "~> #{FusionRails::VERSION}", {} ], gems["fusion-rails"]
     assert_equal [ "~> #{FusionRails::VERSION}", {} ], gems["fusion-agent"]
+    assert_not gems.key?("fusion-mcp")
+  end
+
+  test "--mcp adds fusion-mcp, from wherever the gems come" do
+    { {} => [ "~> #{FusionRails::VERSION}", {} ],
+      { "FUSION_MAIN" => "1" } => [ { github: "fusion-framework-ai/fusion-rails", branch: "main" } ],
+      { "FUSION_RAILS_PATH" => "/checkout" } => [ { path: "/checkout" } ] }.each do |env, line|
+      assert_equal line, gems_with(env.merge("FUSION_MCP" => "1"))["fusion-mcp"]
+    end
   end
 
   test "--main takes both gems from main on GitHub" do
@@ -46,7 +55,7 @@ class TemplateTest < ActiveSupport::TestCase
   end
 
   private
-    SWITCHES = %w[ FUSION_RAILS_PATH FUSION_MAIN FUSION_SKIP_AGENT ].freeze
+    SWITCHES = %w[ FUSION_RAILS_PATH FUSION_MAIN FUSION_SKIP_AGENT FUSION_MCP ].freeze
 
     def gems_with(env)
       before = ENV.to_h.slice(*SWITCHES)

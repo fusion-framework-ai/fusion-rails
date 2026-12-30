@@ -23,7 +23,7 @@ This also installs Rails, unless Rails 8.1 or newer is already installed.
 fusion new myapp
 ```
 
-The app's Gemfile takes fusion-rails and fusion-agent from RubyGems, at the version you installed. To take both from `main` on GitHub instead, run `fusion new myapp --main`.
+The app's Gemfile takes fusion-rails and fusion-agent from RubyGems, at the version you installed. To take both from `main` on GitHub instead, run `fusion new myapp --main`. To add fusion-mcp, which offers the app's models to an MCP client such as Claude, run `fusion new myapp --mcp`.
 
 That produces a complete Rails 8.1+ application: PostgreSQL, Tailwind, authentication,
 the Solid trio, and every Fusion capability installed and migrated — plus Fusion's
@@ -54,6 +54,7 @@ One gem carries the capabilities that used to be eleven:
 |---|---|
 | [Auto controller](guides/source/auto_controller.md) | `has_auto_controller scope: -> { … }, permit: [ … ]` |
 | [Auto API](guides/source/auto_controller.md#auto-api) | `has_auto_controller api: :simple` — JSON on the same routes, signed in by a bearer token |
+| [Auto MCP](fusion-mcp/guides/mcp.md) | `has_auto_controller mcp: :read_only` — the model as tools for an MCP client such as Claude, signed in as the user; a third gem in this repo, `gem "fusion-mcp"` |
 | [Change tracking](guides/source/active_record_extensions.md) | `include ChangeTrackable` (installed on ApplicationRecord); encrypted attributes logged as ciphertext |
 | [Comments](guides/source/active_record_extensions.md) | `include Commentable` |
 | [Money](guides/source/active_record_extensions.md) | `money :price` |
@@ -68,6 +69,10 @@ activestorage move: an opt-in `gem "fusion-agent"` line, resolving from the same
 git source at the same revision as fusion-rails — no version matrix, and
 `ruby_llm` only lands on apps that chat. Its models never enter the app tree;
 see [fusion-agent/README.md](fusion-agent/README.md).
+
+MCP is a sibling gemspec too (`fusion-mcp/`), so `mcp` and `doorkeeper` only land
+on apps that offer their models to an MCP client; see
+[fusion-mcp/README.md](fusion-mcp/README.md).
 
 The one deliberately separate repository is multi-tenancy — a real axis of variation
 between apps.
@@ -93,12 +98,13 @@ redesign.
 ## Developing the gem
 
 ```
-bundle exec rake                 # all four suites
+bundle exec rake                 # all five suites
 bundle exec rake test            # the Rails-free suite
 bundle exec rake test:requests   # the request suite, in test/dummy
 bundle exec rake test:app        # an application generated from the template, and its tests
 bundle exec rake test:agent      # fusion-agent's suite, on its own Gemfile
-bundle exec rake install         # build both gems and install them, with the fusion command
+bundle exec rake test:mcp        # fusion-mcp's suite, on its own Gemfile
+bundle exec rake install         # build the gems and install them, with the fusion command
 FUSION_RAILS_PATH=$(pwd) exe/fusion new smoke_app   # generate an app against this checkout
 ```
 

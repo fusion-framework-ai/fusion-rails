@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* MCP has moved to the new fusion-mcp gem, where a model offers its actions with `has_auto_controller mcp:` and no agent is involved. `offers_record_tools_over_mcp`, each agent's endpoint at `/agent/mcp/<agent>` and `bin/rails fusion_agent:oauth` are gone. fusion-agent no longer depends on the `mcp` and `doorkeeper` gems.
+
+### Upgrading
+
+* If an agent declares `offers_record_tools_over_mcp`, delete the line: the application does not start while it is there. To keep offering the application's records to an MCP client, add fusion-mcp and follow the upgrading step in its changelog. If the application offered nothing over MCP, there is nothing to do.
+
 ## 0.1.0 (2026-12-29)
 
 * fusion-agent comes from RubyGems, with `gem "fusion-agent"` in the Gemfile and no `github:` source.

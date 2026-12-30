@@ -4,9 +4,9 @@ paths: Gemfile, Gemfile.lock
 
 # Upgrading: Fusion rules
 
-## Update both gems together, then run fusion:update
+## Update the Fusion gems together, then run fusion:update
 
-Update fusion-rails and fusion-agent in one `bundle update`, never one alone: each requires the other at its own version. Then run `bin/rails fusion:update` and apply every upgrading step it prints. Migrate the database and run the tests last. (`upgrading.md › Upgrading an Application`)
+Update fusion-rails, fusion-agent and, if the application bundles it, fusion-mcp in one `bundle update`, never one alone: each requires fusion-rails at its own version. Then run `bin/rails fusion:update` and apply every upgrading step it prints. Migrate the database and run the tests last. (`upgrading.md › Upgrading an Application`)
 
 ```bash
 bundle update fusion-rails fusion-agent
