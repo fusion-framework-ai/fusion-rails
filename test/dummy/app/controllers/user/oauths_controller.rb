@@ -6,6 +6,11 @@ class User::OauthsController < ApplicationController
   before_action { head :not_acceptable if request.format.symbol.in?(%i[ json jsonapi ]) }
   before_action :set_oauth
 
+  rescue_from User::Oauth::ClientMetadata::NotFound do
+    @oauth.errors.add(:client_id, "is not a client this application can read")
+    render :error, status: :bad_request
+  end
+
   def new
   end
 

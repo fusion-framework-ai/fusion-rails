@@ -4,18 +4,49 @@ require "resolv"
 class User::Oauth::ClientMetadata
   LOOPBACK_HOSTS = %w[ localhost 127.0.0.1 ::1 ].freeze
 
-  attr_reader :client_id
+  class NotFound < StandardError; end
 
-  def initialize(client_id)
-    @client_id = client_id
-    @metadata = fetch_metadata || {}
+  attr_reader :client_id, :client_name, :redirect_uris
+
+  # A client's ID is the URL of a JSON document that gives its name and its redirect URIs.
+  def self.fetch_by_id!(client_id)
+    json = fetch_json(client_id) || {}
+    names_this_client = client_id.present? && json["client_id"] == client_id
+    redirect_uris = Array(json["redirect_uris"])
+    raise NotFound unless names_this_client && json["client_name"].present? && redirect_uris.any?
+
+    new(client_id: client_id, client_name: json["client_name"], redirect_uris: redirect_uris)
   end
 
-  def valid?
-    client_id.present? && @metadata["client_id"] == client_id && client_name.present? && redirect_uris.any?
+  def self.fetch_json(url)
+    url = URI.parse(url.to_s)
+    return unless url.is_a?(URI::HTTPS) && url.path.length > 1 && (address = public_address_of(url.host))
+
+    connection = Net::HTTP.new(url.host, url.port)
+    connection.use_ssl = true
+    connection.ipaddr = address
+    connection.open_timeout = connection.read_timeout = 3
+    response = connection.get(url.request_uri, "Accept" => "application/json")
+    json = JSON.parse(response.body) if response.is_a?(Net::HTTPOK) && response.body.bytesize <= 64.kilobytes
+
+    json if json.is_a?(Hash)
+  rescue URI::InvalidURIError, JSON::ParserError, SocketError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError
+    nil
   end
 
-  def client_name = @metadata["client_name"]
+  # The client chooses the URL, so it could name a server that only this application can reach.
+  # Net::HTTP looks a host up as it connects, too late to refuse the address.
+  def self.public_address_of(host)
+    addresses = Resolv.getaddresses(host).map { |address| IPAddr.new(address) }
+
+    addresses.first.to_s if addresses.any? && addresses.none? { |address| address.private? || address.loopback? || address.link_local? }
+  end
+
+  private_class_method :fetch_json, :public_address_of
+
+  def initialize(client_id:, client_name:, redirect_uris:)
+    @client_id, @client_name, @redirect_uris = client_id, client_name, redirect_uris
+  end
 
   # A client on the user's own machine listens on whichever port is free, so a loopback
   # address matches whatever its port.
@@ -33,31 +64,4 @@ class User::Oauth::ClientMetadata
   rescue URI::InvalidURIError
     false
   end
-
-  private
-    def redirect_uris = Array(@metadata["redirect_uris"])
-
-    # A client's ID is the URL of a JSON document that gives its name and its redirect URIs.
-    def fetch_metadata
-      url = URI.parse(client_id.to_s)
-      return unless url.is_a?(URI::HTTPS) && url.path.length > 1 && (address = public_address_of(url.host))
-
-      connection = Net::HTTP.new(url.host, url.port)
-      connection.use_ssl = true
-      connection.ipaddr = address
-      connection.open_timeout = connection.read_timeout = 3
-      response = connection.get(url.request_uri, "Accept" => "application/json")
-
-      JSON.parse(response.body).then { |metadata| metadata if metadata.is_a?(Hash) } if response.is_a?(Net::HTTPOK) && response.body.bytesize <= 64.kilobytes
-    rescue URI::InvalidURIError, JSON::ParserError, SocketError, SystemCallError, Timeout::Error, OpenSSL::SSL::SSLError
-      nil
-    end
-
-    # The client chooses the URL, so it could name a server that only this application can reach.
-    # Net::HTTP looks a host up as it connects, too late to refuse the address.
-    def public_address_of(host)
-      addresses = Resolv.getaddresses(host).map { |address| IPAddr.new(address) }
-
-      addresses.first.to_s if addresses.any? && addresses.none? { |address| address.private? || address.loopback? || address.link_local? }
-    end
 end

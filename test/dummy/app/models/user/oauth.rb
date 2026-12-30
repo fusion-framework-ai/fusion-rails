@@ -8,8 +8,6 @@ class User::Oauth < ApplicationRecord
 
   has_secure_token :code
 
-  composed_of :client_metadata, class_name: "User::Oauth::ClientMetadata", mapping: { client_id: :client_id }
-
   before_validation(on: :create) { self.client_name = client_metadata.client_name }
   validate :client_metadata_lists_redirect_uri, on: :create
   validates :code_challenge, presence: true
@@ -22,9 +20,8 @@ class User::Oauth < ApplicationRecord
     ActiveSupport::SecurityUtils.secure_compare(code_challenge_for(code_verifier), code_challenge)
   end
 
-  def redirect_uri_verified?
-    errors.none? { |error| error.attribute.in?(%i[ client_id redirect_uri ]) }
-  end
+  def client_metadata = @client_metadata ||= User::Oauth::ClientMetadata.fetch_by_id!(client_id)
+  def redirect_uri_verified? = errors[:redirect_uri].none?
 
   def redirect_uri_with(**oauth_response)
     client_address = URI.parse(redirect_uri)
@@ -38,10 +35,6 @@ class User::Oauth < ApplicationRecord
     end
 
     def client_metadata_lists_redirect_uri
-      if !client_metadata.valid?
-        errors.add(:client_id, "is not a client this application can read")
-      elsif !client_metadata.lists_redirect_uri?(redirect_uri)
-        errors.add(:redirect_uri, "is not an address #{client_name} may be sent back to")
-      end
+      errors.add(:redirect_uri, "is not an address #{client_name} may be sent back to") unless client_metadata.lists_redirect_uri?(redirect_uri)
     end
 end
