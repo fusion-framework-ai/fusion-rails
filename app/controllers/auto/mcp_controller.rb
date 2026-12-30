@@ -4,7 +4,7 @@ module Auto
     before_action :forbid_dns_rebinding
 
     def create
-      message = Mcp::Message.new(JSON.parse(request.raw_post), request.env)
+      message = Mcp::Message.from_request(request)
 
       if message.notification?
         head :accepted
@@ -16,9 +16,7 @@ module Auto
     end
 
     # A client of an earlier MCP revision opens a stream with GET, which this server does not offer.
-    def show
-      head :method_not_allowed
-    end
+    def show = head :method_not_allowed
 
     private
       def forbid_dns_rebinding

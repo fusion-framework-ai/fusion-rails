@@ -7,10 +7,13 @@ class User::AccessToken < ApplicationRecord
 
   validates :name, presence: true
 
-  def self.from_oauth(**oauth_params)
+  def self.from_oauth(code: nil, client_id: nil, redirect_uri: nil, code_verifier: nil)
     transaction do
-      oauth = User::Oauth.claim(**oauth_params)
-      oauth&.user&.access_tokens&.create!(name: oauth.client_name, permission: :write)&.tap { |access_token| oauth.update!(access_token: access_token) }
+      oauth = User::Oauth.active.where.not(code: nil).lock.find_by(code: code, client_id: client_id, redirect_uri: redirect_uri)
+
+      if oauth&.code_challenge_verified_by?(code_verifier)
+        create!(user: oauth.user, name: oauth.client_name, permission: :write).tap { |access_token| oauth.update!(access_token: access_token, code: nil) }
+      end
     end
   end
 

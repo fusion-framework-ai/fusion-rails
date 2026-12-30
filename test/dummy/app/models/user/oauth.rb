@@ -18,17 +18,8 @@ class User::Oauth < ApplicationRecord
 
   scope :active, -> { where(created_at: CODE_LIFETIME.ago..) }
 
-  def self.claim(code: nil, client_id: nil, redirect_uri: nil, code_verifier: nil)
-    oauth = active.find_by(code: code, client_id: client_id, redirect_uri: redirect_uri) if code.present?
-    code_claimed_once = oauth&.code_challenge_verified_by?(code_verifier) && where(id: oauth.id).where.not(code: nil).update_all(code: nil) == 1
-
-    oauth if code_claimed_once
-  end
-
   def code_challenge_verified_by?(code_verifier)
-    code_challenge_of_verifier = Base64.urlsafe_encode64(Digest::SHA256.digest(code_verifier.to_s), padding: false)
-
-    ActiveSupport::SecurityUtils.secure_compare(code_challenge_of_verifier, code_challenge)
+    ActiveSupport::SecurityUtils.secure_compare(code_challenge_for(code_verifier), code_challenge)
   end
 
   def redirect_uri_verified?
@@ -42,6 +33,10 @@ class User::Oauth < ApplicationRecord
   end
 
   private
+    def code_challenge_for(code_verifier)
+      Base64.urlsafe_encode64(Digest::SHA256.digest(code_verifier.to_s), padding: false)
+    end
+
     def client_metadata_lists_redirect_uri
       if !client_metadata.valid?
         errors.add(:client_id, "is not a client this application can read")

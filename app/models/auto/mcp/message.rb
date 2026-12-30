@@ -8,6 +8,8 @@ module Auto
       # The list of actions changes only when the application is deployed, and is the same for every user.
       CACHING = { ttlMs: 5.minutes.in_milliseconds, cacheScope: "public" }.freeze
 
+      def self.from_request(request) = new(JSON.parse(request.raw_post), request.env)
+
       def initialize(json_rpc_message, client_request_env)
         @json_rpc_message, @client_request_env = json_rpc_message, client_request_env
       end
