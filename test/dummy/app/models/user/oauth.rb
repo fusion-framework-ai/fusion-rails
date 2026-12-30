@@ -44,7 +44,7 @@ class User::Oauth < ApplicationRecord
 
   private
     def verify_client_from_its_metadata
-      metadata = client_metadata
+      metadata = fetch_client_metadata
       return errors.add(:client_id, "is not a client this application can read") unless metadata.is_a?(Hash) && metadata["client_id"] == client_id
 
       self.client_name = metadata["client_name"].presence || URI.parse(client_id).host
@@ -52,7 +52,7 @@ class User::Oauth < ApplicationRecord
     end
 
     # A client's ID is the URL of a JSON document that gives its name and its redirect URIs.
-    def client_metadata
+    def fetch_client_metadata
       metadata_url = URI.parse(client_id.to_s)
       return unless metadata_url.is_a?(URI::HTTPS) && metadata_url.path.length > 1 && (address = public_address_of(metadata_url.host))
 

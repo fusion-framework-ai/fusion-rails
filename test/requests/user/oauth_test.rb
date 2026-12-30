@@ -12,11 +12,11 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     @user = sign_up
     # No test fetches a client's metadata.
     metadata = { CLAUDE => { "client_id" => CLAUDE, "client_name" => "Claude", "redirect_uris" => [ CALLBACK, "http://localhost/callback" ] } }
-    User::Oauth.alias_method :fetched_client_metadata, :client_metadata
-    User::Oauth.define_method(:client_metadata) { metadata[client_id] }
+    User::Oauth.alias_method :really_fetch_client_metadata, :fetch_client_metadata
+    User::Oauth.define_method(:fetch_client_metadata) { metadata[client_id] }
   end
 
-  teardown { User::Oauth.alias_method :client_metadata, :fetched_client_metadata }
+  teardown { User::Oauth.alias_method :fetch_client_metadata, :really_fetch_client_metadata }
 
   test "a client signs a user in, and ends with one of the user's access tokens" do
     post mcp_path, params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json, headers: { "Content-Type" => "application/json" }
