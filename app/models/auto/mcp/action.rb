@@ -11,27 +11,28 @@ module Auto
         destroy: "Delete a record of a resource."
       }.freeze
       # The client's access token, and the address it reached the application at, which a record's URLs carry.
-      CARRIED = %w[ HTTP_AUTHORIZATION HTTP_HOST SERVER_NAME SERVER_PORT rack.url_scheme HTTPS REMOTE_ADDR HTTP_X_FORWARDED_FOR
+      ENV_KEYS_CARRIED_INTO_A_CALL = %w[ HTTP_AUTHORIZATION HTTP_HOST SERVER_NAME SERVER_PORT rack.url_scheme HTTPS REMOTE_ADDR HTTP_X_FORWARDED_FOR
         HTTP_X_FORWARDED_HOST HTTP_X_FORWARDED_PORT HTTP_X_FORWARDED_PROTO HTTP_X_FORWARDED_SSL action_dispatch.request_id ].freeze
 
       Resource = Data.define(:name, :controller, :parent, :actions) do
         def self.all
-          routed.group_by { |route, controller| [ controller, (route.required_parts - [ :id ]).first ] }.filter_map do |(controller, parent), routes|
-            offered = routes.map { |route, _| route.defaults[:action].to_sym }.uniq & controller.mcp_actions
-            named = routes.map(&:first).select(&:name)
-            name = (named.find { |route| route.defaults[:action].in?(%w[ index create ]) } || named.first)&.name
-            new(name: name, controller: controller, parent: parent, actions: offered) if name && offered.any?
+          auto_controller_routes.group_by { |route, controller| [ controller, (route.required_parts - [ :id ]).first ] }.filter_map do |(controller, parent), routes|
+            offered_actions = routes.map { |route, _| route.defaults[:action].to_sym }.uniq & controller.mcp_actions
+            named_routes = routes.map(&:first).select(&:name)
+            collection_route = named_routes.find { |route| route.defaults[:action].in?(%w[ index create ]) }
+            route_name = (collection_route || named_routes.first)&.name
+            new(name: route_name, controller: controller, parent: parent, actions: offered_actions) if route_name && offered_actions.any?
           end
         end
 
-        def self.routed
+        def self.auto_controller_routes
           Rails.application.routes.routes.filter_map do |route|
             controller = "#{route.defaults[:controller]}_controller".camelize.safe_constantize if route.defaults[:controller]
             action = route.defaults[:action]&.to_sym
             [ route, controller ] if controller.is_a?(Class) && controller < AutoController && route.verb == VERBS[action]
           end
         end
-        private_class_method :routed
+        private_class_method :auto_controller_routes
 
         def offers?(action) = actions.include?(action)
 
@@ -56,64 +57,68 @@ module Auto
 
       def as_json(*)
         { name: name, description: DESCRIPTIONS.fetch(name),
-          inputSchema: { type: "object", properties: arguments, required: arguments.keys & %i[ resource id ] },
+          inputSchema: { type: "object", properties: argument_schemas, required: argument_schemas.keys & %i[ resource id ] },
           annotations: { readOnlyHint: !writes?, destructiveHint: name.in?(%i[ update destroy ]) } }
       end
 
-      def call(given, env)
-        resource = resources.find { |offering| offering.name == given["resource"] }
-        return refused("#{name} takes one of these resources: #{resources.map(&:name).to_sentence}.") unless resource
+      def call(arguments, client_request_env)
+        resource = resources.find { |offering_resource| offering_resource.name == arguments["resource"] }
+        return error_result("#{name} takes one of these resources: #{resources.map(&:name).to_sentence}.") unless resource
 
-        status, headers, body = Rails.application.routes.call(request_for(resource, given, env))
-        text = +""
-        body.each { |part| text << part }
-        body.close if body.respond_to?(:close)
+        status, headers, body_parts = Rails.application.routes.call(request_env_for(resource, arguments, client_request_env))
+        response_body = +""
+        body_parts.each { |part| response_body << part }
+        body_parts.close if body_parts.respond_to?(:close)
 
-        result(status, headers, text, page: given.fetch("page", 1).to_i)
-      rescue ActiveRecord::RecordNotFound => error
-        refused "There is no such #{(error.model&.safe_constantize || resource.controller.model).model_name.human.downcase}, or you may not see it."
+        result_of_response(status, headers, response_body, page: arguments.fetch("page", 1).to_i)
+      rescue ActiveRecord::RecordNotFound => not_found
+        missing_model = not_found.model&.safe_constantize || resource.controller.model
+        error_result "There is no such #{missing_model.model_name.human.downcase}, or you may not see it."
       rescue ActionController::UrlGenerationError
-        refused "#{name} of #{resource.name} needs #{[ ("id" if arguments.key?(:id)), ("parent_id" if resource.parent) ].compact.to_sentence}."
-      rescue ActionController::BadRequest => error
-        refused error.message
+        missing_ids = [ ("id" if argument_schemas.key?(:id)), ("parent_id" if resource.parent) ].compact
+        error_result "#{name} of #{resource.name} needs #{missing_ids.to_sentence}."
+      rescue ActionController::BadRequest => bad_request
+        error_result bad_request.message
       end
 
       private
-        def arguments
-          nested = resources.select(&:parent).map(&:name)
+        def argument_schemas
+          nested_resource_names = resources.select(&:parent).map(&:name)
 
           { resource: { type: "string", enum: resources.map(&:name), description: "The resource, by name." },
-            parent_id: ({ type: "string", description: "The id of the record that a nested resource belongs to. Needed by #{nested.to_sentence}." } if nested.any?),
+            parent_id: ({ type: "string", description: "The id of the record that a nested resource belongs to. Needed by #{nested_resource_names.to_sentence}." } if nested_resource_names.any?),
             id: ({ type: "string", description: "The record's id, from index." } if name.in?(%i[ show update destroy ])),
             attributes: ({ type: "object", description: "The attributes to set, named as show returns them." } if name.in?(%i[ create update ])),
             query: ({ type: "string", description: "Text to match, such as all or part of a name." } if name == :index),
             page: ({ type: "integer", description: "The page of results, from 1." } if name == :index) }.compact
         end
 
-        def request_for(resource, given, env)
-          path = resource.path_to(name, id: given["id"], parent_id: given["parent_id"], **(name == :index ? { q: given["query"], page: given["page"] } : {}))
-          options = { method: VERBS.fetch(name), "HTTP_ACCEPT" => "application/json" }
-          options.merge!(input: (given["attributes"] || {}).to_json, "CONTENT_TYPE" => "application/json") if arguments.key?(:attributes)
+        def request_env_for(resource, arguments, client_request_env)
+          search_and_page = name == :index ? { q: arguments["query"], page: arguments["page"] } : {}
+          path = resource.path_to(name, id: arguments["id"], parent_id: arguments["parent_id"], **search_and_page)
+          request_options = { method: VERBS.fetch(name), "HTTP_ACCEPT" => "application/json" }
+          request_options.merge!(input: (arguments["attributes"] || {}).to_json, "CONTENT_TYPE" => "application/json") if argument_schemas.key?(:attributes)
 
-          Rails.application.env_config.merge(Rack::MockRequest.env_for(path, options)).merge(env.slice(*CARRIED))
+          Rails.application.env_config.merge(Rack::MockRequest.env_for(path, request_options)).merge(client_request_env.slice(*ENV_KEYS_CARRIED_INTO_A_CALL))
         end
 
-        def result(status, headers, text, page:)
+        def result_of_response(status, headers, response_body, page:)
           case status
           when 200, 201
-            records = JSON.parse(text)
-            answered(name == :index ? { records: records, next_page: (page + 1 if headers["link"] || headers["Link"]) } : records)
-          when 204 then answered({ destroyed: true })
-          when 401 then refused "Your access token may only read."
-          when 403 then refused JSON.parse(text)["error"]
-          when 404 then refused "There is no such record, or you may not see it."
-          when 422 then answered({ errors: JSON.parse(text) }, error: true)
-          else refused "The application could not do that."
+            has_next_page = headers["link"] || headers["Link"]
+            records = JSON.parse(response_body)
+            result(name == :index ? { records: records, next_page: (page + 1 if has_next_page) } : records)
+          when 204 then result({ destroyed: true })
+          when 401 then error_result "Your access token may only read."
+          when 403 then error_result JSON.parse(response_body)["error"]
+          when 404 then error_result "There is no such record, or you may not see it."
+          when 422 then result({ errors: JSON.parse(response_body) }, is_error: true)
+          else error_result "The application could not do that."
           end
         end
 
-        def answered(body, error: false) = { content: [ { type: "text", text: body.to_json } ], isError: error }
-        def refused(reason) = answered({ error: reason }, error: true)
+        def result(payload, is_error: false) = { content: [ { type: "text", text: payload.to_json } ], isError: is_error }
+        def error_result(message) = result({ error: message }, is_error: true)
     end
   end
 end

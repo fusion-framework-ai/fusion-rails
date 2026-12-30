@@ -847,7 +847,7 @@ $ curl -H "Authorization: Bearer $TOKEN" "https://app.example.com/invoices.json?
 A user issues an access token on the Access tokens page, at `/user/access_tokens`:
 
 1. Click New token.
-2. Name the token for the client that will use it, and choose Read or Read and write.
+2. Name the token for the client that will use it, and choose Read or Read and write. Choose Read and write for an MCP client: a Read token gets a 401 response at `/mcp`.
 3. Click Create token, and copy the token. The page shows it only once.
 
 ![The Access tokens page after a token is created: a green panel saying "Copy your new token now. It is not shown again.", the token, and how to send it, above a table of the user's tokens, each with a Revoke button](../assets/images/auto_api_access_token.png)

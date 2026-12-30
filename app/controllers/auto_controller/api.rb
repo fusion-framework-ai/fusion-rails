@@ -26,9 +26,12 @@ class AutoController
     def refuse_json_without_api
       return unless api_request?
 
-      style = request.format.symbol == :jsonapi ? :jsonapi : :simple
-      offered = self.class.api == style || (style == :simple && action_name.to_sym.in?(self.class.mcp_actions))
-      head :not_acceptable unless offered && action_name.in?(ACTIONS)
+      requested_api_style = request.format.symbol == :jsonapi ? :jsonapi : :simple
+      model_declares_requested_style = self.class.api == requested_api_style
+      # An MCP call asks for plain JSON, whichever style api: declares.
+      action_offered_over_mcp = request.format.json? && action_name.to_sym.in?(self.class.mcp_actions)
+
+      head :not_acceptable unless action_name.in?(ACTIONS) && (model_declares_requested_style || action_offered_over_mcp)
     end
 
     # A flat body is the keyed body without its key. It is folded under the model's
