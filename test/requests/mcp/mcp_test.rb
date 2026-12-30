@@ -112,7 +112,7 @@ class McpTest < ActionDispatch::IntegrationTest
   end
 
   test "a record that is not there, and one that does not save, are errors the client can read" do
-    assert_equal "There is no such organization, or you may not see it.", call("show", resource: "organizations", id: 0)["error"]
+    assert_equal "There is no such record, or you may not see it.", call("show", resource: "organizations", id: 0)["error"]
     assert @failed
 
     assert_no_difference "Product.count" do
@@ -145,7 +145,7 @@ class McpTest < ActionDispatch::IntegrationTest
     draft = @apple.products.create!(name: "Get Back", status: :draft)
 
     assert_no_difference "Note.count" do
-      assert_equal "There is no such product, or you may not see it.",
+      assert_equal "There is no such record, or you may not see it.",
         call("create", user: @admin, resource: "product_notes", parent_id: draft.id, attributes: { name: "Mix" })["error"]
     end
   end

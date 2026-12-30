@@ -1132,7 +1132,7 @@ A client is not told a model's attributes. It reads them from a record that `sho
 A call that fails answers an error that the client can read, and changes nothing:
 
 * When the policy refuses the user, the error is `{ "error": "You don't have permission to do that." }`.
-* When there is no record with that `id` in the controller's scope, the error is `{ "error": "There is no such invoice, or you may not see it." }`.
+* When there is no record with that `id` in the controller's scope, the error is `{ "error": "There is no such record, or you may not see it." }`.
 * When the record does not save, the error holds each attribute's errors, as in `{ "errors": { "number": [ "can't be blank" ] } }`.
 
 ### Connecting a Client
