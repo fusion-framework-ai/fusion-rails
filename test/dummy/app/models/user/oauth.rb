@@ -8,7 +8,7 @@ class User::Oauth < ApplicationRecord
 
   has_secure_token :code
 
-  composed_of :client_metadata, class_name: "User::Oauth::ClientMetadata", mapping: { client_id: :client_id }, constructor: :fetch
+  composed_of :client_metadata, class_name: "User::Oauth::ClientMetadata", mapping: { client_id: :client_id }
 
   before_validation(on: :create) { self.client_name = client_metadata.client_name }
   validate :client_metadata_lists_redirect_uri, on: :create
