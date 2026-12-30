@@ -1,0 +1,65 @@
+require "test_helper"
+
+class User::OauthsControllerTest < ActionDispatch::IntegrationTest
+  CLAUDE = "https://claude.example/oauth/client-metadata"
+  CALLBACK = "https://claude.example/callback"
+  VERIFIER = "a-code-verifier-of-at-least-forty-three-characters"
+
+  setup do
+    # No test fetches a client's document.
+    @fetch = User::Oauth.method(:client_document)
+    User::Oauth.define_singleton_method(:client_document) do |client_id|
+      { "client_id" => CLAUDE, "client_name" => "Claude", "redirect_uris" => [ CALLBACK ] } if client_id == CLAUDE
+    end
+    sign_in_as users(:one)
+  end
+
+  teardown { User::Oauth.define_singleton_method(:client_document, @fetch) }
+
+  test "a client the user connects swaps its code for one of the user's access tokens, once" do
+    get new_user_oauth_path, params: request_from_the_client
+    assert_select "h1", "Connect Claude?"
+
+    post user_oauth_path, params: request_from_the_client
+    code = URI.decode_www_form(URI.parse(response.location).query).to_h.fetch("code")
+
+    assert_difference -> { users(:one).access_tokens.count }, 1 do
+      post token_user_oauth_path, params: swap(code)
+    end
+    assert_response :ok
+    access_token = users(:one).access_tokens.find_by!(token: response.parsed_body["access_token"])
+    assert_equal [ "Claude", "write" ], [ access_token.name, access_token.permission ]
+
+    assert_no_difference -> { User::AccessToken.count } do
+      post token_user_oauth_path, params: swap(code)
+    end
+    assert_response :bad_request
+  end
+
+  test "a code is not swapped without the client's proof" do
+    post user_oauth_path, params: request_from_the_client
+    code = URI.decode_www_form(URI.parse(response.location).query).to_h.fetch("code")
+
+    assert_no_difference -> { User::AccessToken.count } do
+      post token_user_oauth_path, params: swap(code).merge(code_verifier: "another-verifier")
+    end
+    assert_response :bad_request
+  end
+
+  test "a return address the client does not list is refused on a page" do
+    post user_oauth_path, params: request_from_the_client.merge(redirect_uri: "https://evil.example/callback")
+
+    assert_response :bad_request
+    assert_equal 0, User::Oauth.count
+  end
+
+  private
+    def request_from_the_client
+      { client_id: CLAUDE, redirect_uri: CALLBACK, response_type: "code", state: "xyz", scope: "read write",
+        code_challenge: Base64.urlsafe_encode64(Digest::SHA256.digest(VERIFIER), padding: false), code_challenge_method: "S256" }
+    end
+
+    def swap(code)
+      { grant_type: "authorization_code", code: code, client_id: CLAUDE, redirect_uri: CALLBACK, code_verifier: VERIFIER }
+    end
+end

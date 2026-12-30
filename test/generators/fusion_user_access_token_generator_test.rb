@@ -34,6 +34,22 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
     assert_migration 'db/migrate/create_user_access_tokens.rb', /add_index :user_access_tokens, :token, unique: true/
   end
 
+  test 'copies the OAuth record, its Connect page, its test and a migration' do
+    run_generator
+
+    assert_file 'app/models/user/oauth.rb', /has_secure_token :code/
+    assert_file 'app/controllers/user/oauths_controller.rb', /User::Oauth\.swap/
+    assert_file 'app/views/user/oauths/new.html.erb', /Connect <%= @oauth\.client_name %>\?/
+    assert_file 'app/views/user/oauths/error.html.erb'
+    assert_file 'test/controllers/user/oauths_controller_test.rb'
+    assert_migration 'db/migrate/create_user_oauths.rb', /add_index :user_oauths, :code, unique: true/
+    assert_file 'app/models/user.rb', /has_many :oauths, class_name: "User::Oauth", dependent: :destroy/
+    assert_file 'config/routes.rb' do |routes|
+      assert_operator routes.index('resource :oauth'), :<, routes.index('AutoController.draw_routes')
+      assert_includes routes, 'get ".well-known/oauth-protected-resource(/*path)", to: "user/oauths#protected_resource", as: :oauth_protected_resource, format: false'
+    end
+  end
+
   test 'the user gets its tokens and the route sits above the auto-controller routes' do
     run_generator
 
@@ -53,7 +69,11 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
       app/controllers/concerns/authentication.rb
       app/models/current.rb
       app/models/user/access_token.rb
+      app/models/user/oauth.rb
       app/controllers/user/access_tokens_controller.rb
+      app/controllers/user/oauths_controller.rb
+      app/views/user/oauths/new.html.erb
+      app/views/user/oauths/error.html.erb
       app/views/user/access_tokens/index.html.erb
       app/views/user/access_tokens/new.html.erb
     ].each do |path|
@@ -110,6 +130,7 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
 
     first.each { |path, content| assert_equal content, File.read(File.join(destination_root, path)), path }
     assert_equal 1, Dir.glob(File.join(destination_root, 'db/migrate/*_create_user_access_tokens.rb')).size
+    assert_equal 1, Dir.glob(File.join(destination_root, 'db/migrate/*_create_user_oauths.rb')).size
   end
 
   private

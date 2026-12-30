@@ -4,6 +4,13 @@ Rails.application.routes.draw do
   namespace :user do
     resources :access_tokens, only: %i[ index new create destroy ]
   end
+  namespace :user do
+    resource :oauth, only: [ :new, :create, :destroy ] do
+      post :token
+    end
+  end
+  get ".well-known/oauth-authorization-server", to: "user/oauths#authorization_server", format: false
+  get ".well-known/oauth-protected-resource(/*path)", to: "user/oauths#protected_resource", as: :oauth_protected_resource, format: false
 
   resources :recent_tags, only: %i[ index show ]
   resources :quick_tags, only: %i[ new create ]

@@ -4,6 +4,9 @@ Description:
     under /user/access_tokens to issue and revoke them, and patches the
     Authentication concern and Current that `rails generate authentication` wrote.
 
+    Adds User::Oauth too, with a Connect page under /user/oauth/new, so an OAuth
+    client, such as Claude, signs a user in and receives one of their access tokens.
+
     Run after fusion_user. Safe to run again.
 
 Example:
@@ -14,13 +17,19 @@ Example:
         app/controllers/user/access_tokens_controller.rb
         app/views/user/access_tokens/index.html.erb
         app/views/user/access_tokens/new.html.erb
+        app/models/user/oauth.rb
+        app/controllers/user/oauths_controller.rb
+        app/views/user/oauths/new.html.erb
+        app/views/user/oauths/error.html.erb
         db/migrate/TIMESTAMP_create_user_access_tokens.rb
+        db/migrate/TIMESTAMP_create_user_oauths.rb
         test/models/user/access_token_test.rb
         test/controllers/user/access_tokens_controller_test.rb
         test/fixtures/user/access_tokens.yml
+        test/controllers/user/oauths_controller_test.rb
 
     And patch:
-        app/models/user.rb                             has_many :access_tokens
+        app/models/user.rb                             has_many :access_tokens, has_many :oauths
         app/models/current.rb                          a user without a session
         app/controllers/concerns/authentication.rb     the bearer branch
-        config/routes.rb                               namespace :user { resources :access_tokens }
+        config/routes.rb                               namespace :user { resources :access_tokens }, the OAuth routes

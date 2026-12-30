@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+* `has_auto_controller` takes `mcp:`, which offers the model's actions to an MCP client, such as Claude, at `/mcp`. `mcp: :read_only` offers `index` and `show`, `mcp: :read_write` offers `index`, `show`, `create` and `update`, `mcp: :write_only` offers `create` and `update`, and `mcp: { only: %i[ show destroy ] }` offers the actions it names. `has_nested_auto_controller` takes `mcp:` too. A client is offered the five actions and names the model by `resource`, its Rails route name, such as `invoices`. Each call runs the auto controller's own action as the client's user, so the scope, the policy, the field level policy checks and the permitted attributes are those of the pages, and the answer is the JSON of `api: :simple`.
+* An OAuth client, such as Claude, signs a user in and receives one of the user's access tokens. The user clicks **Connect** on a page that names the client, and the token then appears on the Access tokens page, where revoking it disconnects the client. The sign-in is OAuth 2.1 with PKCE, for a client that names itself by a client ID metadata document. `bin/rails generate fusion_user_access_token` adds it, with `User::Oauth` and its page at `/user/oauth/new`.
+
+### Upgrading
+
+* To let an OAuth client sign in, run `bin/rails generate fusion_user_access_token` again and `bin/rails db:migrate`. The generator adds `User::Oauth`, its controller, pages, routes and migration, and asks before it replaces `app/models/user/access_token.rb`, which gains one line: `has_one :oauth, class_name: "User::Oauth", dependent: :destroy`.
+
 ## 0.1.0 (2026-12-29)
 
 * `fusion new` writes a Gemfile that takes fusion-rails and fusion-agent from RubyGems, at the version of the installed gem, as in `gem "fusion-rails", "~> 0.1.0"`. Before, every new application took both from `main` on GitHub. `fusion new my_app --main` still does.

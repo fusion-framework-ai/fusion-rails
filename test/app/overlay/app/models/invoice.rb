@@ -3,7 +3,7 @@
 # an Invoice lines tab that loads a nested index, for the system tests of search, of
 # paging and of Table and Card view. Its status is an enum, so its index has a
 # filter, for the system test of filtering. It is offered over MCP, for the test of
-# a client's tools in a generated application.
+# an MCP client in a generated application.
 class Invoice < ApplicationRecord
   include Commentable
 

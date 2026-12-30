@@ -24,6 +24,19 @@ ActiveRecord::Schema[8.1].define do
   end
   add_index :user_access_tokens, :token, unique: true
 
+  create_table :user_oauths, force: true do |t|
+    t.references :user, null: false
+    t.references :access_token
+    t.string :client_id, null: false
+    t.string :client_name, null: false
+    t.string :redirect_uri, null: false
+    t.string :code_challenge, null: false
+    t.string :permission, null: false, default: "read"
+    t.string :code
+    t.timestamps
+  end
+  add_index :user_oauths, :code, unique: true
+
   create_table :organizations, force: true do |t|
     t.string :name, null: false
     t.string :postal_code

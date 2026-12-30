@@ -856,6 +856,18 @@ The client sends the token in every request as `Authorization: Bearer <token>`. 
 
 Fusion reads the token only on a JSON request. When a JSON request carries a token, `Current.user` is the token's user, and Fusion ignores the session cookie. When it carries none, the session cookie signs it in, so a Stimulus controller can fetch the same URLs without a token. A JSON request signed in by its session must send the authenticity token, or it gets a 422 response. These rules hold for every JSON request, including `format.json` in a controller of your own.
 
+### Signing a Client In with OAuth
+
+A client that supports OAuth, such as Claude, needs no token from the user. The client opens the application in the user's browser. The user signs in if they are not signed in, and the Connect page names the client, says what the client can do, and shows the address the browser returns to. When the user clicks **Connect**, the application issues an access token to the client.
+
+The token is one of the user's access tokens, named for the client. It appears on the Access tokens page, it does not expire, and the user revokes it there to disconnect the client. A client that asks only to read receives a Read token.
+
+The sign-in follows OAuth 2.1 with PKCE, as the [MCP authorization specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization) requires:
+
+* A client names itself by the URL of its client ID metadata document. Nobody registers a client.
+* The browser returns only to an address that the client's document lists. A client on the user's own machine, such as Claude Code, receives its sign-in at `localhost`.
+* The code that the browser carries back works once, for five minutes, and only for the client that began the sign-in.
+
 ### The Default Response for a Record
 
 Each record in a response holds its key attributes, a reference to each record it belongs to, and a URL for each of its collections. A response never lists a collection's records: the client follows its URL.
@@ -1047,7 +1059,7 @@ A controller serves one style. To serve a model in both styles, give it a second
 
 ## Auto MCP
 
-An auto controller can offer its model to an MCP client, such as Claude, as tools that run its own actions. Add the `fusion-mcp` gem, then declare which actions on the model:
+An auto controller can offer its actions to an MCP client, such as Claude, so a user connects an assistant of their own to the application's records. Declare which actions on the model:
 
 ```ruby
 # app/models/invoice.rb
@@ -1057,7 +1069,90 @@ class Invoice < ApplicationRecord
 end
 ```
 
-`mcp:` takes `:read_only`, `:read_write`, `:write_only` or `{ only: [ ... ] }`. The [MCP guide](../../fusion-mcp/guides/mcp.md) describes each value, the tools a client is offered and how a user signs a client in.
+A client can now find and show the invoices that its user can see. `mcp:` takes one of four values:
+
+* `:read_only` offers `index` and `show`.
+* `:read_write` offers `index`, `show`, `create` and `update`.
+* `:write_only` offers `create` and `update`.
+* `{ only: %i[ index show destroy ] }` offers the actions it names. It takes `index`, `show`, `create`, `update` and `destroy`.
+
+We recommend `:read_only`. An action that writes saves the record at once, as the user, with no form for the user to check first. Offer `create` and `update` only for a model where that is acceptable. A client can delete a record only when `only:` names `destroy`.
+
+WARNING: `mcp:` offers an action only when the controller has it. With `has_auto_controller only: %i[ index show ], mcp: :read_write`, a client is offered `index` and `show`. An action that `mcp: { only: }` names and the controller does not have stops the application from starting.
+
+`mcp:` and `api:` are separate. A model can declare either, both or neither. A [nested auto controller](#declaring-a-nested-auto-controller) offers its actions only when its own declaration has `mcp:`:
+
+```ruby
+# app/models/invoice/line_item.rb
+class Invoice::LineItem < ApplicationRecord
+  has_nested_auto_controller Invoice, mcp: :read_only
+end
+```
+
+### The Actions a Client Is Offered
+
+The application serves MCP at `/mcp`. A client is offered the five actions, and names the model by `resource`, which is the name of its Rails route:
+
+| Action | Arguments |
+|---|---|
+| `index` | `resource`, `query`, `page` |
+| `show` | `resource`, `id` |
+| `create` | `resource`, `attributes` |
+| `update` | `resource`, `id`, `attributes` |
+| `destroy` | `resource`, `id` |
+
+Each action lists the resources that offer it, such as `invoices`. A nested resource has the name of its nested route, such as `invoice_line_items`, and also takes `parent_id`, the id of the invoice.
+
+A call runs the auto controller's own action, as a request to the [Auto API](#auto-api) does, whether or not the model declares `api:`:
+
+* The [scope](#scoping-the-records-to-a-user-or-an-account) limits the records, and `parent_scope:` and `authorized_by_parent:` apply to a nested resource.
+* The model's [policy](users_and_access_control.md) decides what the user may see, create, edit and destroy.
+* A [field level policy check](users_and_access_control.md#field-level-policy-checks) withholds an attribute from a user who may not read it.
+* `create` and `update` write only the attributes that `permit:` names.
+
+The answer is [the default response for a record](#the-default-response-for-a-record). `index` answers one page of records, with the number of the next page when there is one:
+
+```json
+{
+  "records": [
+    {
+      "id": "01a10cc6-550d-7beb-b6e0-7c0d6a8d6f05",
+      "type": "Invoice",
+      "number": "INV-1041",
+      "status": "issued",
+      "url": "https://app.example.com/invoices/01a10cc6-550d-7beb-b6e0-7c0d6a8d6f05"
+    }
+  ],
+  "next_page": 2
+}
+```
+
+A client is not told a model's attributes. It reads them from a record that `show` answers, and names them the same way in `attributes`.
+
+A call that fails answers an error that the client can read, and changes nothing:
+
+* When the policy refuses the user, the error is `{ "error": "You don't have permission to do that." }`.
+* When there is no record with that `id` in the controller's scope, the error is `{ "error": "There is no such invoice, or you may not see it." }`.
+* When the record does not save, the error holds each attribute's errors, as in `{ "errors": { "number": [ "can't be blank" ] } }`.
+
+### Connecting a Client
+
+A client signs in with one of the user's [access tokens](#signing-in-with-an-access-token), so it acts as that user. A Read token is offered `index` and `show`. A Read and write token is also offered `create`, `update` and `destroy`.
+
+A client that supports OAuth needs only the address. The user [signs it in from the browser](#signing-a-client-in-with-oauth). In Claude Code:
+
+```bash
+$ claude mcp add --transport http invoicing https://app.example.com/mcp
+```
+
+A client that does not support OAuth sends a token that the user issued on the Access tokens page:
+
+```bash
+$ claude mcp add --transport http invoicing https://app.example.com/mcp \
+    --header "Authorization: Bearer <token>"
+```
+
+To disconnect a client, the user revokes its token on the Access tokens page.
 
 ## Options
 
@@ -1129,7 +1224,7 @@ end
 <pre lang="ruby">has_auto_controller layout: "print"</pre></td></tr>
 <tr><td><code>api</code></td><td><code>nil</code></td><td><code>:simple</code> gives the model a REST API, and <code>:jsonapi</code> a JSON:API one. See <a href="#auto-api">Auto API</a>.
 <pre lang="ruby">has_auto_controller api: :simple</pre></td></tr>
-<tr><td><code>mcp</code></td><td><code>nil</code></td><td>The actions offered to an MCP client: <code>:read_only</code>, <code>:read_write</code>, <code>:write_only</code> or <code>{ only: [ ... ] }</code>. Needs the <code>fusion-mcp</code> gem. See <a href="#auto-mcp">Auto MCP</a>.
+<tr><td><code>mcp</code></td><td><code>nil</code></td><td>The actions offered to an MCP client: <code>:read_only</code>, <code>:read_write</code>, <code>:write_only</code> or <code>{ only: [ ... ] }</code>. See <a href="#auto-mcp">Auto MCP</a>.
 <pre lang="ruby">has_auto_controller mcp: :read_only</pre></td></tr>
 </tbody>
 </table>

@@ -2,11 +2,13 @@
 
 ## Unreleased
 
-* MCP has moved to the new fusion-mcp gem, where a model offers its actions with `has_auto_controller mcp:` and no agent is involved. `offers_record_tools_over_mcp`, each agent's endpoint at `/agent/mcp/<agent>` and `bin/rails fusion_agent:oauth` are gone. fusion-agent no longer depends on the `mcp` and `doorkeeper` gems.
+* MCP has moved to fusion-rails, where a model offers its actions with `has_auto_controller mcp:` and no agent is involved. `offers_record_tools_over_mcp`, each agent's endpoint at `/agent/mcp/<agent>`, the Connected apps page and `bin/rails fusion_agent:oauth` are gone. fusion-agent no longer depends on the `mcp` and `doorkeeper` gems.
 
 ### Upgrading
 
-* If an agent declares `offers_record_tools_over_mcp`, delete the line: the application does not start while it is there. To keep offering the application's records to an MCP client, add fusion-mcp and follow the upgrading step in its changelog. If the application offered nothing over MCP, there is nothing to do.
+* If an agent declares `offers_record_tools_over_mcp`, delete the line: the application does not start while it is there. To keep offering the application's records to an MCP client, declare `mcp:` on each model, such as `has_auto_controller mcp: :read_only`, and follow the upgrading step in fusion-rails' changelog. Then tell each user to add the new address, `/mcp`, to their client and to connect it again.
+* Delete any link to `oauth_authorized_applications_path`: the Connected apps page is gone, and a user disconnects a client by revoking its token on the Access tokens page.
+* Doorkeeper's three tables, `oauth_applications`, `oauth_access_grants` and `oauth_access_tokens`, are no longer read. Drop them in a migration.
 
 ## 0.1.0 (2026-12-29)
 

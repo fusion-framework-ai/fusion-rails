@@ -1,0 +1,12 @@
+<%# An app owns this layout (fusion_user installs the real one, for its sign-in pages).
+    The dummy needs only a frame around the page body. %>
+<!DOCTYPE html>
+<html>
+  <head>
+    <title><%= content_for(:title) || "Dummy" %></title>
+    <%= csrf_meta_tags %>
+  </head>
+  <body>
+    <main><%= yield %></main>
+  </body>
+</html>

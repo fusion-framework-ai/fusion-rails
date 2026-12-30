@@ -176,7 +176,7 @@ spend.cost.total   # nil while a row has tokens and no price; see spend.unpriced
 
 ## Tools
 
-An agent can use only the tools it declares. To offer a model to an assistant of the user's own, such as Claude, see [MCP](../../fusion-mcp/guides/mcp.md).
+An agent can use only the tools it declares. To offer a model to an assistant of the user's own, such as Claude, see [Auto MCP](../../guides/source/auto_controller.md#auto-mcp).
 
 ### Auto CRUD Tools
 

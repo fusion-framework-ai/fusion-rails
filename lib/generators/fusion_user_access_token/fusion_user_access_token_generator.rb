@@ -3,8 +3,8 @@
 require "generators/fusion_rails/kept_migrations"
 require "generators/fusion_rails/user_concerns"
 
-# A user issues access tokens to API clients, and a bearer token signs a JSON request
-# in. Runs after fusion_user: it hangs the tokens off that User and patches the
+# A user issues access tokens to API clients, a bearer token signs a JSON request in,
+# and an OAuth client, such as Claude, signs a user in to get a token of its own. Runs after fusion_user: it hangs the tokens off that User and patches the
 # Authentication concern and Current that `rails generate authentication` wrote and
 # fusion_user left alone. Every step is safe to run again.
 class FusionUserAccessTokenGenerator < Rails::Generators::Base
@@ -55,6 +55,25 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
     end
   end
 
+  # A client that signs a user in with OAuth ends with one of the user's access tokens.
+  def copy_oauth_model_and_migration
+    copy_file "models/user/oauth.rb", "app/models/user/oauth.rb"
+    return if Dir.glob(File.join(destination_root, "db/migrate/*_create_user_oauths.rb")).any?
+
+    migration_template "migrations/create_user_oauths.rb", "db/migrate/create_user_oauths.rb"
+  end
+
+  def inject_oauths_association
+    return if user_declares?("has_many :oauths")
+
+    association = "has_many :oauths, class_name: \"User::Oauth\", dependent: :destroy\n"
+    if File.exist?(File.join(destination_root, "app/models/user/authenticatable.rb"))
+      inject_into_file "app/models/user/authenticatable.rb", "    #{association}", after: /has_many :access_tokens.*\n/
+    else
+      inject_into_file USER_MODEL, "  #{association}", after: /has_many :access_tokens.*\n/
+    end
+  end
+
   CURRENT_REWRITES = {
     "  delegate :user, to: :session, allow_nil: true\n" =>
       "  attribute :user\n\n  def user\n    super || session&.user\n  end\n"
@@ -90,11 +109,14 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
 
   def copy_access_tokens_controller
     copy_file "controllers/user/access_tokens_controller.rb", "app/controllers/user/access_tokens_controller.rb"
+    copy_file "controllers/user/oauths_controller.rb", "app/controllers/user/oauths_controller.rb"
   end
 
   def copy_views
     copy_file "views/user/access_tokens/index.html.erb", "app/views/user/access_tokens/index.html.erb"
     copy_file "views/user/access_tokens/new.html.erb", "app/views/user/access_tokens/new.html.erb"
+    copy_file "views/user/oauths/new.html.erb", "app/views/user/oauths/new.html.erb"
+    copy_file "views/user/oauths/error.html.erb", "app/views/user/oauths/error.html.erb"
   end
 
   # Below the engine mounts an app keeps at the top of the file, beside the CRUD the
@@ -113,10 +135,29 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
     end
   end
 
+  # The two documents are at the root, where an OAuth client looks for them.
+  def inject_oauth_routes
+    routes = File.read(File.join(destination_root, "config/routes.rb"))
+    return if routes.include?("resource :oauth")
+
+    block = <<-RUBY
+  namespace :user do
+    resource :oauth, only: [ :new, :create, :destroy ] do
+      post :token
+    end
+  end
+  get ".well-known/oauth-authorization-server", to: "user/oauths#authorization_server", format: false
+  get ".well-known/oauth-protected-resource(/*path)", to: "user/oauths#protected_resource", as: :oauth_protected_resource, format: false
+    RUBY
+
+    inject_into_file "config/routes.rb", block, after: /  namespace :user do\n    resources :access_tokens.*\n  end\n/
+  end
+
   def copy_tests
     copy_file "test/models/user/access_token_test.rb", "test/models/user/access_token_test.rb"
     copy_file "test/controllers/user/access_tokens_controller_test.rb", "test/controllers/user/access_tokens_controller_test.rb"
     copy_file "test/fixtures/user/access_tokens.yml", "test/fixtures/user/access_tokens.yml"
+    copy_file "test/controllers/user/oauths_controller_test.rb", "test/controllers/user/oauths_controller_test.rb"
   end
 
   private

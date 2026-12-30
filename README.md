@@ -54,6 +54,7 @@ One gem carries the capabilities that used to be eleven:
 |---|---|
 | [Auto controller](guides/source/auto_controller.md) | `has_auto_controller scope: -> { … }, permit: [ … ]` |
 | [Auto API](guides/source/auto_controller.md#auto-api) | `has_auto_controller api: :simple` — JSON on the same routes, signed in by a bearer token |
+| [Auto MCP](guides/source/auto_controller.md#auto-mcp) | `has_auto_controller mcp: :read_only` — the same actions for an MCP client such as Claude, signed in with OAuth as the user |
 | [Change tracking](guides/source/active_record_extensions.md) | `include ChangeTrackable` (installed on ApplicationRecord); encrypted attributes logged as ciphertext |
 | [Comments](guides/source/active_record_extensions.md) | `include Commentable` |
 | [Money](guides/source/active_record_extensions.md) | `money :price` |
