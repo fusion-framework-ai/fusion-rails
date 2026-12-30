@@ -4,6 +4,7 @@ require "dummy_helper"
 
 class UserOauthTest < ActionDispatch::IntegrationTest
   CLAUDE = "https://claude.example/oauth/client-metadata"
+  NAMELESS = "https://nameless.example/oauth/client-metadata"
   CALLBACK = "https://claude.example/callback"
   VERIFIER = "a-code-verifier-of-at-least-forty-three-characters"
 
@@ -11,12 +12,13 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     https!
     @user = sign_up
     # No test fetches a client's metadata.
-    metadata = { CLAUDE => { "client_id" => CLAUDE, "client_name" => "Claude", "redirect_uris" => [ CALLBACK, "http://localhost/callback" ] } }
-    User::Oauth.alias_method :really_fetch_client_metadata, :fetch_client_metadata
-    User::Oauth.define_method(:fetch_client_metadata) { metadata[client_id] }
+    metadata = { CLAUDE => { "client_id" => CLAUDE, "client_name" => "Claude", "redirect_uris" => [ CALLBACK, "http://localhost/callback", "http://claude.example/callback" ] },
+      NAMELESS => { "client_id" => NAMELESS, "redirect_uris" => [ CALLBACK ] } }
+    @fetch = User::Oauth::ClientMetadata.method(:fetch)
+    User::Oauth::ClientMetadata.define_singleton_method(:fetch) { |client_id| new(client_id, metadata[client_id]) }
   end
 
-  teardown { User::Oauth.alias_method :fetch_client_metadata, :really_fetch_client_metadata }
+  teardown { User::Oauth::ClientMetadata.define_singleton_method(:fetch, @fetch) }
 
   test "a client signs a user in, and ends with one of the user's access tokens" do
     post mcp_path, params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json, headers: { "Content-Type" => "application/json" }
@@ -31,6 +33,7 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     assert_equal "https://www.example.com/user/oauth/access_token", server["token_endpoint"]
     assert_equal %w[ S256 ], server["code_challenge_methods_supported"]
     assert server["client_id_metadata_document_supported"]
+    assert server["authorization_response_iss_parameter_supported"]
 
     get server["authorization_endpoint"], params: request_from_the_client
     assert_redirected_to new_session_path
@@ -47,7 +50,7 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     end
     back = URI.parse(response.location)
     answer = URI.decode_www_form(back.query).to_h
-    assert_equal [ "claude.example", "/callback", "xyz" ], [ back.host, back.path, answer["state"] ]
+    assert_equal [ "claude.example", "/callback", "xyz", server["issuer"] ], [ back.host, back.path, answer["state"], answer["iss"] ]
 
     reset!
     https!
@@ -100,7 +103,7 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     assert_no_difference "User::Oauth.count" do
       delete user_oauth_path, params: request_from_the_client
     end
-    assert_equal({ "error" => "access_denied", "state" => "xyz" }, URI.decode_www_form(URI.parse(response.location).query).to_h)
+    assert_equal({ "error" => "access_denied", "state" => "xyz", "iss" => "https://www.example.com" }, URI.decode_www_form(URI.parse(response.location).query).to_h)
   end
 
   test "a client nobody can read, or a return address it does not list, is refused on a page and sent nowhere" do
@@ -114,6 +117,16 @@ class UserOauthTest < ActionDispatch::IntegrationTest
       post user_oauth_path, params: request_from_the_client(redirect_uri: "https://evil.example/callback")
     end
     assert_response :bad_request
+    assert_includes response.body, "Redirect uri is not an address Claude may be sent back to."
+  end
+
+  test "a client whose metadata has no name, or a return address that is neither HTTPS nor on the user's machine, is refused" do
+    sign_in
+
+    get new_user_oauth_path, params: request_from_the_client(client_id: NAMELESS)
+    assert_includes response.body, "Client is not a client this application can read."
+
+    get new_user_oauth_path, params: request_from_the_client(redirect_uri: "http://claude.example/callback")
     assert_includes response.body, "Redirect uri is not an address Claude may be sent back to."
   end
 

@@ -7,14 +7,14 @@ class User::OauthsControllerTest < ActionDispatch::IntegrationTest
 
   setup do
     # No test fetches a client's metadata.
-    User::Oauth.alias_method :really_fetch_client_metadata, :fetch_client_metadata
-    User::Oauth.define_method(:fetch_client_metadata) do
-      { "client_id" => CLAUDE, "client_name" => "Claude", "redirect_uris" => [ CALLBACK ] } if client_id == CLAUDE
+    @fetch = User::Oauth::ClientMetadata.method(:fetch)
+    User::Oauth::ClientMetadata.define_singleton_method(:fetch) do |client_id|
+      new(client_id, ({ "client_id" => CLAUDE, "client_name" => "Claude", "redirect_uris" => [ CALLBACK ] } if client_id == CLAUDE))
     end
     sign_in_as users(:one)
   end
 
-  teardown { User::Oauth.alias_method :fetch_client_metadata, :really_fetch_client_metadata }
+  teardown { User::Oauth::ClientMetadata.define_singleton_method(:fetch, @fetch) }
 
   test "a client the user authorizes exchanges its code for one of the user's access tokens, once" do
     get new_user_oauth_path, params: request_from_the_client

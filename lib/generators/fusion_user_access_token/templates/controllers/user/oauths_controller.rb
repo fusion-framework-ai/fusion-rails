@@ -30,6 +30,6 @@ class User::OauthsController < ApplicationController
     end
 
     def redirect_to_client(**oauth_response)
-      redirect_to @oauth.redirect_uri_with(**oauth_response, state: params[:state]), allow_other_host: true
+      redirect_to @oauth.redirect_uri_with(**oauth_response, state: params[:state], iss: request.base_url), allow_other_host: true
     end
 end

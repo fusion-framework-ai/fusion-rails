@@ -57,6 +57,7 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
 
   def copy_oauth_model_and_migration
     copy_file "models/user/oauth.rb", "app/models/user/oauth.rb"
+    copy_file "models/user/oauth/client_metadata.rb", "app/models/user/oauth/client_metadata.rb"
     return if Dir.glob(File.join(destination_root, "db/migrate/*_create_user_oauths.rb")).any?
 
     migration_template "migrations/create_user_oauths.rb", "db/migrate/create_user_oauths.rb"

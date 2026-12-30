@@ -18,6 +18,7 @@ Example:
         app/views/user/access_tokens/index.html.erb
         app/views/user/access_tokens/new.html.erb
         app/models/user/oauth.rb
+        app/models/user/oauth/client_metadata.rb
         app/controllers/user/oauths_controller.rb
         app/controllers/user/oauth/access_tokens_controller.rb
         app/controllers/user/oauth/authorization_servers_controller.rb
