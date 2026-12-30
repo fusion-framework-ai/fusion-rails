@@ -141,18 +141,17 @@ class McpTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a model with no api: answers an MCP call, and still refuses a JSON request" do
-    Note.create!(name: "Mix", owner: @member)
+  test "a model with no api: answers JSON for the actions it offers with mcp:, and for no other" do
+    note = Note.create!(name: "Mix", owner: @member)
 
     assert_equal [ "Mix" ], call("index", resource: "notes")["records"].pluck("name")
 
     get notes_path, headers: bearer(@member), as: :json
+    assert_equal [ "Mix" ], response.parsed_body.pluck("name")
+
+    patch note_path(note), params: { name: "Master" }, headers: bearer(@member, permission: :write), as: :json
     assert_response :not_acceptable
-  end
-
-  test "a request that claims to be an MCP call gains nothing" do
-    get notes_path, headers: bearer(@member).merge("fusion.mcp_call" => "true", "Fusion-Mcp-Call" => "true"), as: :json
-
+    get notes_path(format: :jsonapi), headers: bearer(@member)
     assert_response :not_acceptable
   end
 

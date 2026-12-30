@@ -1080,7 +1080,7 @@ We recommend `:read_only`. An action that writes saves the record at once, as th
 
 WARNING: `mcp:` offers an action only when the controller has it. With `has_auto_controller only: %i[ index show ], mcp: :read_write`, a client is offered `index` and `show`. An action that `mcp: { only: }` names and the controller does not have stops the application from starting.
 
-`mcp:` and `api:` are separate. A model can declare either, both or neither. A [nested auto controller](#declaring-a-nested-auto-controller) offers its actions only when its own declaration has `mcp:`:
+An action a model offers with `mcp:` also answers a JSON request, as with `api: :simple`, because an MCP call is that request. A model can declare `mcp:`, `api:` or both. A [nested auto controller](#declaring-a-nested-auto-controller) offers its actions only when its own declaration has `mcp:`:
 
 ```ruby
 # app/models/invoice/line_item.rb
@@ -1103,7 +1103,7 @@ The application serves MCP at `/mcp`. A client is offered the five actions, and 
 
 Each action lists the resources that offer it, such as `invoices`. A nested resource has the name of its nested route, such as `invoice_line_items`, and also takes `parent_id`, the id of the invoice.
 
-A call runs the auto controller's own action, as a request to the [Auto API](#auto-api) does, whether or not the model declares `api:`:
+A call runs the auto controller's own action, as a request to the [Auto API](#auto-api) does:
 
 * The [scope](#scoping-the-records-to-a-user-or-an-account) limits the records, and `parent_scope:` and `authorized_by_parent:` apply to a nested resource.
 * The model's [policy](users_and_access_control.md) decides what the user may see, create, edit and destroy.

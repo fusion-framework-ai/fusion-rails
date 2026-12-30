@@ -1,8 +1,6 @@
 module Auto
   module Mcp
     class Action
-      # Set in the Rack environment of a call, where no client's header can reach.
-      CALL = "fusion.mcp_call".freeze
       VERBS = { index: "GET", show: "GET", create: "POST", update: "PATCH", destroy: "DELETE" }.freeze
       WRITES = %i[ create update destroy ].freeze
       DESCRIPTIONS = {
@@ -76,7 +74,7 @@ module Auto
           options = { method: VERBS.fetch(name), "HTTP_ACCEPT" => "application/json" }
           options.merge!(input: (given["attributes"] || {}).to_json, "CONTENT_TYPE" => "application/json") if arguments.key?(:attributes)
 
-          Rails.application.env_config.merge(Rack::MockRequest.env_for(path, options)).merge(env.slice(*CARRIED)).merge(CALL => true)
+          Rails.application.env_config.merge(Rack::MockRequest.env_for(path, options)).merge(env.slice(*CARRIED))
         end
 
         def result(status, headers, text, page:)
