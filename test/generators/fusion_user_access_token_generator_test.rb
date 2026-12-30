@@ -117,10 +117,10 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
     end
   end
 
-  test 'an app whose concern an earlier run patched gains the lookup of a token on its own' do
+  test 'an app whose concern an earlier run patched gains the bearer methods added since' do
     run_generator
     concern = File.join(destination_root, 'app/controllers/concerns/authentication.rb')
-    earlier, now = FusionUserAccessTokenGenerator.access_token_lookup_rewrites.first
+    earlier, now = FusionUserAccessTokenGenerator.bearer_method_rewrites.first
     File.write(concern, File.read(concern).sub(now, earlier))
     assert_no_match(/find_access_token_by_authorization_header/, File.read(concern))
 

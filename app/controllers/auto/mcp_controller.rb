@@ -3,12 +3,6 @@ module Auto
     PROTOCOL_VERSIONS = %w[ 2025-11-25 2025-06-18 2025-03-26 2024-11-05 ].freeze
 
     skip_after_action :verify_fusion_authorization, raise: false
-    # Every MCP message is a POST, which a token that may only read may not send. The
-    # auto controller that answers a call asks what the token may send.
-    allow_unauthenticated_access
-    # Only a token signs a client in here, so there is no session to borrow.
-    skip_forgery_protection
-    before_action :require_an_access_token
 
     def create
       message = JSON.parse(request.raw_post)
@@ -26,16 +20,9 @@ module Auto
     end
 
     private
-      def require_an_access_token
-        @access_token = find_access_token_by_authorization_header
-        return if @access_token
-
-        challenge = [ %(scope="#{Mcp::Action.offered.any?(&:writes?) ? "read write" : "read"}") ]
-        # Without it a client does not look for the application's OAuth sign-in.
-        challenge << %(resource_metadata="#{oauth_protected_resource_url(path: "mcp")}") if respond_to?(:oauth_protected_resource_url)
-        response.headers["WWW-Authenticate"] = "Bearer #{challenge.join(", ")}"
-        render json: { error: "Send one of your access tokens as Authorization: Bearer <token>." }, status: :unauthorized
-      end
+      # Every MCP message is a POST, which a token that may only read may not send. The
+      # auto controller that answers a call asks what the token may send.
+      def access_token_allows_request?(access_token) = true
 
       def answer(method, params)
         case method
@@ -50,7 +37,7 @@ module Auto
       end
 
       def actions
-        @actions ||= Mcp::Action.offered_to(@access_token)
+        @actions ||= Mcp::Action.offered_to(find_access_token_by_authorization_header)
       end
 
       def protocol_version(asked)

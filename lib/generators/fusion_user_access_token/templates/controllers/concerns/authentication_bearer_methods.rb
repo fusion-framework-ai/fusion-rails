@@ -8,16 +8,27 @@
 
     def authenticate_by_bearer_token
       @authenticated_by_bearer_token ||= find_access_token_by_authorization_header.then do |access_token|
-        next unless access_token&.allows?(request.request_method)
+        next unless access_token && access_token_allows_request?(access_token)
 
         Current.user = access_token.user
         true
       end
     end
 
-    # Auto::McpController needs the token before it knows the method of the call: every MCP message is a POST.
     def find_access_token_by_authorization_header
       authenticate_with_http_token { |token, _options| User::AccessToken.find_by(token: token) }
+    end
+
+    # A controller whose requests do not say what they do by their method answers for
+    # itself, as Auto::McpController does: every MCP message is a POST.
+    def access_token_allows_request?(access_token)
+      access_token.allows?(request.request_method)
+    end
+
+    # An OAuth client learns from this header where to sign a user in (RFC 9728).
+    def request_http_token_authentication(*)
+      super
+      response.headers["WWW-Authenticate"] = %(Bearer resource_metadata="#{oauth_protected_resource_url(path: request.path.delete_prefix("/"))}")
     end
 
     # Forgery is the borrowing of a session. A token request rode no session, and a

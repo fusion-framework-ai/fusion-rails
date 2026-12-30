@@ -121,6 +121,15 @@ class Fusion::Agent::RecordToolsTest < ActiveSupport::TestCase
     end
   end
 
+  test "a draft too long for a form is refused" do
+    chair = Workspace::Chair.create!(name: "Chair")
+    chair.start_conversation!
+
+    assert_no_difference "Fusion::Agent::Engagement::ChangeProposal.count" do
+      assert_raises(ArgumentError) { chair.new_person(name: "Paul " * 2_000) }
+    end
+  end
+
   # A form that writes a child through accepts_nested_attributes_for, as a request's
   # form writes the contact it names.
   class Membership < ApplicationRecord

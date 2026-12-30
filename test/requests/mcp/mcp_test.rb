@@ -15,7 +15,7 @@ class McpTest < ActionDispatch::IntegrationTest
       post mcp_path, params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json, headers: headers.merge("Content-Type" => "application/json")
 
       assert_response :unauthorized
-      assert_match(/\ABearer scope="read write"/, response.headers["WWW-Authenticate"])
+      assert_equal %(Bearer resource_metadata="http://www.example.com/.well-known/oauth-protected-resource/mcp"), response.headers["WWW-Authenticate"]
     end
   end
 

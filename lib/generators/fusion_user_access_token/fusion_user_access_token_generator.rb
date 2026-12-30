@@ -30,7 +30,7 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
 
     rewritable? "app/models/current.rb", CURRENT_REWRITES, done_when: "attribute :user"
     unless rewritable? "app/controllers/concerns/authentication.rb", AUTHENTICATION_REWRITES, done_when: "authenticate_by_bearer_token"
-      rewritable? "app/controllers/concerns/authentication.rb", self.class.access_token_lookup_rewrites, done_when: "find_access_token_by_authorization_header", written_by: "an earlier fusion_user_access_token"
+      rewritable? "app/controllers/concerns/authentication.rb", self.class.bearer_method_rewrites, done_when: "find_access_token_by_authorization_header", written_by: "an earlier fusion_user_access_token"
     end
   end
 
@@ -93,7 +93,7 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
       "    def request_authentication\n      return request_http_token_authentication if request.format.symbol.in?(%i[ json jsonapi ])\n\n      session[:return_to_after_authenticating] = request.url\n"
   }.freeze
 
-  # An application that ran this generator before 0.2 has this method, with no lookup of its own.
+  # An application that ran this generator before 0.2 has this method, and not the three that follow it now.
   EARLIER_AUTHENTICATE_BY_BEARER_TOKEN = <<-RUBY
     def authenticate_by_bearer_token
       @authenticated_by_bearer_token ||= authenticate_with_http_token do |token, _options|
@@ -106,9 +106,9 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
     end
   RUBY
 
-  def self.access_token_lookup_rewrites
+  def self.bearer_method_rewrites
     methods = File.read(File.join(source_root, "controllers/concerns/authentication_bearer_methods.rb"))
-    { EARLIER_AUTHENTICATE_BY_BEARER_TOKEN => methods[/^    def authenticate_by_bearer_token\n.*?^    def find_access_token_by_authorization_header\n.*?^    end\n/m] }
+    { EARLIER_AUTHENTICATE_BY_BEARER_TOKEN => methods[/^    def authenticate_by_bearer_token\n.*?^    def request_http_token_authentication\(\*\)\n.*?^    end\n/m] }
   end
 
   # A browser's user is its session's. A token's user has no session, so Current
@@ -124,7 +124,7 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
       inject_into_file concern, File.read(File.join(self.class.source_root, "controllers/concerns/authentication_bearer_methods.rb")),
         before: /^end\s*\z/
     else
-      rewrite concern, self.class.access_token_lookup_rewrites, done_when: "find_access_token_by_authorization_header", written_by: "an earlier fusion_user_access_token"
+      rewrite concern, self.class.bearer_method_rewrites, done_when: "find_access_token_by_authorization_header", written_by: "an earlier fusion_user_access_token"
     end
   end
 
