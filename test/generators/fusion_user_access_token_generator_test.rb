@@ -39,6 +39,7 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
 
     assert_file 'app/models/user/oauth.rb', /has_secure_token :code/
     assert_file 'app/models/user/oauth/client_metadata.rb', /def lists_redirect_uri\?/
+    assert_file 'app/models/user/oauth/client_metadata/fetchable.rb', /def fetch_by_id!/
     assert_file 'app/controllers/user/oauths_controller.rb', /redirect_to_client code: @oauth\.code/
     assert_file 'app/controllers/user/oauth/access_tokens_controller.rb', /User::AccessToken\.from_oauth/
     assert_file 'app/controllers/user/oauth/authorization_servers_controller.rb'
@@ -75,6 +76,7 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
       app/models/user/access_token.rb
       app/models/user/oauth.rb
       app/models/user/oauth/client_metadata.rb
+      app/models/user/oauth/client_metadata/fetchable.rb
       app/controllers/user/access_tokens_controller.rb
       app/controllers/user/oauths_controller.rb
       app/controllers/user/oauth/access_tokens_controller.rb

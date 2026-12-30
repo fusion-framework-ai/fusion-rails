@@ -14,11 +14,10 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     # No test fetches a client's metadata.
     metadata = { CLAUDE => { "client_id" => CLAUDE, "client_name" => "Claude", "redirect_uris" => [ CALLBACK, "http://localhost/callback", "http://claude.example/callback" ] },
       NAMELESS => { "client_id" => NAMELESS, "redirect_uris" => [ CALLBACK ] } }
-    @fetch_json = User::Oauth::ClientMetadata.method(:fetch_json)
-    User::Oauth::ClientMetadata.define_singleton_method(:fetch_json) { |client_id| metadata[client_id] }
+    User::Oauth::ClientMetadata.define_singleton_method(:get_json) { |client_id| metadata.fetch(client_id) { raise User::Oauth::ClientMetadata::NotFound } }
   end
 
-  teardown { User::Oauth::ClientMetadata.define_singleton_method(:fetch_json, @fetch_json) }
+  teardown { User::Oauth::ClientMetadata.singleton_class.remove_method(:get_json) }
 
   test "a client signs a user in, and ends with one of the user's access tokens" do
     post mcp_path, params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json, headers: { "Content-Type" => "application/json" }
