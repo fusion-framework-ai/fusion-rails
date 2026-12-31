@@ -5,13 +5,13 @@ class User::Oauth::ClientMetadataTest < ActiveSupport::TestCase
 
   # VCR replays the HTTP request, and nothing replays the lookup of the host's address.
   setup do
-    Resolv.singleton_class.alias_method :getaddresses_from_dns, :getaddresses
-    Resolv.define_singleton_method(:getaddresses) { |_host| [ "160.79.104.10" ] }
+    Addrinfo.singleton_class.alias_method :getaddrinfo_from_the_system, :getaddrinfo
+    Addrinfo.define_singleton_method(:getaddrinfo) { |*| [ Addrinfo.ip("160.79.104.10") ] }
   end
 
   teardown do
-    Resolv.singleton_class.alias_method :getaddresses, :getaddresses_from_dns
-    Resolv.singleton_class.remove_method :getaddresses_from_dns
+    Addrinfo.singleton_class.alias_method :getaddrinfo, :getaddrinfo_from_the_system
+    Addrinfo.singleton_class.remove_method :getaddrinfo_from_the_system
   end
 
   test "a client's metadata is fetched from the URL that is its ID" do
@@ -25,7 +25,7 @@ class User::Oauth::ClientMetadataTest < ActiveSupport::TestCase
   end
 
   test "a client whose host has a private address is not fetched" do
-    Resolv.define_singleton_method(:getaddresses) { |_host| [ "10.0.0.1" ] }
+    Addrinfo.define_singleton_method(:getaddrinfo) { |*| [ Addrinfo.ip("10.0.0.1") ] }
 
     assert_raises(User::Oauth::ClientMetadata::NotFound) { User::Oauth::ClientMetadata.fetch_by_id!(CLAUDE_CODE) }
   end

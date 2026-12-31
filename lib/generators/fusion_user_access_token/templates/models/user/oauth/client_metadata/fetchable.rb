@@ -1,5 +1,4 @@
 require "net/http"
-require "resolv"
 
 module User::Oauth::ClientMetadata::Fetchable
   extend ActiveSupport::Concern
@@ -34,9 +33,9 @@ module User::Oauth::ClientMetadata::Fetchable
       # The client chooses the URL, so it could name a server that only this application can reach.
       # Net::HTTP looks a host up as it connects, too late to refuse the address.
       def public_address_of(host)
-        addresses = Resolv.getaddresses(host).map { |address| IPAddr.new(address) }
+        addresses = Addrinfo.getaddrinfo(host, nil, nil, :STREAM, timeout: 3).map { |addrinfo| IPAddr.new(addrinfo.ip_address) }
 
-        if addresses.any? && addresses.none? { |address| address.private? || address.loopback? || address.link_local? }
+        if addresses.none? { |address| address.private? || address.loopback? || address.link_local? }
           addresses.first.to_s
         else
           raise User::Oauth::ClientMetadata::NotFound
