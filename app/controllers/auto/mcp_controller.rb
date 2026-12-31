@@ -30,7 +30,8 @@ module Auto
         head :forbidden if request.origin.present? && request.origin != request.base_url
       end
 
-      # A client learns from this header where to read how to sign a user in.
+      # A client that is given only the address of /mcp starts the OAuth sign-in from resource_metadata (RFC 9728).
+      # Rails' own header has none, so that client could not sign a user in.
       def request_http_token_authentication(*)
         super
         response.headers["WWW-Authenticate"] = %(Bearer resource_metadata="#{oauth_protected_resource_url}")
