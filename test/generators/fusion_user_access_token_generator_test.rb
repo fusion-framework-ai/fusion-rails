@@ -34,6 +34,25 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
     assert_migration 'db/migrate/create_user_access_tokens.rb', /add_index :user_access_tokens, :token, unique: true/
   end
 
+  test 'copies the OAuth record, its authorization page, its test and a migration' do
+    run_generator
+
+    assert_file 'app/controllers/api_controller.rb', /class ApiController < ActionController::API/
+    assert_file 'app/models/user/oauth.rb', /has_secure_token :code/
+    assert_file 'app/models/user/oauth/client_metadata.rb', /def lists_redirect_uri\?/
+    assert_file 'app/models/user/oauth/client_metadata/fetchable.rb', /def fetch_by_id!/
+    assert_file 'app/controllers/user/oauths_controller.rb', /redirect_to_client code: @oauth\.code/
+    assert_file 'app/controllers/user/oauth/access_tokens_controller.rb', /User::AccessToken\.from_oauth/
+    assert_file 'app/views/user/oauths/new.html.erb', /Authorize <%= @oauth\.client_name %>/
+    assert_file 'app/views/user/oauths/error.html.erb'
+    assert_file 'test/controllers/user/oauths_controller_test.rb'
+    assert_migration 'db/migrate/create_user_oauths.rb', /add_index :user_oauths, :code, unique: true/
+    assert_file 'app/models/user.rb', /has_many :oauths, class_name: "User::Oauth", dependent: :destroy/
+    assert_file 'config/routes.rb' do |routes|
+      assert_operator routes.index('resource :oauth'), :<, routes.index('AutoController.draw_routes')
+    end
+  end
+
   test 'the user gets its tokens and the route sits above the auto-controller routes' do
     run_generator
 
@@ -53,7 +72,15 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
       app/controllers/concerns/authentication.rb
       app/models/current.rb
       app/models/user/access_token.rb
+      app/controllers/api_controller.rb
+      app/models/user/oauth.rb
+      app/models/user/oauth/client_metadata.rb
+      app/models/user/oauth/client_metadata/fetchable.rb
       app/controllers/user/access_tokens_controller.rb
+      app/controllers/user/oauths_controller.rb
+      app/controllers/user/oauth/access_tokens_controller.rb
+      app/views/user/oauths/new.html.erb
+      app/views/user/oauths/error.html.erb
       app/views/user/access_tokens/index.html.erb
       app/views/user/access_tokens/new.html.erb
     ].each do |path|
@@ -110,6 +137,7 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
 
     first.each { |path, content| assert_equal content, File.read(File.join(destination_root, path)), path }
     assert_equal 1, Dir.glob(File.join(destination_root, 'db/migrate/*_create_user_access_tokens.rb')).size
+    assert_equal 1, Dir.glob(File.join(destination_root, 'db/migrate/*_create_user_oauths.rb')).size
   end
 
   private

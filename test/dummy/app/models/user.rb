@@ -2,6 +2,7 @@ class User < ApplicationRecord
   has_secure_password
   has_many :sessions, dependent: :destroy
   has_many :access_tokens, class_name: "User::AccessToken", dependent: :destroy
+  has_many :oauths, class_name: "User::Oauth", dependent: :destroy
 
   normalizes :email_address, with: ->(e) { e.strip.downcase }
 

@@ -126,40 +126,6 @@ class Fusion::Agent::Base
     # is declared on its own with uses_auto_tool.
     def uses_auto_tools(*method_names) = method_names.each { uses_auto_tool it }
 
-    # Declare that an MCP client, such as Claude, may use this agent's record tools as a
-    # user who holds one of the roles, or as any user when the role is :anyone. The text
-    # says what the agent is for. The roles are for MCP alone: who talks to the agent in
-    # the application is its engager's rule.
-    def offers_record_tools_over_mcp(description = nil, to:)
-      raise ArgumentError, "offers_record_tools_over_mcp needs a role in to:" if Array(to).empty?
-
-      @mcp_roles = Array(to)
-      @mcp_description = description
-    end
-
-    def offers_record_tools_over_mcp? = @mcp_roles.present?
-    def mcp_description = @mcp_description
-
-    # Asked through authorize!, with the agent as the record.
-    def offered_over_mcp_to?(user)
-      offers_record_tools_over_mcp? && @mcp_roles.any? { |role| role == :anyone || user.has_role?(role) }
-    end
-
-    # The agent's part of its endpoint's address: "issue-triage" for IssueTriageAgent.
-    def mcp_name = name.delete_suffix("Agent").underscore.tr("/_", "-")
-    def mcp_title = mcp_name.tr("-", " ").titleize
-
-    # Development loads a class only when something names it, so the agents' folders
-    # are loaded before the agents are counted. A class with no name has no address.
-    def offered_over_mcp
-      loader = Rails.autoloaders.main
-      loader.dirs.grep(%r{/app/agents\z}).each { |dir| loader.eager_load_dir(dir) }
-      descendants.select { |agent| agent.name && agent.offers_record_tools_over_mcp? }.sort_by(&:mcp_name)
-    end
-
-    def offered_over_mcp_to(user) = offered_over_mcp.select { |agent| agent.offered_over_mcp_to?(user) }
-    def offered_over_mcp_named(name) = offered_over_mcp.find { |agent| agent.mcp_name == name }
-
     # The agent class for an agent, or for the name of one. A tool declaration can offer
     # the model a choice of agents (uses_auto_tool with an enum), and what comes back is
     # a string — so callers reached through a tool hold a name where callers in Ruby hold
@@ -270,13 +236,6 @@ class Fusion::Agent::Base
       resolved_tools.map { |tool_class| tool_class.new(engager) }
     end
 
-    # Only the tools the engager grants over its records: each goes through the policy,
-    # and none assumes a turn is under way, as a tool of the application's own may.
-    def record_tools_for(engager)
-      granted = registered_tools.grep(Symbol).map(&:to_s)
-      tools_for(engager).select { |tool| granted.include?(tool.name) }
-    end
-
     private
       # RubyLLM validates thinking and caching when the agent is composed, so
       # compose on each declaration: a bad one fails at class load, not on the
@@ -316,7 +275,6 @@ class Fusion::Agent::Base
           raise ArgumentError, "no engager provides an agent tool named #{entry.inspect} — " \
             "declare provides_agent_tool_crud_access_to on the engager first" if spec.nil?
           tool_class = Fusion::Agent::Tool.exposing(entry, spec[:description], **spec[:params])
-          tool_class.description_outside_conversation = spec[:description_outside_conversation]
           const_set("#{entry.to_s.camelize}Tool", tool_class)
           tool_class
         end

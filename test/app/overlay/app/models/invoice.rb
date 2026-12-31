@@ -2,7 +2,8 @@
 # a record with a page and a Comments tab, for the system tests of comments, and
 # an Invoice lines tab that loads a nested index, for the system tests of search, of
 # paging and of Table and Card view. Its status is an enum, so its index has a
-# filter, for the system test of filtering.
+# filter, for the system test of filtering. It is offered over MCP, for the test of
+# an MCP client in a generated application.
 class Invoice < ApplicationRecord
   include Commentable
 
@@ -11,5 +12,5 @@ class Invoice < ApplicationRecord
   enum :status, { draft: 0, sent: 1 }, default: :draft
 
   policy everything: :member
-  has_auto_controller
+  has_auto_controller mcp: :read_write
 end

@@ -3,5 +3,5 @@ class InvoiceLine < ApplicationRecord
   belongs_to :invoice
 
   policy everything: :member
-  has_nested_auto_controllers for_parents: [ Invoice ]
+  has_nested_auto_controllers for_parents: [ Invoice ], mcp: :read_only
 end

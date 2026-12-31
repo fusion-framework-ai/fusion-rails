@@ -1,5 +1,5 @@
 class AutoController
-  # The JSON face of a resource whose model declared `api:`. Same controller, same
+  # The JSON face of a resource whose model declared `api:` or `mcp:`. Same controller, same
   # routes, same scope, checks and permit as the HTML; only the answer differs. index
   # and show render through prefix lookup exactly as the HTML views do — an app's
   # people/show.json.jbuilder wins over the gem's auto/show.json.jbuilder — and the
@@ -19,15 +19,19 @@ class AutoController
       request.format.symbol.in?(%i[ json jsonapi ])
     end
 
-    # A resource with no api:, a request for the style it did not declare, or an
+    # A resource with no api: or mcp:, a request for the style it did not declare, or an
     # action with no JSON (new, edit), refuses before
     # any query or check: 406, rather than the gem's generic template answering for
     # a model that never asked. Authentication has already run by now.
     def refuse_json_without_api
       return unless api_request?
 
-      style = request.format.symbol == :jsonapi ? :jsonapi : :simple
-      head :not_acceptable unless self.class.api == style && action_name.in?(ACTIONS)
+      requested_api_style = request.format.symbol == :jsonapi ? :jsonapi : :simple
+      model_declares_requested_style = self.class.api == requested_api_style
+      # An MCP call asks for plain JSON, whichever style api: declares.
+      action_offered_over_mcp = request.format.json? && action_name.to_sym.in?(self.class.mcp_actions)
+
+      head :not_acceptable unless action_name.in?(ACTIONS) && (model_declares_requested_style || action_offered_over_mcp)
     end
 
     # A flat body is the keyed body without its key. It is folded under the model's

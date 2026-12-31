@@ -60,6 +60,53 @@ class AutoDeclarationTest < ActiveSupport::TestCase
     assert_match(/api: takes true, :simple or :jsonapi, not :xml/, error.message)
   end
 
+  test "mcp: offers the actions its value names, of those the controller has" do
+    { read_only: %i[ index show ], write_only: %i[ create update ], read_write: %i[ index show create update destroy ],
+      { only: %i[ show destroy ] } => %i[ show destroy ] }.each do |mcp, actions|
+      Note.has_auto_controller controller_name: "LedgerBooksController", sidebar: false, mcp: mcp
+      assert_equal actions, LedgerBooksController.mcp_actions, mcp.inspect
+      Object.send(:remove_const, :LedgerBooksController)
+    end
+
+    Note.has_auto_controller controller_name: "LedgerBooksController", sidebar: false, only: %i[ index show new create ], mcp: :read_write
+    assert_equal %i[ index show create ], LedgerBooksController.mcp_actions
+  end
+
+  test "a controller declared without mcp: offers nothing" do
+    Note.has_auto_controller controller_name: "LedgerBooksController", sidebar: false
+
+    assert_empty LedgerBooksController.mcp_actions
+  end
+
+  test "an mcp: value that is not one of the four forms is refused, naming them" do
+    [ true, :all, { except: %i[ destroy ] } ].each do |mcp|
+      error = assert_raises(ArgumentError) { Note.has_auto_controller controller_name: "LedgerBooksController", sidebar: false, mcp: mcp }
+      assert_equal "Note: mcp: takes :read_only, :read_write, :write_only or { only: [ ... ] }, not #{mcp.inspect}", error.message
+    end
+  end
+
+  test "mcp: refuses a page, an action the controller leaves out, and a value that offers nothing" do
+    declare = ->(**options) { Note.has_auto_controller controller_name: "LedgerBooksController", sidebar: false, **options }
+
+    error = assert_raises(ArgumentError) { declare.(mcp: { only: %i[ show new ] }) }
+    assert_equal "Note: mcp: offers index, show, create, update, and destroy, not new", error.message
+
+    error = assert_raises(ArgumentError) { declare.(only: %i[ index show ], mcp: { only: %i[ show destroy ] }) }
+    assert_equal "Note: mcp: offers destroy, which the controller's only: leaves out", error.message
+
+    error = assert_raises(ArgumentError) { declare.(only: %i[ index show ], mcp: :write_only) }
+    assert_equal "Note: mcp: :write_only offers no action, because only: leaves the controller none of them", error.message
+  end
+
+  test "mcp: is refused in an application that has no ApiController, naming the generator that writes it" do
+    Object.define_singleton_method(:const_defined?) { |name, *inherit| name != :ApiController && super(name, *inherit) }
+
+    error = assert_raises(ArgumentError) { Note.has_auto_controller controller_name: "LedgerBooksController", sidebar: false, mcp: :read_only }
+    assert_equal "Note: mcp: needs app/controllers/api_controller.rb, which bin/rails generate fusion_user_access_token writes", error.message
+  ensure
+    Object.singleton_class.remove_method(:const_defined?)
+  end
+
   test "typeahead_belongs_to: must name a belongs_to" do
     error = assert_raises(ArgumentError) { Ledger.has_auto_controller sidebar: false, typeahead_belongs_to: [ :owner ] }
     assert_match(/typeahead_belongs_to: names :owner, and AutoDeclarationTest::Ledger has no belongs_to of that name/, error.message)

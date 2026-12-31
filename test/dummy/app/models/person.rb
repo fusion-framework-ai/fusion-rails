@@ -29,7 +29,7 @@ class Person < ApplicationRecord
   has_nested_auto_controller Organization,
     permit: [ :title, :first_name, :last_name, :email_address, :telephone_number ],
     key_attributes: KEY_ATTRIBUTES,
-    api: :simple
+    api: :simple, mcp: :read_only
 
   def name
     [ first_name, last_name ].join(" ")

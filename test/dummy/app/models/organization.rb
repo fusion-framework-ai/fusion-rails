@@ -7,7 +7,7 @@ class Organization < ApplicationRecord
 
   policy everything: :anyone
 
-  has_auto_controller searchable: true, api: :simple
+  has_auto_controller searchable: true, api: :simple, mcp: :read_write
   # A replaced show page that picks its own tabs (test/requests/html/tabs_only_test.rb).
   has_auto_controller controller_name: "OrganizationSummariesController", only: %i[show], sidebar: false
 end

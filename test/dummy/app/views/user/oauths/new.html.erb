@@ -1,0 +1,40 @@
+<% application = Rails.application.class.module_parent_name.titleize %>
+<% content_for :title, "Authorize #{@oauth.client_name}" %>
+
+<div class="grid min-h-screen place-items-center bg-base-200 px-4 pt-12 pb-40">
+  <div class="w-full max-w-sm">
+    <div class="flex justify-center mb-10">
+      <%= render "shared/logo", size: "w-22 h-22" %>
+    </div>
+
+    <h1 class="text-2xl font-bold text-base-content mb-6">Authorize <%= @oauth.client_name %></h1>
+
+    <div class="bg-base-100 rounded-box shadow-[0_2px_8px_0_rgba(0,0,0,0.04)] p-8">
+      <p class="text-base-content mb-1">
+        <span class="font-semibold"><%= @oauth.client_name %></span> wants to access your <span class="font-semibold"><%= application %></span> account.
+      </p>
+      <p class="text-sm text-base-content/60 mb-6">Signed in as <%= Current.user.email_address %></p>
+
+      <p class="text-sm text-base-content mb-6">
+        <%= @oauth.client_name %> will be able to view and change the same records as you.
+      </p>
+
+      <%# Either answer sends the browser to the client's own address, which Turbo cannot follow. %>
+      <% request_fields = params.permit(:client_id, :redirect_uri, :state, :response_type, :code_challenge, :code_challenge_method) %>
+      <%= form_with url: user_oauth_path, method: :post, class: "flex flex-col mb-2", data: { turbo: false } do %>
+        <% request_fields.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+        <%= button "Authorize #{@oauth.client_name}", type: :submit, variant: :primary %>
+      <% end %>
+
+      <%= form_with url: user_oauth_path, method: :delete, class: "flex flex-col", data: { turbo: false } do %>
+        <% request_fields.each do |name, value| %><%= hidden_field_tag name, value, id: nil %><% end %>
+        <%= button "Cancel", type: :submit, variant: :ghost %>
+      <% end %>
+    </div>
+
+    <%# The host is where the sign-in is sent, and all that tells one client from a copy of it. %>
+    <p class="text-sm text-center text-base-content/60 mt-4">
+      Authorizing will redirect to <span class="font-medium text-base-content"><%= URI.parse(@oauth.redirect_uri).host %></span>
+    </p>
+  </div>
+</div>

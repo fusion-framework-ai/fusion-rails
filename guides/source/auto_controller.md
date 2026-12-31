@@ -847,7 +847,7 @@ $ curl -H "Authorization: Bearer $TOKEN" "https://app.example.com/invoices.json?
 A user issues an access token on the Access tokens page, at `/user/access_tokens`:
 
 1. Click New token.
-2. Name the token for the client that will use it, and choose Read or Read and write.
+2. Name the token for the client that will use it, and choose Read or Read and write. Choose Read and write for an MCP client: a Read token gets a 401 response at `/mcp`.
 3. Click Create token, and copy the token. The page shows it only once.
 
 ![The Access tokens page after a token is created: a green panel saying "Copy your new token now. It is not shown again.", the token, and how to send it, above a table of the user's tokens, each with a Revoke button](../assets/images/auto_api_access_token.png)
@@ -855,6 +855,36 @@ A user issues an access token on the Access tokens page, at `/user/access_tokens
 The client sends the token in every request as `Authorization: Bearer <token>`. A Read token may send `GET` and `HEAD`. A Read and write token may also send `POST`, `PATCH`, `PUT` and `DELETE`. A write request with a Read token, or a request with a revoked token, gets a 401 response. To revoke a token, click Revoke beside it. The Access tokens page serves HTML only, so a client with a token cannot issue or revoke tokens.
 
 Fusion reads the token only on a JSON request. When a JSON request carries a token, `Current.user` is the token's user, and Fusion ignores the session cookie. When it carries none, the session cookie signs it in, so a Stimulus controller can fetch the same URLs without a token. A JSON request signed in by its session must send the authenticity token, or it gets a 422 response. These rules hold for every JSON request, including `format.json` in a controller of your own.
+
+### Signing a Client In with OAuth
+
+A client gets an access token in one of two ways. The user issues one on the Access tokens page and gives it to the client, as in [Signing In with an Access Token](#signing-in-with-an-access-token). Or, when the client supports OAuth, the user clicks **Authorize** in the browser and the client receives the token itself.
+
+A token from OAuth is a Read and write token, named for the client, and it does not expire. To disconnect the client, the user revokes the token on the Access tokens page.
+
+An [MCP client](#connecting-a-client), such as Claude, needs only the address of `/mcp`.
+
+A client of your own identifies itself with a [client ID metadata document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/), a JSON file served at an HTTPS URL. That URL is its `client_id`, and there is no client secret:
+
+```json
+{
+  "client_id": "https://reports.example.com/oauth/client-metadata.json",
+  "client_name": "Monthly Reports",
+  "redirect_uris": [ "https://reports.example.com/oauth/callback" ]
+}
+```
+
+The client then signs the user in with [OAuth 2.1 and PKCE](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization):
+
+1. Send the user's browser to `/user/oauth/new`, with the code challenge method `S256`.
+2. Exchange the code for the token at `/user/oauth/access_token`. The code works once, within five minutes.
+
+If the user sees "This application cannot be authorized", check the document:
+
+* It is served over HTTPS at a public address, at a URL with a path.
+* Its `client_id` is the URL it is served at.
+* It has a `client_name` and `redirect_uris`.
+* Its `redirect_uris` list the address the browser returns to. An HTTPS address must match exactly. A `localhost` address may differ in its port.
 
 ### The Default Response for a Record
 
@@ -1045,6 +1075,103 @@ Every error response holds JSON:API error objects, each with `status`, `title` a
 
 A controller serves one style. To serve a model in both styles, give it a second auto controller with the other style. To replace a document, put your own `index.jsonapi.jbuilder` or `show.jsonapi.jbuilder` in the controller's folder, as you would [replace the JSON templates](#replacing-the-json-templates).
 
+## Auto MCP
+
+An auto controller can offer its actions to an MCP client, such as Claude, so a user connects an assistant of their own to the application's records. Declare which actions on the model:
+
+```ruby
+# app/models/invoice.rb
+class Invoice < ApplicationRecord
+  has_auto_controller key_attributes: [ :number, :client_id, :status, :price_after_tax ],
+    mcp: :read_only
+end
+```
+
+A client can now find and show the invoices that its user can see. `mcp:` takes one of four values:
+
+* `:read_only` offers `index` and `show`.
+* `:read_write` offers `index`, `show`, `create`, `update` and `destroy`.
+* `:write_only` offers `create` and `update`.
+* `{ only: %i[ index show destroy ] }` offers the actions it names. It takes `index`, `show`, `create`, `update` and `destroy`.
+
+We recommend `:read_only`. An action that writes saves the record at once, as the user, with no form for the user to check first. Offer `create`, `update` and `destroy` only for a model where that is acceptable.
+
+WARNING: `mcp:` offers an action only when the controller has it. With `has_auto_controller only: %i[ index show ], mcp: :read_write`, a client is offered `index` and `show`. An action that `mcp: { only: }` names and the controller does not have stops the application from starting.
+
+An action a model offers with `mcp:` also answers a JSON request, as with `api: :simple`, because an MCP call is that request. A model can declare `mcp:`, `api:` or both. A [nested auto controller](#declaring-a-nested-auto-controller) offers its actions only when its own declaration has `mcp:`:
+
+```ruby
+# app/models/invoice/line_item.rb
+class Invoice::LineItem < ApplicationRecord
+  has_nested_auto_controller Invoice, mcp: :read_only
+end
+```
+
+### The Actions a Client Is Offered
+
+The application serves MCP at `/mcp`. A client is offered the five actions, and names the model by `resource`, which is the name of its Rails route:
+
+| Action | Arguments |
+|---|---|
+| `index` | `resource`, `query`, `page` |
+| `show` | `resource`, `id` |
+| `create` | `resource`, `attributes` |
+| `update` | `resource`, `id`, `attributes` |
+| `destroy` | `resource`, `id` |
+
+Each action lists the resources that offer it, such as `invoices`. A nested resource has the name of its nested route, such as `invoice_line_items`, and also takes `parent_id`, the id of the invoice.
+
+A call runs the auto controller's own action, as a request to the [Auto API](#auto-api) does:
+
+* The [scope](#scoping-the-records-to-a-user-or-an-account) limits the records, and `parent_scope:` and `authorized_by_parent:` apply to a nested resource.
+* The model's [policy](users_and_access_control.md) decides what the user may see, create, edit and destroy.
+* A [field level policy check](users_and_access_control.md#field-level-policy-checks) withholds an attribute from a user who may not read it.
+* `create` and `update` write only the attributes that `permit:` names.
+
+The answer is [the default response for a record](#the-default-response-for-a-record). `index` answers one page of records, with the number of the next page when there is one:
+
+```json
+{
+  "records": [
+    {
+      "id": "01a10cc6-550d-7beb-b6e0-7c0d6a8d6f05",
+      "type": "Invoice",
+      "number": "INV-1041",
+      "status": "issued",
+      "url": "https://app.example.com/invoices/01a10cc6-550d-7beb-b6e0-7c0d6a8d6f05"
+    }
+  ],
+  "next_page": 2
+}
+```
+
+A client is not told a model's attributes. It reads them from a record that `show` answers, and names them the same way in `attributes`.
+
+A call that fails answers an error that the client can read, and changes nothing:
+
+* When the policy refuses the user, the error is `{ "error": "You don't have permission to do that." }`.
+* When there is no record with that `id` in the controller's scope, the error is `{ "error": "There is no such record, or you may not see it." }`.
+* When the record does not save, the error holds each attribute's errors, as in `{ "errors": { "number": [ "can't be blank" ] } }`.
+
+### Connecting a Client
+
+A client signs in with one of the user's [access tokens](#signing-in-with-an-access-token), so it acts as that user and can do what the user can. The token must be a Read and write token, because every MCP message is a `POST`.
+
+A client that supports OAuth needs only the address. The user [signs it in from the browser](#signing-a-client-in-with-oauth). In Claude Code:
+
+```bash
+$ claude mcp add --transport http invoicing https://app.example.com/mcp
+```
+
+A client that does not support OAuth sends a token that the user issued on the Access tokens page:
+
+```bash
+$ claude mcp add --transport http invoicing https://app.example.com/mcp \
+    --header "Authorization: Bearer <token>"
+```
+
+To disconnect a client, the user revokes its token on the Access tokens page.
+
 ## Options
 
 `has_auto_controller`, `has_nested_auto_controller` and `has_nested_auto_controllers` take these options.
@@ -1113,8 +1240,10 @@ A controller serves one style. To serve a model in both styles, give it a second
 <pre lang="ruby">has_auto_controller include_concerns: [ Auditable ]</pre></td></tr>
 <tr><td><code>layout</code></td><td><code>"auto"</code></td><td>The layout of the pages.
 <pre lang="ruby">has_auto_controller layout: "print"</pre></td></tr>
-<tr><td><code>api</code></td><td><code>nil</code></td><td><code>:simple</code> gives the model a REST API. See <a href="#auto-api">Auto API</a>.
+<tr><td><code>api</code></td><td><code>nil</code></td><td><code>:simple</code> gives the model a REST API, and <code>:jsonapi</code> a JSON:API one. See <a href="#auto-api">Auto API</a>.
 <pre lang="ruby">has_auto_controller api: :simple</pre></td></tr>
+<tr><td><code>mcp</code></td><td><code>nil</code></td><td>The actions offered to an MCP client: <code>:read_only</code>, <code>:read_write</code>, <code>:write_only</code> or <code>{ only: [ ... ] }</code>. See <a href="#auto-mcp">Auto MCP</a>.
+<pre lang="ruby">has_auto_controller mcp: :read_only</pre></td></tr>
 </tbody>
 </table>
 </div>

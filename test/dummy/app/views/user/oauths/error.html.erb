@@ -1,0 +1,12 @@
+<% content_for :title, "This application cannot be authorized" %>
+
+<div class="grid min-h-screen place-items-center bg-base-200 px-4 pt-12 pb-40">
+  <div class="w-full max-w-sm">
+    <div class="flex justify-center mb-10">
+      <%= render "shared/logo", size: "w-22 h-22" %>
+    </div>
+
+    <h1 class="text-2xl font-bold text-base-content mb-6">This application cannot be authorized</h1>
+    <p class="text-sm text-base-content/60"><%= @oauth.errors.full_messages_for(:client_id).first || @oauth.errors.full_messages_for(:redirect_uri).first %>.</p>
+  </div>
+</div>

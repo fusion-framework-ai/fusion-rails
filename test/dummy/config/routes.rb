@@ -4,6 +4,11 @@ Rails.application.routes.draw do
   namespace :user do
     resources :access_tokens, only: %i[ index new create destroy ]
   end
+  namespace :user do
+    resource :oauth, only: [ :new, :create, :destroy ] do
+      resource :access_token, only: :create, module: :oauth
+    end
+  end
 
   resources :recent_tags, only: %i[ index show ]
   resources :quick_tags, only: %i[ new create ]

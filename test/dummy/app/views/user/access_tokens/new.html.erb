@@ -26,6 +26,7 @@
 
       <%= field label: "Permission", for: form.field_id(:permission) do %>
         <%= form.select :permission, [ [ "Read", "read" ], [ "Read and write", "write" ] ], {}, class: "select w-full" %>
+        <p class="text-sm text-base-content/60 mt-1">An MCP client, such as Claude, needs Read and write.</p>
       <% end %>
 
       <div class="flex items-center gap-2 pt-2">
