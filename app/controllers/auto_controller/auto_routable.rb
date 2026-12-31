@@ -41,7 +41,7 @@ class AutoController
           get "/fusion_typeahead", to: "auto/typeahead#index", as: :fusion_typeahead
           if AutoController.descendants.any? { |controller| controller.mcp_actions.any? }
             post "/mcp", to: "auto/mcp#create", as: :mcp, format: false, defaults: { format: :json }
-            get "/mcp", to: "auto/mcp#show", format: false, defaults: { format: :json }
+            get "/mcp", to: "auto/mcp#index", format: false, defaults: { format: :json }
           end
           get "/design_system", to: "auto/design_system#index", as: :design_system if Rails.env.development?
 

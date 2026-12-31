@@ -1,9 +1,31 @@
 module Auto
   class McpController < ApiController
-    before_action :forbid_dns_rebinding
+    allow_unauthenticated_access only: :show
+    before_action :forbid_dns_rebinding, except: :show
 
     rescue_from ActionDispatch::Http::Parameters::ParseError do
       render json: { jsonrpc: "2.0", id: nil, error: { code: -32700, message: "Parse error" } }, status: :bad_request
+    end
+
+    # A client of an earlier MCP revision opens a stream with GET, which this server does not offer.
+    def index = head :method_not_allowed
+
+    # A client reads two documents to find where to sign a user in. They share no key, so one answers at both addresses.
+    def show
+      render json: {
+        resource: [ request.base_url, params[:path] ].compact.join("/"),
+        authorization_servers: [ request.base_url ],
+        bearer_methods_supported: %w[ header ],
+        issuer: request.base_url,
+        authorization_endpoint: new_user_oauth_url,
+        token_endpoint: user_oauth_access_token_url,
+        response_types_supported: %w[ code ],
+        grant_types_supported: %w[ authorization_code ],
+        code_challenge_methods_supported: %w[ S256 ],
+        token_endpoint_auth_methods_supported: %w[ none ],
+        client_id_metadata_document_supported: true,
+        authorization_response_iss_parameter_supported: true
+      }
     end
 
     def create
@@ -15,9 +37,6 @@ module Auto
         render json: message.response, status: message.http_status
       end
     end
-
-    # A client of an earlier MCP revision opens a stream with GET, which this server does not offer.
-    def show = head :method_not_allowed
 
     private
       def forbid_dns_rebinding

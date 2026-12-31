@@ -23,8 +23,8 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     post mcp_path, params: { jsonrpc: "2.0", id: 1, method: "tools/list" }.to_json, headers: { "Content-Type" => "application/json" }
     assert_response :unauthorized
     get response.headers["WWW-Authenticate"][/resource_metadata="([^"]+)"/, 1]
-    assert_equal({ "resource" => "https://www.example.com/mcp", "authorization_servers" => [ "https://www.example.com" ],
-      "bearer_methods_supported" => %w[ header ] }, response.parsed_body)
+    assert_equal [ "https://www.example.com/mcp", [ "https://www.example.com" ], %w[ header ] ],
+      response.parsed_body.values_at("resource", "authorization_servers", "bearer_methods_supported")
 
     get "/.well-known/oauth-authorization-server"
     server = response.parsed_body

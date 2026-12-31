@@ -160,8 +160,8 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
       resource :access_token, only: :create, module: :oauth
     end
   end
-  get ".well-known/oauth-authorization-server", to: "user/oauth/authorization_servers#show", format: false
-  get ".well-known/oauth-protected-resource(/*path)", to: "user/oauth/protected_resources#show", as: :oauth_protected_resource, format: false
+  get ".well-known/oauth-authorization-server", to: "auto/mcp#show", format: false
+  get ".well-known/oauth-protected-resource(/*path)", to: "auto/mcp#show", as: :oauth_protected_resource, format: false
     RUBY
 
     inject_into_file "config/routes.rb", block, after: /  namespace :user do\n    resources :access_tokens.*\n  end\n/

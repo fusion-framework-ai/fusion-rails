@@ -43,8 +43,6 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
     assert_file 'app/models/user/oauth/client_metadata/fetchable.rb', /def fetch_by_id!/
     assert_file 'app/controllers/user/oauths_controller.rb', /redirect_to_client code: @oauth\.code/
     assert_file 'app/controllers/user/oauth/access_tokens_controller.rb', /User::AccessToken\.from_oauth/
-    assert_file 'app/controllers/user/oauth/authorization_servers_controller.rb'
-    assert_file 'app/controllers/user/oauth/protected_resources_controller.rb'
     assert_file 'app/views/user/oauths/new.html.erb', /Authorize <%= @oauth\.client_name %>/
     assert_file 'app/views/user/oauths/error.html.erb'
     assert_file 'test/controllers/user/oauths_controller_test.rb'
@@ -52,7 +50,7 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
     assert_file 'app/models/user.rb', /has_many :oauths, class_name: "User::Oauth", dependent: :destroy/
     assert_file 'config/routes.rb' do |routes|
       assert_operator routes.index('resource :oauth'), :<, routes.index('AutoController.draw_routes')
-      assert_includes routes, 'get ".well-known/oauth-protected-resource(/*path)", to: "user/oauth/protected_resources#show", as: :oauth_protected_resource, format: false'
+      assert_includes routes, 'get ".well-known/oauth-protected-resource(/*path)", to: "auto/mcp#show", as: :oauth_protected_resource, format: false'
     end
   end
 
@@ -82,8 +80,6 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
       app/controllers/user/access_tokens_controller.rb
       app/controllers/user/oauths_controller.rb
       app/controllers/user/oauth/access_tokens_controller.rb
-      app/controllers/user/oauth/authorization_servers_controller.rb
-      app/controllers/user/oauth/protected_resources_controller.rb
       app/views/user/oauths/new.html.erb
       app/views/user/oauths/error.html.erb
       app/views/user/access_tokens/index.html.erb

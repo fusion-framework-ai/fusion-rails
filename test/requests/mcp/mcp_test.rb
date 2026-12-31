@@ -36,6 +36,15 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal(-32602, refusal(:bad_request, "tools/call", name: "archive")["code"])
   end
 
+  test "the document that says where to sign in is open to a client with no token, from any site" do
+    [ "/.well-known/oauth-protected-resource/mcp", "/.well-known/oauth-authorization-server" ].each do |address|
+      get address, headers: { "Origin" => "https://inspector.example" }
+
+      assert_response :ok
+      assert_equal [ "http://www.example.com", "http://www.example.com/user/oauth/new" ], response.parsed_body.values_at("issuer", "authorization_endpoint")
+    end
+  end
+
   test "a _meta that is not an object holds no protocol version, so the request is refused" do
     [ [ "2026-07-28" ], 5, true ].each do |not_an_object|
       post mcp_path, params: { jsonrpc: "2.0", id: 1, method: "tools/list", params: { _meta: not_an_object } }.to_json, headers: token_headers(@member, "tools/list")

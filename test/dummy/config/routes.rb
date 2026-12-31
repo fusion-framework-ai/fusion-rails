@@ -9,8 +9,8 @@ Rails.application.routes.draw do
       resource :access_token, only: :create, module: :oauth
     end
   end
-  get ".well-known/oauth-authorization-server", to: "user/oauth/authorization_servers#show", format: false
-  get ".well-known/oauth-protected-resource(/*path)", to: "user/oauth/protected_resources#show", as: :oauth_protected_resource, format: false
+  get ".well-known/oauth-authorization-server", to: "auto/mcp#show", format: false
+  get ".well-known/oauth-protected-resource(/*path)", to: "auto/mcp#show", as: :oauth_protected_resource, format: false
 
   resources :recent_tags, only: %i[ index show ]
   resources :quick_tags, only: %i[ new create ]
