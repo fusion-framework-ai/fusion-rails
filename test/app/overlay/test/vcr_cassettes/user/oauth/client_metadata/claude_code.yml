@@ -1,0 +1,56 @@
+---
+http_interactions:
+- request:
+    method: get
+    uri: https://claude.ai/oauth/claude-code-client-metadata
+    body:
+      encoding: US-ASCII
+      string: ''
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      User-Agent:
+      - Ruby
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Thu, 31 Dec 2026 09:46:30 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Cache-Control:
+      - public, max-age=300
+      Server-Timing:
+      - x-originResponse;dur=
+      Server:
+      - cloudflare
+      Cf-Cache-Status:
+      - DYNAMIC
+      Service-Worker-Allowed:
+      - "/__no_sw__%2F/"
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains
+      X-Robots-Tag:
+      - none
+      Cross-Origin-Resource-Policy:
+      - same-origin
+      X-Content-Type-Options:
+      - nosniff
+      Cf-Ray:
+      - a7285b86dc722208-MAN
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: '{"client_id":"https://claude.ai/oauth/claude-code-client-metadata","client_name":"Claude
+        Code","client_uri":"https://claude.ai","redirect_uris":["http://localhost/callback","http://127.0.0.1/callback"],"grant_types":["authorization_code","refresh_token"],"response_types":["code"],"application_type":"native","token_endpoint_auth_method":"none"}'
+  recorded_at: Thu, 31 Dec 2026 09:46:30 GMT
+recorded_with: VCR 6.4.1

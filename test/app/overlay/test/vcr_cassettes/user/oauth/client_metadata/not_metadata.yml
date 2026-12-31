@@ -1,0 +1,148 @@
+---
+http_interactions:
+- request:
+    method: get
+    uri: https://claude.ai/robots.txt
+    body:
+      encoding: US-ASCII
+      string: ''
+    headers:
+      Accept:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      User-Agent:
+      - Ruby
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Thu, 31 Dec 2026 09:46:31 GMT
+      Content-Type:
+      - text/plain
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Cf-Cache-Status:
+      - HIT
+      Cache-Control:
+      - public, max-age=0, must-revalidate
+      X-Robots-Tag:
+      - none
+      Vary:
+      - accept-encoding
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains
+      Cross-Origin-Opener-Policy:
+      - same-origin-allow-popups
+      Cross-Origin-Resource-Policy:
+      - same-origin
+      Permissions-Policy:
+      - accelerometer=self, attribution-reporting=*, autoplay=self, bluetooth=self,
+        browsing-topics=*, camera=(self "https://*.claudemcpcontent.com"), clipboard-read=self,
+        clipboard-write=(self "https://*.claudemcpcontent.com"), compute-pressure=self,
+        display-capture=self, encrypted-media=(self "https://*.claudemcpcontent.com"),
+        fullscreen=(self "https://*.claudemcpcontent.com"), gamepad=self, geolocation=(self
+        "https://*.claudemcpcontent.com"), gyroscope=self, hid=self, identity-credentials-get=self,
+        idle-detection=self, local-fonts=self, magnetometer=self, microphone=(self
+        "https://*.claudemcpcontent.com"), midi=self, otp-credentials=self, picture-in-picture=self,
+        publickey-credentials-create=self, publickey-credentials-get=self, screen-wake-lock=self,
+        serial=self, storage-access=*, unload=(), usb=self, web-share=self, window-management=self,
+        xr-spatial-tracking=self
+      Referrer-Policy:
+      - strict-origin-when-cross-origin
+      X-Content-Type-Options:
+      - nosniff
+      X-Frame-Options:
+      - DENY
+      X-Xss-Protection:
+      - 1; mode=block
+      X-Ion-Version:
+      - d7e0c1fc-3c5d-4bf4-9143-59cea94cef32
+      Etag:
+      - W/"94a3a0139b333c825d4b8e45b5dbcf05"
+      Server:
+      - cloudflare
+      Cf-Ray:
+      - a7285b883eba6aad-MAN
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: |
+        User-Agent: ia_archiver
+        Allow: /$
+        Allow: /login
+        Disallow: /
+
+        User-Agent: GPTBot
+        User-Agent: OAI-SearchBot
+        User-Agent: ChatGPT-User
+        User-Agent: Google-Extended
+        Disallow: /
+
+        User-Agent: AdsBot-Google
+        User-Agent: AdsBot-Google-Mobile
+        Disallow: /*?artifact=
+        Disallow: /*?*&artifact=
+        Disallow: /*?frame=
+        Disallow: /*?*&frame=
+        Disallow: /artifact/
+        Disallow: /artifacts/
+        Disallow: /code/artifact/
+        Disallow: /code/frame/
+        Disallow: /docs/
+        Disallow: /motion/
+        Disallow: /public/artifacts/
+        Disallow: /share/
+        Disallow: /sheets/
+        Disallow: /slides/
+
+        User-Agent: adidxbot
+        Allow: /api/desktop/
+        Disallow: /api/*
+        Disallow: /lti/*
+        Disallow: /export-archive/
+        Disallow: /*?artifact=
+        Disallow: /*?*&artifact=
+        Disallow: /*?frame=
+        Disallow: /*?*&frame=
+        Disallow: /artifact/
+        Disallow: /artifacts/
+        Disallow: /code/artifact/
+        Disallow: /code/frame/
+        Disallow: /docs/
+        Disallow: /motion/
+        Disallow: /public/artifacts/
+        Disallow: /share/
+        Disallow: /sheets/
+        Disallow: /slides/
+
+        User-Agent: ClaudeBot
+        User-Agent: CCBot
+        Allow: /api/desktop/
+        Disallow: /api/*
+        Disallow: /lti/*
+        Disallow: /export-archive/
+        Disallow: /u/
+
+        User-Agent: Googlebot
+        User-Agent: Bingbot
+        Allow: /api/frame/public/profiles/~explore$
+        Allow: /api/desktop/
+        Disallow: /api/*
+        Disallow: /lti/*
+        Disallow: /export-archive/
+
+        User-Agent: *
+        Allow: /api/desktop/
+        Disallow: /api/*
+        Disallow: /lti/*
+        Disallow: /export-archive/
+
+        Sitemap: https://claude.ai/sitemap.xml
+  recorded_at: Thu, 31 Dec 2026 09:46:31 GMT
+recorded_with: VCR 6.4.1
