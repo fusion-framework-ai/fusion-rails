@@ -36,7 +36,7 @@ end
 # is Rails' own switch for db: tasks, so it cannot be the harness's.) The app lives in
 # tmp/, as Rails' does: test/tmp is the generator tests' destination and they clear it.
 namespace :test do
-  desc "Generate an app from lib/templates/fusion.rb into tmp/ and run its tests"
+  desc "Generate an app from lib/templates/fusion.rb into tmp/, run its tests and scan it with Brakeman"
   task :app do
     root = __dir__
     app = File.join(root, "tmp/fusion_app")
@@ -69,6 +69,7 @@ namespace :test do
     run.("bin/rails", "db:prepare", "db:fixtures:load", chdir: app) if database == "postgresql"
     run.("bin/rails", "test", chdir: app)
     run.("bin/rails", "test:system", chdir: app)
+    run.("bin/brakeman", "--no-pager", chdir: app)
   end
 
   # fusion-agent's own suite, on its own Gemfile in its own directory: the gem's
