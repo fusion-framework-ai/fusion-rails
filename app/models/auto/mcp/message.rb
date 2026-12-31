@@ -19,6 +19,7 @@ module Auto
       private
         def requested_method = @json_rpc_message["method"]
         def params = @json_rpc_message["params"] || {}
+        def meta = params["_meta"].is_a?(Hash) ? params["_meta"] : {}
         def header(name) = @client_request.headers[name]
 
         def invalid_request
@@ -32,7 +33,7 @@ module Auto
             header_mismatch "This server needs the MCP-Protocol-Version header.", supported: [ PROTOCOL_VERSION ]
           elsif version_in_header != PROTOCOL_VERSION
             { error: { code: -32022, message: "Unsupported protocol version", data: { supported: [ PROTOCOL_VERSION ], requested: version_in_header } } }
-          elsif params.dig("_meta", PROTOCOL_VERSION_META_KEY) != version_in_header
+          elsif meta[PROTOCOL_VERSION_META_KEY] != version_in_header
             header_mismatch "The MCP-Protocol-Version header does not match the protocol version in _meta."
           elsif header("Mcp-Method") != requested_method
             header_mismatch "The Mcp-Method header does not match the method in the body."
@@ -54,11 +55,14 @@ module Auto
 
         def action_result
           action = Action.offered.find { |offered_action| offered_action.name.to_s == params["name"] }
+          arguments = params["arguments"] || {}
 
-          if action
-            complete_result(**action.call(params["arguments"] || {}, @client_request))
-          else
+          if action.nil?
             { error: { code: -32602, message: "Unknown tool: #{params["name"]}" } }
+          elsif arguments.is_a?(Hash)
+            complete_result(**action.call(arguments, @client_request))
+          else
+            { error: { code: -32602, message: "The arguments of #{action.name} must be an object." } }
           end
         end
 

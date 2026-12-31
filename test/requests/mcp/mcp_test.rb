@@ -36,6 +36,15 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal(-32602, refusal(:bad_request, "tools/call", name: "archive")["code"])
   end
 
+  test "a _meta that is not an object holds no protocol version, so the request is refused" do
+    [ [ "2026-07-28" ], 5, true ].each do |not_an_object|
+      post mcp_path, params: { jsonrpc: "2.0", id: 1, method: "tools/list", params: { _meta: not_an_object } }.to_json, headers: token_headers(@member, "tools/list")
+
+      assert_response :bad_request
+      assert_equal(-32020, response.parsed_body.dig("error", "code"))
+    end
+  end
+
   test "a request from a page on another site is refused" do
     post mcp_path, params: body("tools/list"), headers: token_headers(@member, "tools/list").merge("Origin" => "https://evil.example")
 
@@ -61,6 +70,18 @@ class McpTest < ActionDispatch::IntegrationTest
       post mcp_path, params: not_a_request.to_json, headers: token_headers(@member, "tools/list")
       assert_response :bad_request
       assert_equal(-32600, response.parsed_body.dig("error", "code"), not_a_request.inspect)
+    end
+  end
+
+  test "a call whose arguments are not an object, or whose page is not a number, is answered and raises nothing" do
+    [ [ 1 ], 5, "organizations" ].each do |not_an_object|
+      error = refusal(:bad_request, "tools/call", name: "index", arguments: not_an_object)
+      assert_equal [ -32602, "The arguments of index must be an object." ], error.values_at("code", "message")
+    end
+
+    21.times { |number| Organization.create!(name: "Label #{number}") }
+    [ { number: 1 }, [ 1 ], "first" ].each do |not_a_number|
+      assert_equal 20, call("index", resource: "organizations", page: not_a_number)["records"].size
     end
   end
 

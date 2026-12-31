@@ -49,7 +49,7 @@ module Auto
         end
 
         def response_json = JSON.parse(response.body)
-        def next_page = (@arguments.fetch("page", 1).to_i + 1 if response.headers["link"])
+        def next_page = ((Integer(@arguments["page"], exception: false) || 1) + 1 if response.headers["link"])
 
         def content(payload, is_error: false) = { content: [ { type: "text", text: payload.to_json } ], isError: is_error }
         def error(message) = content({ error: message }, is_error: true)
