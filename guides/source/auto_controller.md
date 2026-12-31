@@ -858,17 +858,13 @@ Fusion reads the token only on a JSON request. When a JSON request carries a tok
 
 ### Signing a Client In with OAuth
 
-A client that supports OAuth needs no token from the user. That is so for a client of the JSON API and for an [MCP client](#connecting-a-client), such as Claude. The client opens the application in the user's browser, and the user signs in if they are not signed in. A page then names the client and the account, and shows the address the browser returns to. When the user clicks **Authorize**, the application issues an access token to the client.
+A client gets an access token in one of two ways. The user issues one on the Access tokens page and gives it to the client, as in [Signing In with an Access Token](#signing-in-with-an-access-token). Or, when the client supports OAuth, the user clicks **Authorize** in the browser and the client receives the token itself.
 
-The token is one of the user's access tokens, named for the client. It is a Read and write token, and it does not expire, so the application issues no refresh token. It appears on the Access tokens page, and the user revokes it there to disconnect the client.
+A token from OAuth is a Read and write token, named for the client, and it does not expire. To disconnect the client, the user revokes the token on the Access tokens page.
 
-The sign-in follows OAuth 2.1 with PKCE, as the [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) requires:
+An [MCP client](#connecting-a-client), such as Claude, needs only the address of `/mcp`.
 
-* A client names itself by the URL of its client ID metadata document. Nobody registers a client.
-* The browser returns only to an address that the client's document lists. A client on the user's own machine, such as Claude Code, receives its sign-in at `localhost`.
-* The code that the browser carries back works once, for five minutes, and only for the client that began the sign-in.
-
-A client must name itself by a [client ID metadata document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/). The application registers no client and issues no client secret, so a client that expects a `client_id` and a `client_secret` from the application cannot sign in. The document is JSON that the client's author serves at an HTTPS URL with a path, and that URL is the client's `client_id`:
+A client of your own identifies itself with a [client ID metadata document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/), a JSON file served at an HTTPS URL. That URL is its `client_id`, and there is no client secret:
 
 ```json
 {
@@ -878,14 +874,17 @@ A client must name itself by a [client ID metadata document](https://datatracker
 }
 ```
 
-The application fetches the document when the user opens the authorization page, and again when the user clicks **Authorize**. It refuses the client, on a page that says so, when:
+The client then signs the user in with [OAuth 2.1 and PKCE](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization):
 
-* the document cannot be fetched, or its host has a private address;
-* the document's `client_id` is not the URL it was fetched from;
-* the document has no `client_name` or no `redirect_uris`;
-* the address the client asks the browser to return to is not in `redirect_uris`. An HTTPS address must match one exactly. An address at `localhost` matches whatever its port.
+1. Send the user's browser to `/user/oauth/new`, with the code challenge method `S256`.
+2. Exchange the code for the token at `/user/oauth/access_token`. The code works once, within five minutes.
 
-A client sends the browser to `/user/oauth/new`, and exchanges the code for the token at `/user/oauth/access_token`. Give a client of the JSON API these two addresses. An MCP client finds them itself: a request to `/mcp` with no token gets a 401 response whose `WWW-Authenticate` header names a document under `/.well-known/`, and that document gives both.
+If the user sees "This application cannot be authorized", check the document:
+
+* It is served over HTTPS at a public address, at a URL with a path.
+* Its `client_id` is the URL it is served at.
+* It has a `client_name` and `redirect_uris`.
+* Its `redirect_uris` list the address the browser returns to. An HTTPS address must match exactly. A `localhost` address may differ in its port.
 
 ### The Default Response for a Record
 
