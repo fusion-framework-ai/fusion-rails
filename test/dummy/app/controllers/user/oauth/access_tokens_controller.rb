@@ -2,7 +2,9 @@ class User::Oauth::AccessTokensController < ActionController::API
   before_action { render json: { error: "unsupported_grant_type" }, status: :bad_request unless params[:grant_type] == "authorization_code" }
 
   def create
-    if access_token = User::AccessToken.from_oauth(**oauth_params)
+    access_token = User::AccessToken.from_oauth(**oauth_params)
+
+    if access_token.present?
       response.headers["Cache-Control"] = "no-store"
       render json: { access_token: access_token.token, token_type: "Bearer" }
     else
