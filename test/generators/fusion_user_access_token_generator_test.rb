@@ -45,6 +45,7 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
     assert_file 'app/controllers/user/oauth/access_tokens_controller.rb', /User::AccessToken\.from_oauth/
     assert_file 'app/views/user/oauths/new.html.erb', /Authorize <%= @oauth\.client_name %>/
     assert_file 'app/views/user/oauths/error.html.erb'
+    assert_file 'config/brakeman.ignore', /User::Oauth checks the address/
     assert_file 'test/controllers/user/oauths_controller_test.rb'
     assert_migration 'db/migrate/create_user_oauths.rb', /add_index :user_oauths, :code, unique: true/
     assert_file 'app/models/user.rb', /has_many :oauths, class_name: "User::Oauth", dependent: :destroy/

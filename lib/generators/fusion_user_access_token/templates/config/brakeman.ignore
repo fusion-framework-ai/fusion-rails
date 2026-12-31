@@ -1,0 +1,8 @@
+{
+  "ignored_warnings": [
+    {
+      "fingerprint": "bd05f3a27820edea830068fdd608468ad1790c4ba48c326327ae42191951c0c8",
+      "note": "OAuth sends the user back to the client. User::Oauth checks the address against the client's metadata document first."
+    }
+  ]
+}
