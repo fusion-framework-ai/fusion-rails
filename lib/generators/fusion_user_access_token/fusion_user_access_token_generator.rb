@@ -108,14 +108,6 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
       before: /^end\s*\z/
   end
 
-  def patch_authentication_for_oauth_clients
-    concern = "app/controllers/concerns/authentication.rb"
-    return if File.read(File.join(destination_root, concern)).include?("resource_metadata")
-
-    inject_into_file concern, File.read(File.join(self.class.source_root, "controllers/concerns/authentication_oauth_methods.rb")),
-      before: /^end\s*\z/
-  end
-
   def copy_api_controller
     copy_file "controllers/api_controller.rb", "app/controllers/api_controller.rb"
   end
@@ -149,7 +141,6 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
     end
   end
 
-  # The two documents are at the root, where an OAuth client looks for them.
   def inject_oauth_routes
     routes = File.read(File.join(destination_root, "config/routes.rb"))
     return if routes.include?("resource :oauth")
@@ -160,8 +151,6 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
       resource :access_token, only: :create, module: :oauth
     end
   end
-  get ".well-known/oauth-authorization-server", to: "auto/mcp#show", format: false
-  get ".well-known/oauth-protected-resource(/*path)", to: "auto/mcp#show", as: :oauth_protected_resource, format: false
     RUBY
 
     inject_into_file "config/routes.rb", block, after: /  namespace :user do\n    resources :access_tokens.*\n  end\n/

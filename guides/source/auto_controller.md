@@ -885,7 +885,7 @@ The application fetches the document when the user opens the authorization page,
 * the document has no `client_name` or no `redirect_uris`;
 * the address the client asks the browser to return to is not in `redirect_uris`. An HTTPS address must match one exactly. An address at `localhost` matches whatever its port.
 
-A client finds where to sign a user in from the application itself. A JSON request with no token gets a 401 response whose `WWW-Authenticate` header names a document under `/.well-known/oauth-protected-resource`. That document names the application as the authorization server, and `/.well-known/oauth-authorization-server` gives the two addresses: `/user/oauth/new`, where the client sends the browser, and `/user/oauth/access_token`, where it exchanges the code for the token.
+A client sends the browser to `/user/oauth/new`, and exchanges the code for the token at `/user/oauth/access_token`. Give a client of the JSON API these two addresses. An MCP client finds them itself: a request to `/mcp` with no token gets a 401 response whose `WWW-Authenticate` header names a document under `/.well-known/`, and that document gives both.
 
 ### The Default Response for a Record
 

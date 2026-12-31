@@ -50,7 +50,6 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
     assert_file 'app/models/user.rb', /has_many :oauths, class_name: "User::Oauth", dependent: :destroy/
     assert_file 'config/routes.rb' do |routes|
       assert_operator routes.index('resource :oauth'), :<, routes.index('AutoController.draw_routes')
-      assert_includes routes, 'get ".well-known/oauth-protected-resource(/*path)", to: "auto/mcp#show", as: :oauth_protected_resource, format: false'
     end
   end
 
@@ -117,17 +116,6 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
     assert_file 'app/models/user.rb' do |user|
       assert_no_match(/access_tokens/, user)
     end
-  end
-
-  test 'an app whose concern an earlier run patched gains the header that an OAuth client reads' do
-    run_generator
-    concern = File.join(destination_root, 'app/controllers/concerns/authentication.rb')
-    File.write(concern, File.read(concern).sub(/\n    # An OAuth client learns.*?^    end\n/m, ''))
-    assert_no_match(/resource_metadata/, File.read(concern))
-
-    run_generator
-
-    assert_equal File.read(File.expand_path('../dummy/app/controllers/concerns/authentication.rb', __dir__)), File.read(concern)
   end
 
   test 'an app without the authentication files is told what to run first' do

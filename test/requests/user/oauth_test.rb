@@ -70,11 +70,10 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     assert_equal %w[ index show create update destroy ], response.parsed_body.dig("result", "tools").pluck("name")
   end
 
-  test "a client of the JSON API signs a user in the same way, and its token reads and writes" do
+  test "a client of the JSON API is not told where to sign in, and a token it gets by OAuth reads and writes" do
     get api_clients_path, as: :json
     assert_response :unauthorized
-    get response.headers["WWW-Authenticate"][/resource_metadata="([^"]+)"/, 1]
-    assert_equal [ "https://www.example.com/api_clients", [ "https://www.example.com" ] ], response.parsed_body.values_at("resource", "authorization_servers")
+    assert_no_match(/resource_metadata/, response.headers["WWW-Authenticate"])
 
     sign_in
     code = authorize

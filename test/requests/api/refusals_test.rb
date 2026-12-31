@@ -11,7 +11,7 @@ class ApiRefusalsTest < ActionDispatch::IntegrationTest
   test "no token is 401" do
     get people_path, as: :json
     assert_response :unauthorized
-    assert_match(/\ABearer resource_metadata=/, response.headers["WWW-Authenticate"])
+    assert_match(/Token/, response.headers["WWW-Authenticate"])
   end
 
   test "an unknown token is 401" do

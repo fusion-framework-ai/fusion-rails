@@ -42,6 +42,8 @@ class AutoController
           if AutoController.descendants.any? { |controller| controller.mcp_actions.any? }
             post "/mcp", to: "auto/mcp#create", as: :mcp, format: false, defaults: { format: :json }
             get "/mcp", to: "auto/mcp#index", format: false, defaults: { format: :json }
+            get "/.well-known/oauth-protected-resource/mcp", to: "auto/mcp#show", as: :oauth_protected_resource, format: false
+            get "/.well-known/oauth-authorization-server", to: "auto/mcp#show", format: false
           end
           get "/design_system", to: "auto/design_system#index", as: :design_system if Rails.env.development?
 

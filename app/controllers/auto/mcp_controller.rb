@@ -30,9 +30,15 @@ module Auto
         head :forbidden if request.origin.present? && request.origin != request.base_url
       end
 
+      # A client learns from this header where to read how to sign a user in.
+      def request_http_token_authentication(*)
+        super
+        response.headers["WWW-Authenticate"] = %(Bearer resource_metadata="#{oauth_protected_resource_url}")
+      end
+
       def protected_resource_metadata
         {
-          resource: [ request.base_url, params[:path] ].compact.join("/"),
+          resource: mcp_url,
           authorization_servers: [ request.base_url ],
           bearer_methods_supported: %w[ header ]
         }
