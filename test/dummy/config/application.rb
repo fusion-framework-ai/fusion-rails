@@ -29,7 +29,7 @@ module Dummy
     config.action_dispatch.show_exceptions = :rescuable
     config.action_controller.allow_forgery_protection = false
     config.action_controller.default_url_options = { host: "www.example.com" }
-    # As production has it, so that a request the application sends itself must carry its host.
+    # As development has it, so that a request the application sends itself must carry its host.
     config.hosts << "www.example.com"
     # The default file store is resolved before config.root is set, so it would
     # land in whatever directory rake runs from.

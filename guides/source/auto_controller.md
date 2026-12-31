@@ -858,15 +858,34 @@ Fusion reads the token only on a JSON request. When a JSON request carries a tok
 
 ### Signing a Client In with OAuth
 
-A client that supports OAuth, such as Claude, needs no token from the user. The client opens the application in the user's browser, and the user signs in if they are not signed in. A page then names the client and the account, and shows the address the browser returns to. When the user clicks **Authorize**, the application issues an access token to the client.
+A client that supports OAuth needs no token from the user. That is so for a client of the JSON API and for an [MCP client](#connecting-a-client), such as Claude. The client opens the application in the user's browser, and the user signs in if they are not signed in. A page then names the client and the account, and shows the address the browser returns to. When the user clicks **Authorize**, the application issues an access token to the client.
 
-The token is one of the user's access tokens, named for the client. It appears on the Access tokens page, it does not expire, and the user revokes it there to disconnect the client.
+The token is one of the user's access tokens, named for the client. It is a Read and write token, and it does not expire, so the application issues no refresh token. It appears on the Access tokens page, and the user revokes it there to disconnect the client.
 
-The sign-in follows OAuth 2.1 with PKCE, as the [MCP authorization specification](https://modelcontextprotocol.io/specification/2025-11-25/basic/authorization) requires:
+The sign-in follows OAuth 2.1 with PKCE, as the [MCP authorization specification](https://modelcontextprotocol.io/specification/2026-07-28/basic/authorization) requires:
 
 * A client names itself by the URL of its client ID metadata document. Nobody registers a client.
 * The browser returns only to an address that the client's document lists. A client on the user's own machine, such as Claude Code, receives its sign-in at `localhost`.
 * The code that the browser carries back works once, for five minutes, and only for the client that began the sign-in.
+
+A client must name itself by a [client ID metadata document](https://datatracker.ietf.org/doc/draft-ietf-oauth-client-id-metadata-document/). The application registers no client and issues no client secret, so a client that expects a `client_id` and a `client_secret` from the application cannot sign in. The document is JSON that the client's author serves at an HTTPS URL with a path, and that URL is the client's `client_id`:
+
+```json
+{
+  "client_id": "https://reports.example.com/oauth/client-metadata.json",
+  "client_name": "Monthly Reports",
+  "redirect_uris": [ "https://reports.example.com/oauth/callback" ]
+}
+```
+
+The application fetches the document when the user opens the authorization page, and again when the user clicks **Authorize**. It refuses the client, on a page that says so, when:
+
+* the document cannot be fetched, or its host has a private address;
+* the document's `client_id` is not the URL it was fetched from;
+* the document has no `client_name` or no `redirect_uris`;
+* the address the client asks the browser to return to is not in `redirect_uris`. An HTTPS address must match one exactly. An address at `localhost` matches whatever its port.
+
+A client finds where to sign a user in from the application itself. A JSON request with no token gets a 401 response whose `WWW-Authenticate` header names a document under `/.well-known/oauth-protected-resource`. That document names the application as the authorization server, and `/.well-known/oauth-authorization-server` gives the two addresses: `/user/oauth/new`, where the client sends the browser, and `/user/oauth/access_token`, where it exchanges the code for the token.
 
 ### The Default Response for a Record
 

@@ -6,7 +6,7 @@ class User::OauthsControllerTest < ActionDispatch::IntegrationTest
   VERIFIER = "a-code-verifier-of-at-least-forty-three-characters"
 
   setup do
-    # No test fetches a client's metadata.
+    # A test does not reach the network, so none fetches a client's metadata.
     User::Oauth::ClientMetadata.define_singleton_method(:get_json) do |client_id|
       client_id == CLAUDE ? { "client_id" => CLAUDE, "client_name" => "Claude", "redirect_uris" => [ CALLBACK ] } : raise(User::Oauth::ClientMetadata::NotFound)
     end

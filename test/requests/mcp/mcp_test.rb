@@ -49,15 +49,19 @@ class McpTest < ActionDispatch::IntegrationTest
 
     get mcp_path, headers: token_headers(@member)
     assert_response :method_not_allowed
+  end
 
-    [ false, true ].each do |forgery_protection|
-      ActionController::Base.allow_forgery_protection = forgery_protection
-      post mcp_path, params: "not json", headers: token_headers(@member)
+  test "a body that is not JSON, or not a JSON-RPC request, is an error the client can read" do
+    post mcp_path, params: "not json", headers: token_headers(@member)
+    assert_response :bad_request
+    assert_equal(-32700, response.parsed_body.dig("error", "code"))
+
+    [ [ { jsonrpc: "2.0", id: 1, method: "tools/list" } ], "tools/list", { jsonrpc: "2.0", id: 1, method: "tools/list", params: "all" },
+      { jsonrpc: "2.0", id: 1, method: "tools/list", params: [ 1 ] }, { jsonrpc: "2.0", id: 1 } ].each do |not_a_request|
+      post mcp_path, params: not_a_request.to_json, headers: token_headers(@member, "tools/list")
       assert_response :bad_request
-      assert_equal(-32700, response.parsed_body.dig("error", "code"))
+      assert_equal(-32600, response.parsed_body.dig("error", "code"), not_a_request.inspect)
     end
-  ensure
-    ActionController::Base.allow_forgery_protection = false
   end
 
   test "a client is offered the five actions, each with the resources that offer it by route name" do

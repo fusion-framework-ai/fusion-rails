@@ -26,12 +26,13 @@ class User::OauthsController < ApplicationController
   private
     def set_oauth
       @oauth = Current.user.oauths.new(params.permit(:client_id, :redirect_uri, :code_challenge, :code_challenge_method, :response_type))
-      return if @oauth.valid?
 
-      if @oauth.redirect_uri_verified?
-        redirect_to_client error: "invalid_request"
-      else
-        render :error, status: :bad_request
+      unless @oauth.valid?
+        if @oauth.redirect_uri_verified?
+          redirect_to_client error: "invalid_request"
+        else
+          render :error, status: :bad_request
+        end
       end
     end
 

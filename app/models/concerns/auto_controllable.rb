@@ -137,35 +137,35 @@ module AutoControllable
     MCP_SHORTHANDS = { read_only: %i[ index show ], write_only: %i[ create update ], read_write: %i[ index show create update destroy ] }.freeze
 
     def auto_mcp_actions(mcp, only)
-      return [] if mcp.nil? || mcp == false
+      if mcp
+        offerable = AutoController::Api::ACTIONS.map(&:to_sym)
+        routed = only ? only.map(&:to_sym) & offerable : offerable
+        named = mcp.is_a?(Hash) ? Array(mcp[:only]).map(&:to_sym) : MCP_SHORTHANDS.fetch(mcp, []) & routed
 
-      offerable = AutoController::Api::ACTIONS.map(&:to_sym)
-      routed = only ? only.map(&:to_sym) & offerable : offerable
-      actions =
-        case mcp
-        when *MCP_SHORTHANDS.keys then MCP_SHORTHANDS.fetch(mcp) & routed
-        when Hash then auto_mcp_actions_named(mcp, offerable, routed)
-        else raise ArgumentError, "#{name}: mcp: takes :read_only, :read_write, :write_only or { only: [ ... ] }, not #{mcp.inspect}"
+        refusal = auto_mcp_refusal(mcp, named, offerable, routed)
+
+        if refusal
+          raise ArgumentError, "#{name}: mcp: #{refusal}"
+        else
+          named
         end
-
-      raise ArgumentError, "#{name}: mcp: #{mcp.inspect} offers no action, because only: leaves the controller none of them" if actions.empty?
-      actions
+      else
+        []
+      end
     end
 
-    def auto_mcp_actions_named(mcp, offerable, routed)
-      unless mcp.keys == [ :only ]
-        raise ArgumentError, "#{name}: mcp: takes :read_only, :read_write, :write_only or { only: [ ... ] }, not #{mcp.inspect}"
+    def auto_mcp_refusal(mcp, named, offerable, routed)
+      if !mcp.in?(MCP_SHORTHANDS.keys) && !(mcp.is_a?(Hash) && mcp.keys == [ :only ])
+        "takes :read_only, :read_write, :write_only or { only: [ ... ] }, not #{mcp.inspect}"
+      elsif (named - offerable).any?
+        "offers #{offerable.to_sentence}, not #{(named - offerable).to_sentence}"
+      elsif (named - routed).any?
+        "offers #{(named - routed).to_sentence}, which the controller's only: leaves out"
+      elsif named.empty?
+        "#{mcp.inspect} offers no action, because only: leaves the controller none of them"
+      elsif !Object.const_defined?(:ApiController)
+        "needs app/controllers/api_controller.rb, which bin/rails generate fusion_user_access_token writes"
       end
-
-      named = Array(mcp[:only]).map(&:to_sym)
-      unless (pages = named - offerable).empty?
-        raise ArgumentError, "#{name}: mcp: offers #{offerable.to_sentence}, not #{pages.to_sentence}"
-      end
-      unless (missing = named - routed).empty?
-        raise ArgumentError, "#{name}: mcp: offers #{missing.to_sentence}, which the controller's only: leaves out"
-      end
-
-      named
     end
   end
 end

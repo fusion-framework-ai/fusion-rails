@@ -11,7 +11,7 @@ class UserOauthTest < ActionDispatch::IntegrationTest
   setup do
     https!
     @user = sign_up
-    # No test fetches a client's metadata.
+    # A test does not reach the network, so none fetches a client's metadata.
     metadata = { CLAUDE => { "client_id" => CLAUDE, "client_name" => "Claude", "redirect_uris" => [ CALLBACK, "http://localhost/callback", "http://claude.example/callback" ] },
       NAMELESS => { "client_id" => NAMELESS, "redirect_uris" => [ CALLBACK ] } }
     User::Oauth::ClientMetadata.define_singleton_method(:get_json) { |client_id| metadata.fetch(client_id) { raise User::Oauth::ClientMetadata::NotFound } }
@@ -68,6 +68,25 @@ class UserOauthTest < ActionDispatch::IntegrationTest
     post mcp_path, params: { jsonrpc: "2.0", id: 1, method: "tools/list", params: { _meta: { "io.modelcontextprotocol/protocolVersion" => "2026-07-28" } } }.to_json,
       headers: { "Content-Type" => "application/json", "Authorization" => "Bearer #{token["access_token"]}", "MCP-Protocol-Version" => "2026-07-28", "Mcp-Method" => "tools/list" }
     assert_equal %w[ index show create update destroy ], response.parsed_body.dig("result", "tools").pluck("name")
+  end
+
+  test "a client of the JSON API signs a user in the same way, and its token reads and writes" do
+    get api_clients_path, as: :json
+    assert_response :unauthorized
+    get response.headers["WWW-Authenticate"][/resource_metadata="([^"]+)"/, 1]
+    assert_equal [ "https://www.example.com/api_clients", [ "https://www.example.com" ] ], response.parsed_body.values_at("resource", "authorization_servers")
+
+    sign_in
+    code = authorize
+    reset!
+    https!
+    post user_oauth_access_token_path, params: token_request_for(code)
+    token = { "Authorization" => "Bearer #{response.parsed_body["access_token"]}" }
+
+    post api_clients_path, params: { name: "Reports" }, headers: token, as: :json
+    assert_response :created
+    get api_clients_path, headers: token, as: :json
+    assert_equal [ "Reports" ], response.parsed_body.pluck("name")
   end
 
   test "a code works once, only with the client's proof, only for that client and return address, and only for five minutes" do

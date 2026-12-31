@@ -3,20 +3,22 @@ module Auto
     class Resource
       attr_reader :name, :controller, :parent_key
 
-      def self.all
-        routes_to_offered_actions = Rails.application.routes.named_routes.map { |_name, route| route }.select do |route|
-          route.defaults[:action].to_s.to_sym.in?(controller_of(route).try(:mcp_actions) || [])
+      class << self
+        def all
+          routes_to_offered_actions = Rails.application.routes.named_routes.map { |_name, route| route }.select do |route|
+            route.defaults[:action].to_s.to_sym.in?(controller_of(route).try(:mcp_actions) || [])
+          end
+
+          routes_to_offered_actions.group_by { |route| [ controller_of(route), parent_key_of(route) ] }.map do |(controller, parent_key), routes|
+            collection_route_or_member_route = routes.min_by { |route| route.required_parts.size }
+            new(collection_route_or_member_route.name, controller, parent_key)
+          end
         end
 
-        routes_to_offered_actions.group_by { |route| [ controller_of(route), parent_key_of(route) ] }.map do |(controller, parent_key), routes|
-          collection_route_or_member_route = routes.min_by { |route| route.required_parts.size }
-          new(collection_route_or_member_route.name, controller, parent_key)
-        end
+        private
+          def controller_of(route) = "#{route.defaults[:controller]}_controller".camelize.safe_constantize
+          def parent_key_of(route) = (route.required_parts - [ :id ]).first
       end
-
-      def self.controller_of(route) = "#{route.defaults[:controller]}_controller".camelize.safe_constantize
-      def self.parent_key_of(route) = (route.required_parts - [ :id ]).first
-      private_class_method :controller_of, :parent_key_of
 
       def initialize(name, controller, parent_key)
         @name, @controller, @parent_key = name, controller, parent_key

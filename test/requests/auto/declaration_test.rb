@@ -98,6 +98,15 @@ class AutoDeclarationTest < ActiveSupport::TestCase
     assert_equal "Note: mcp: :write_only offers no action, because only: leaves the controller none of them", error.message
   end
 
+  test "mcp: is refused in an application that has no ApiController, naming the generator that writes it" do
+    Object.define_singleton_method(:const_defined?) { |name, *inherit| name != :ApiController && super(name, *inherit) }
+
+    error = assert_raises(ArgumentError) { Note.has_auto_controller controller_name: "LedgerBooksController", sidebar: false, mcp: :read_only }
+    assert_equal "Note: mcp: needs app/controllers/api_controller.rb, which bin/rails generate fusion_user_access_token writes", error.message
+  ensure
+    Object.singleton_class.remove_method(:const_defined?)
+  end
+
   test "typeahead_belongs_to: must name a belongs_to" do
     error = assert_raises(ArgumentError) { Ledger.has_auto_controller sidebar: false, typeahead_belongs_to: [ :owner ] }
     assert_match(/typeahead_belongs_to: names :owner, and AutoDeclarationTest::Ledger has no belongs_to of that name/, error.message)

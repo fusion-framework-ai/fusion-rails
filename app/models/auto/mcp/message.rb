@@ -3,7 +3,7 @@ module Auto
     class Message
       PROTOCOL_VERSION = "2026-07-28".freeze
       PROTOCOL_VERSION_META_KEY = "io.modelcontextprotocol/protocolVersion".freeze
-      HTTP_STATUS_OF_ERROR_CODE = { -32020 => :bad_request, -32022 => :bad_request, -32602 => :bad_request, -32601 => :not_found }.freeze
+      HTTP_STATUSES = { -32600 => :bad_request, -32020 => :bad_request, -32022 => :bad_request, -32602 => :bad_request, -32601 => :not_found }.freeze
       CACHEABLE_FOR_ANY_USER = { ttlMs: 5.minutes.in_milliseconds, cacheScope: "public" }.freeze
 
       def self.from_request(request) = new(request.request_parameters, request)
@@ -12,14 +12,18 @@ module Auto
         @json_rpc_message, @client_request = json_rpc_message, client_request
       end
 
-      def notification? = !@json_rpc_message.key?("id")
-      def response = @response ||= { jsonrpc: "2.0", id: @json_rpc_message["id"] }.merge(header_error || result_or_error)
-      def http_status = response.key?(:error) ? HTTP_STATUS_OF_ERROR_CODE.fetch(response.dig(:error, :code)) : :ok
+      def notification? = requested_method.present? && !@json_rpc_message.key?("id")
+      def response = @response ||= { jsonrpc: "2.0", id: @json_rpc_message["id"] }.merge(invalid_request || header_error || result_or_error)
+      def http_status = response.key?(:error) ? HTTP_STATUSES.fetch(response.dig(:error, :code)) : :ok
 
       private
         def requested_method = @json_rpc_message["method"]
         def params = @json_rpc_message["params"] || {}
         def header(name) = @client_request.headers[name]
+
+        def invalid_request
+          { error: { code: -32600, message: "Invalid Request" } } unless requested_method.is_a?(String) && params.is_a?(Hash)
+        end
 
         def header_error
           version_in_header = header("MCP-Protocol-Version")
@@ -50,9 +54,12 @@ module Auto
 
         def action_result
           action = Action.offered.find { |offered_action| offered_action.name.to_s == params["name"] }
-          return { error: { code: -32602, message: "Unknown tool: #{params["name"]}" } } unless action
 
-          complete_result(**action.call(params["arguments"] || {}, @client_request))
+          if action
+            complete_result(**action.call(params["arguments"] || {}, @client_request))
+          else
+            { error: { code: -32602, message: "Unknown tool: #{params["name"]}" } }
+          end
         end
 
         def complete_result(**result) = { result: { resultType: "complete", **result } }
