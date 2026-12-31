@@ -76,6 +76,15 @@ class McpTest < ActionDispatch::IntegrationTest
     assert_equal({ "readOnlyHint" => false, "destructiveHint" => true }, tools["destroy"]["annotations"])
   end
 
+  test "a browser session signs nobody in, because an API controller takes an access token only" do
+    post session_path, params: { email_address: @member.email_address, password: "a-long-enough-password" }
+    assert cookies[:session_id].present?
+
+    post mcp_path, params: body("tools/list"), headers: token_headers(@member, "tools/list").except("Authorization")
+
+    assert_response :unauthorized
+  end
+
   test "a token that may only read is refused, as it is for any POST" do
     post mcp_path, params: body("tools/list"), headers: token_headers(@member, "tools/list", permission: :read)
 

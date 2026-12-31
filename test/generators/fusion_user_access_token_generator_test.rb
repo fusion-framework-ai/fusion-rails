@@ -37,6 +37,7 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
   test 'copies the OAuth record, its authorization page, its test and a migration' do
     run_generator
 
+    assert_file 'app/controllers/api_controller.rb', /class ApiController < ActionController::API/
     assert_file 'app/models/user/oauth.rb', /has_secure_token :code/
     assert_file 'app/models/user/oauth/client_metadata.rb', /def lists_redirect_uri\?/
     assert_file 'app/models/user/oauth/client_metadata/fetchable.rb', /def fetch_by_id!/
@@ -74,6 +75,7 @@ class FusionUserAccessTokenGeneratorTest < Rails::Generators::TestCase
       app/controllers/concerns/authentication.rb
       app/models/current.rb
       app/models/user/access_token.rb
+      app/controllers/api_controller.rb
       app/models/user/oauth.rb
       app/models/user/oauth/client_metadata.rb
       app/models/user/oauth/client_metadata/fetchable.rb

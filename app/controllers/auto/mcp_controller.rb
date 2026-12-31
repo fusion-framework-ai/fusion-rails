@@ -1,6 +1,5 @@
 module Auto
-  class McpController < ApplicationController
-    skip_after_action :verify_fusion_authorization, raise: false
+  class McpController < ApiController
     before_action :forbid_dns_rebinding
 
     rescue_from ActionDispatch::Http::Parameters::ParseError do

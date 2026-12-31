@@ -1,8 +1,4 @@
-class User::Oauth::AccessTokensController < ApplicationController
-  skip_after_action :verify_fusion_authorization, raise: false
-  allow_unauthenticated_access
-  # The client has no session to forge.
-  skip_forgery_protection
+class User::Oauth::AccessTokensController < ActionController::API
   before_action { render json: { error: "unsupported_grant_type" }, status: :bad_request unless params[:grant_type] == "authorization_code" }
 
   def create

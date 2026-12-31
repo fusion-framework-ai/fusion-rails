@@ -116,6 +116,10 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
       before: /^end\s*\z/
   end
 
+  def copy_api_controller
+    copy_file "controllers/api_controller.rb", "app/controllers/api_controller.rb"
+  end
+
   def copy_access_tokens_controller
     copy_file "controllers/user/access_tokens_controller.rb", "app/controllers/user/access_tokens_controller.rb"
     copy_file "controllers/user/oauths_controller.rb", "app/controllers/user/oauths_controller.rb"

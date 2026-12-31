@@ -1,7 +1,4 @@
-class User::Oauth::ProtectedResourcesController < ApplicationController
-  skip_after_action :verify_fusion_authorization, raise: false
-  allow_unauthenticated_access
-
+class User::Oauth::ProtectedResourcesController < ActionController::API
   def show
     render json: {
       resource: [ request.base_url, params[:path] ].compact.join("/"),

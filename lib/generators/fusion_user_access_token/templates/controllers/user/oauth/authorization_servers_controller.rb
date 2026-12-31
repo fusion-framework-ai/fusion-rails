@@ -1,7 +1,4 @@
-class User::Oauth::AuthorizationServersController < ApplicationController
-  skip_after_action :verify_fusion_authorization, raise: false
-  allow_unauthenticated_access
-
+class User::Oauth::AuthorizationServersController < ActionController::API
   def show
     render json: {
       issuer: request.base_url,

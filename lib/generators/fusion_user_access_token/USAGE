@@ -14,6 +14,7 @@ Example:
 
     This will create:
         app/models/user/access_token.rb
+        app/controllers/api_controller.rb
         app/controllers/user/access_tokens_controller.rb
         app/views/user/access_tokens/index.html.erb
         app/views/user/access_tokens/new.html.erb
