@@ -12,20 +12,7 @@ module Auto
 
     # A client reads two documents to find where to sign a user in. They share no key, so one answers at both addresses.
     def show
-      render json: {
-        resource: [ request.base_url, params[:path] ].compact.join("/"),
-        authorization_servers: [ request.base_url ],
-        bearer_methods_supported: %w[ header ],
-        issuer: request.base_url,
-        authorization_endpoint: new_user_oauth_url,
-        token_endpoint: user_oauth_access_token_url,
-        response_types_supported: %w[ code ],
-        grant_types_supported: %w[ authorization_code ],
-        code_challenge_methods_supported: %w[ S256 ],
-        token_endpoint_auth_methods_supported: %w[ none ],
-        client_id_metadata_document_supported: true,
-        authorization_response_iss_parameter_supported: true
-      }
+      render json: protected_resource_metadata.merge(authorization_server_metadata)
     end
 
     def create
@@ -41,6 +28,28 @@ module Auto
     private
       def forbid_dns_rebinding
         head :forbidden if request.origin.present? && request.origin != request.base_url
+      end
+
+      def protected_resource_metadata
+        {
+          resource: [ request.base_url, params[:path] ].compact.join("/"),
+          authorization_servers: [ request.base_url ],
+          bearer_methods_supported: %w[ header ]
+        }
+      end
+
+      def authorization_server_metadata
+        {
+          issuer: request.base_url,
+          authorization_endpoint: new_user_oauth_url,
+          token_endpoint: user_oauth_access_token_url,
+          response_types_supported: %w[ code ],
+          grant_types_supported: %w[ authorization_code ],
+          code_challenge_methods_supported: %w[ S256 ],
+          token_endpoint_auth_methods_supported: %w[ none ],
+          client_id_metadata_document_supported: true,
+          authorization_response_iss_parameter_supported: true
+        }
       end
   end
 end
