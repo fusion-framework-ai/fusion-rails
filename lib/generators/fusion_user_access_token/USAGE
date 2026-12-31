@@ -25,6 +25,7 @@ Example:
         app/controllers/user/oauth/access_tokens_controller.rb
         app/views/user/oauths/new.html.erb
         app/views/user/oauths/error.html.erb
+        config/brakeman.ignore
         db/migrate/TIMESTAMP_create_user_access_tokens.rb
         db/migrate/TIMESTAMP_create_user_oauths.rb
         test/models/user/access_token_test.rb

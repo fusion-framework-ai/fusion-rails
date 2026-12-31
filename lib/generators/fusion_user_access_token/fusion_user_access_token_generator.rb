@@ -156,6 +156,11 @@ class FusionUserAccessTokenGenerator < Rails::Generators::Base
     inject_into_file "config/routes.rb", block, after: /  namespace :user do\n    resources :access_tokens.*\n  end\n/
   end
 
+  # Brakeman warns of every redirect that goes through a model, so it warns of the one OAuth requires.
+  def copy_brakeman_ignore
+    copy_file "config/brakeman.ignore", "config/brakeman.ignore"
+  end
+
   def copy_tests
     copy_file "test/models/user/access_token_test.rb", "test/models/user/access_token_test.rb"
     copy_file "test/controllers/user/access_tokens_controller_test.rb", "test/controllers/user/access_tokens_controller_test.rb"
